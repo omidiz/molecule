@@ -1,0 +1,56 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# --- Environments & secrets ---
+.venv/
+venv/
+.env
+kaggle.json
+.kaggle/
+
+# --- Tooling caches ---
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+
+# --- Large artefacts: never commit. Ship via Kaggle Datasets / GitHub Releases. ---
+# Data directory: only its README/.gitkeep are tracked.
+/data/*
+!/data/README.md
+!/data/.gitkeep
+# Run outputs, checkpoints, experiment trackers
+/outputs/
+/checkpoints/
+/weights/
+/runs/
+/wandb/
+/mlruns/
+/lightning_logs/
+# Model weights
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+*.h5
+*.hdf5
+*.pkl
+*.joblib
+# Bulk datasets / structure files
+*.npy
+*.npz
+*.parquet
+*.feather
+*.sdf
+*.sdf.gz
+*.mol2
+# Small fixtures for tests are allowed (keep them tiny)
+!tests/data/**

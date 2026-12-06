@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "molcompat"
+version = "0.1.0"
+description = "Three-layer (Physics / Chemistry / Biology) molecular compatibility scoring and multi-objective Pareto optimization."
+readme = "README.md"
+# Kaggle images ship Python 3.11/3.12. Do not use syntax newer than 3.11.
+requires-python = ">=3.11"
+# Keep core deps minimal and unpinned from above: Kaggle preinstalls numpy/torch/etc.
+# and a conflicting pin makes `pip install` rebuild or downgrade them.
+# torch is intentionally NOT a dependency: it is preinstalled on Kaggle GPU images.
+dependencies = ["numpy>=1.26"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+chem = ["rdkit"]
+
+[project.scripts]
+molcompat = "molcompat.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "slow: long-running test; deselect with -m 'not slow'",
+    "gpu: needs a CUDA device (run on Kaggle); deselect locally with -m 'not gpu'",
+]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "NPY"]
+
+[tool.ruff.lint.per-file-ignores]
+# The seeding test intentionally exercises NumPy's legacy global RNG.
+"tests/test_runtime.py" = ["NPY002"]
