@@ -2,7 +2,7 @@
 
 import math
 from abc import ABC, abstractmethod
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import ClassVar
 
@@ -52,6 +52,8 @@ class Layer(ABC):
       * ``score`` takes a candidate ``Molecule`` and an optional ``Target`` and returns a
         ``LayerResult``. A layer that needs a target must say so clearly when it is missing.
       * Feature names are stable across calls for a given layer configuration.
+      * ``score_many`` scores a batch; override it when a layer can do that faster than a loop
+        (e.g. one GPU call for the whole batch). It must equal ``[score(m) for m in molecules]``.
       * Layers must not import or call each other.
     """
 
@@ -60,3 +62,9 @@ class Layer(ABC):
     @abstractmethod
     def score(self, molecule: Molecule, target: Target | None = None) -> LayerResult:
         """Score ``molecule`` (optionally in the context of ``target``)."""
+
+    def score_many(
+        self, molecules: Sequence[Molecule], target: Target | None = None
+    ) -> list[LayerResult]:
+        """Score a batch of candidates against the same ``target`` (default: a loop)."""
+        return [self.score(m, target) for m in molecules]

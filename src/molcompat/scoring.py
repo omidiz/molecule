@@ -102,21 +102,34 @@ class CompatibilityScorer:
         return sum(self.weights[name] * s for name, s in scores.items()) / total_weight
 
     def score(self, molecule: Molecule, target: Target | None = None) -> CompatibilityResult:
-        layer_results: dict[str, LayerResult] = {}
-        for layer in self.layers:
-            result = layer.score(molecule, target)
-            if not isinstance(result, LayerResult):
-                raise TypeError(
-                    f"layer {layer.name!r} must return a LayerResult, got {type(result).__name__}"
-                )
-            layer_results[layer.name] = result
-        scores = {name: r.score for name, r in layer_results.items()}
-        return CompatibilityResult(layer_results=layer_results, total=self.combine(scores))
+        return self.score_many([molecule], target)[0]
 
     def score_many(
         self, molecules: Iterable[Molecule], target: Target | None = None
     ) -> list[CompatibilityResult]:
-        return [self.score(m, target) for m in molecules]
+        """Score every candidate; each layer sees the whole batch (see ``Layer.score_many``)."""
+        batch = list(molecules)
+        per_layer: dict[str, list[LayerResult]] = {}
+        for layer in self.layers:
+            results = layer.score_many(batch, target)
+            if len(results) != len(batch):
+                raise ValueError(
+                    f"layer {layer.name!r} returned {len(results)} results "
+                    f"for {len(batch)} molecules"
+                )
+            for result in results:
+                if not isinstance(result, LayerResult):
+                    raise TypeError(
+                        f"layer {layer.name!r} must return a LayerResult, "
+                        f"got {type(result).__name__}"
+                    )
+            per_layer[layer.name] = list(results)
+        out = []
+        for i in range(len(batch)):
+            layer_results = {name: results[i] for name, results in per_layer.items()}
+            scores = {name: r.score for name, r in layer_results.items()}
+            out.append(CompatibilityResult(layer_results=layer_results, total=self.combine(scores)))
+        return out
 
     def objectives(self, molecules: Iterable[Molecule], target: Target | None = None) -> np.ndarray:
         """Per-layer scores as an ``(n_molecules, n_layers)`` array, columns in layer order.

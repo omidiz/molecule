@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "molcompat"
-version = "0.2.0"
+version = "0.3.0"
 description = "Three-layer (Physics / Chemistry / Biology) molecular compatibility scoring and multi-objective Pareto optimization."
 readme = "README.md"
 # Kaggle images ship Python 3.11/3.12. Do not use syntax newer than 3.11.
@@ -15,9 +15,16 @@ requires-python = ">=3.11"
 dependencies = ["numpy>=1.26"]
 
 [project.optional-dependencies]
-# RDKit is part of dev so the chemistry/data tests run (never silently skipped).
-dev = ["pytest>=8", "ruff>=0.6", "rdkit"]
+# RDKit, pyarrow, ASE and PyYAML are in dev so the chemistry, parquet-cache, ASE-glue and
+# Boltz-YAML tests run (never silently skipped). None needs a GPU or model weights.
+dev = ["pytest>=8", "ruff>=0.6", "rdkit", "pyarrow", "ase", "pyyaml"]
 chem = ["rdkit"]
+# Optional compute backends. Kaggle GPU images already ship torch/transformers/pyarrow; install
+# `mace-torch` there as needed. Do NOT `pip install boltz` into a notebook env: it pins numpy<2 and
+# scipy==1.13.1. Give it its own virtualenv (see molcompat.backends.biology.boltz2).
+parquet = ["pyarrow"]
+esm = ["transformers"]
+mace = ["mace-torch"]
 
 [project.scripts]
 molcompat = "molcompat.cli:main"

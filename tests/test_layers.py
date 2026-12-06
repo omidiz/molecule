@@ -2,8 +2,7 @@ import math
 
 import pytest
 
-from molcompat import Layer, LayerResult, Molecule, Target
-from molcompat.layers import BiologyLayer, PhysicsLayer
+from molcompat import LayerResult, Molecule, Target
 
 
 def test_layer_result_normalises_and_validates():
@@ -43,12 +42,3 @@ def test_target_defaults_and_validation():
             Target(**bad)
     with pytest.raises(TypeError):
         Target("x", tags="cns")
-
-
-@pytest.mark.parametrize("layer_cls", [PhysicsLayer, BiologyLayer])
-def test_unimplemented_layers_fail_loudly(layer_cls, ethanol):
-    # Remove this test for a layer once its formula is implemented (and test that instead).
-    layer = layer_cls()
-    assert isinstance(layer, Layer)
-    with pytest.raises(NotImplementedError):
-        layer.score(ethanol)
