@@ -18,23 +18,32 @@ multi-objective Pareto optimization. Developed here, pushed to GitHub, then pull
 ## Commands
 
 ```bash
-pip install -e ".[dev]"      # first-time setup (src layout: tests need the package installed)
+pip install -e ".[dev]"      # first-time setup (src layout; includes RDKit for chem/data tests)
 python -m pytest             # full suite (the verification step above)
 python -m pytest -m "not gpu and not slow"   # fast CPU-only loop
 ruff check . && ruff format .                # lint + format (run before committing)
 molcompat env                # runtime/GPU/Kaggle diagnostics
+molcompat data prepare clintox   # also: approved_drugs, metabolites (add --path for offline files)
 ```
 
 ## Layout
 
 - `src/molcompat/layers/`: one module per layer (`physics`, `chemistry`, `biology`), each
-  implementing `Layer` (`base.py`): `score(a, b) -> float` in [0, 1].
-- `src/molcompat/scoring.py`: `CompatibilityScorer` combines layers. `combine()` is a placeholder
-  weighted mean, to be replaced by the real formula.
+  implementing `Layer` (`base.py`): `score(molecule, target=None) -> LayerResult`
+  (`score` in [0, 1], `features` dict, optional `veto` + `veto_reasons`).
+  `ChemistryLayer` is implemented; `PhysicsLayer` and `BiologyLayer` are still stubs.
+- `src/molcompat/target.py`: `Target` (protein/tissue context; tag `"cns"` = `Target.is_cns`).
+- `src/molcompat/scoring.py`: `CompatibilityScorer` combines layers; `CompatibilityResult.features`
+  / `feature_table()` expose flat features for fitting weights. `combine()` is a placeholder
+  weighted mean, to be replaced by the real formula. Vetoes are reported, never folded into `total`.
+- `src/molcompat/chem/`: RDKit helpers (`standardize`, `scaffold`, `descriptors`, `alerts`,
+  `similarity`) plus RDKit-free `cns` (CNS MPO desirability functions).
+- `src/molcompat/data/`: `fetch` (locate/download + SHA-256), `datasets` (loaders: `clintox`,
+  `approved_drugs`, `metabolites`), `preprocess`, `splits` (Murcko scaffold split), `records`.
 - `src/molcompat/pareto.py`: `non_dominated_mask`; scorer `.objectives()` produces its input.
-- `src/molcompat/runtime.py`: Kaggle detection, data/output paths, seeding, env report.
+- `src/molcompat/runtime.py`: Kaggle detection, data/output/cache paths, seeding, env report.
 - `src/molcompat/cli.py`: the `molcompat` console script (also `python -m molcompat`).
-- `tests/`: mirrors the package; toy layers via the `make_layer` fixture, never real science.
+- `tests/`: mirrors the package; toy layers via `make_layer`; real-excerpt fixtures in `tests/data/`.
 - `data/`, `outputs/`, `checkpoints/`, `weights/`: git-ignored; never commit data or weights.
 
 ## Conventions
@@ -42,9 +51,16 @@ molcompat env                # runtime/GPU/Kaggle diagnostics
 - Layers are independent: they never import each other. Only `scoring.py` composes them.
 - Do not invent scientific content (constants, coefficients, formulas). Leave a clear
   `NotImplementedError`/TODO and ask the owner.
+- Data pipeline: never drop rows silently (every drop reason is counted in `PreprocessReport`);
+  duplicate-label merge rules are explicit per label. Pinned SHA-256s in `data/datasets.py` change
+  only when upstream legitimately changes. Tests must stay offline: use `tests/data/` fixtures,
+  `file://` URLs, or faked network functions, never the real internet.
+- Splits are always by Murcko scaffold with an explicit seed. When scoring molecules that are in the
+  metabolite reference, use `exclude_identical_metabolites=True` to avoid leakage.
 - Kaggle compatibility: Python >=3.11 syntax only. Keep core deps minimal and never pin or require
   `torch`/`numpy` upper bounds (Kaggle preinstalls them). Heavy optional deps (torch, rdkit) are
-  imported lazily inside the function that needs them and declared as extras.
+  declared as extras and never imported by `import molcompat`; only `molcompat.chem.*`/`data` and
+  `ChemistryLayer()` need RDKit and fail with an install hint when it is missing.
 - No hardcoded paths: use `molcompat.runtime.data_dir()` / `output_dir()`.
 - Randomness: call `runtime.set_seed(seed)` and pass the returned `np.random.Generator` around;
   no unseeded global RNG calls in library code.

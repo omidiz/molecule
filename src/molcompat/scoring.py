@@ -6,20 +6,68 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from molcompat.layers.base import Layer
+from molcompat.layers.base import Layer, LayerResult
 from molcompat.molecule import Molecule
+from molcompat.target import Target
 
 
 @dataclass(frozen=True)
 class CompatibilityResult:
-    """Per-layer scores (keyed by layer name) and their combined ``total``."""
+    """Everything the layers returned for one candidate, plus the combined ``total``.
 
-    layer_scores: dict[str, float]
+    ``total`` is the pure combination of layer scores. A veto does NOT change it: check
+    ``vetoed`` and decide (e.g. drop vetoed candidates before Pareto selection).
+    """
+
+    layer_results: Mapping[str, LayerResult]
     total: float
+
+    @property
+    def layer_scores(self) -> dict[str, float]:
+        return {name: r.score for name, r in self.layer_results.items()}
+
+    @property
+    def vetoed(self) -> bool:
+        return any(r.veto for r in self.layer_results.values())
+
+    @property
+    def veto_reasons(self) -> tuple[str, ...]:
+        """Reasons prefixed with the vetoing layer, e.g. ``"chemistry: PAINS:catechol_A(92)"``."""
+        return tuple(
+            f"{name}: {reason}"
+            for name, r in self.layer_results.items()
+            for reason in r.veto_reasons
+        )
+
+    @property
+    def features(self) -> dict[str, float]:
+        """All layer features in one flat dict keyed ``"<layer>.<feature>"``."""
+        return {
+            f"{name}.{key}": value
+            for name, r in self.layer_results.items()
+            for key, value in r.features.items()
+        }
+
+
+def feature_table(results: Sequence[CompatibilityResult]) -> tuple[list[str], np.ndarray]:
+    """Stack flat features into ``(column_names, matrix)`` for fitting formula weights.
+
+    Columns follow the first result's order; every result must have exactly the same features.
+    """
+    if not results:
+        return [], np.empty((0, 0))
+    names = list(results[0].features)
+    rows = []
+    for result in results:
+        feats = result.features
+        if feats.keys() != set(names):
+            raise ValueError("results have different feature sets; use identical layer configs")
+        rows.append([feats[n] for n in names])
+    return names, np.asarray(rows, dtype=float)
 
 
 class CompatibilityScorer:
-    """Runs a set of layers on a molecule pair and combines their scores.
+    """Runs a set of layers on a candidate (and optional target) and combines their scores.
 
     ``combine`` is a weighted mean and is a PLACEHOLDER for the real compatibility
     formula: subclass and override it (or swap it) once the formula is defined.
@@ -53,24 +101,31 @@ class CompatibilityScorer:
         total_weight = sum(self.weights.values())
         return sum(self.weights[name] * s for name, s in scores.items()) / total_weight
 
-    def score_pair(self, a: Molecule, b: Molecule) -> CompatibilityResult:
-        layer_scores: dict[str, float] = {}
+    def score(self, molecule: Molecule, target: Target | None = None) -> CompatibilityResult:
+        layer_results: dict[str, LayerResult] = {}
         for layer in self.layers:
-            value = float(layer.score(a, b))
-            if not math.isfinite(value) or not 0.0 <= value <= 1.0:
-                raise ValueError(
-                    f"layer {layer.name!r} returned {value}; expected a float in [0, 1]"
+            result = layer.score(molecule, target)
+            if not isinstance(result, LayerResult):
+                raise TypeError(
+                    f"layer {layer.name!r} must return a LayerResult, got {type(result).__name__}"
                 )
-            layer_scores[layer.name] = value
-        return CompatibilityResult(layer_scores=layer_scores, total=self.combine(layer_scores))
+            layer_results[layer.name] = result
+        scores = {name: r.score for name, r in layer_results.items()}
+        return CompatibilityResult(layer_results=layer_results, total=self.combine(scores))
 
-    def objectives(self, pairs: Iterable[tuple[Molecule, Molecule]]) -> np.ndarray:
-        """Per-layer scores as an ``(n_pairs, n_layers)`` array, columns in layer order.
+    def score_many(
+        self, molecules: Iterable[Molecule], target: Target | None = None
+    ) -> list[CompatibilityResult]:
+        return [self.score(m, target) for m in molecules]
 
-        This is the input for Pareto optimization (see ``molcompat.pareto``).
+    def objectives(self, molecules: Iterable[Molecule], target: Target | None = None) -> np.ndarray:
+        """Per-layer scores as an ``(n_molecules, n_layers)`` array, columns in layer order.
+
+        This is the input for Pareto optimization (see ``molcompat.pareto``). It does not
+        drop vetoed candidates; use ``score_many`` and ``CompatibilityResult.vetoed`` for that.
         """
         rows = [
-            [self.score_pair(a, b).layer_scores[name] for name in self.layer_names]
-            for a, b in pairs
+            [result.layer_results[name].score for name in self.layer_names]
+            for result in self.score_many(molecules, target)
         ]
         return np.asarray(rows, dtype=float).reshape(len(rows), len(self.layers))

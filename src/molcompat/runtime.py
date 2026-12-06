@@ -14,6 +14,7 @@ KAGGLE_INPUT = Path("/kaggle/input")
 KAGGLE_WORKING = Path("/kaggle/working")
 DATA_DIR_ENV = "MOLCOMPAT_DATA_DIR"
 OUTPUT_DIR_ENV = "MOLCOMPAT_OUTPUT_DIR"
+CACHE_DIR_ENV = "MOLCOMPAT_CACHE_DIR"
 
 
 def is_kaggle() -> bool:
@@ -35,6 +36,14 @@ def output_dir() -> Path:
     if override := os.environ.get(OUTPUT_DIR_ENV):
         return Path(override)
     return KAGGLE_WORKING if is_kaggle() else Path.cwd() / "outputs"
+
+
+def cache_dir() -> Path:
+    """Writable place for downloads: ``$MOLCOMPAT_CACHE_DIR``, else ``/kaggle/working/cache`` on
+    Kaggle (``/kaggle/input`` is read-only), else ``./data/raw``."""
+    if override := os.environ.get(CACHE_DIR_ENV):
+        return Path(override)
+    return KAGGLE_WORKING / "cache" if is_kaggle() else Path.cwd() / "data" / "raw"
 
 
 def set_seed(seed: int) -> np.random.Generator:
@@ -63,10 +72,16 @@ def describe_environment() -> dict[str, Any]:
         "on_kaggle": is_kaggle(),
         "data_dir": str(data_dir()),
         "output_dir": str(output_dir()),
+        "cache_dir": str(cache_dir()),
+        "rdkit": None,
         "torch": None,
         "cuda_available": False,
         "cuda_devices": [],
     }
+    if importlib.util.find_spec("rdkit") is not None:
+        import rdkit
+
+        info["rdkit"] = rdkit.__version__
     if importlib.util.find_spec("torch") is not None:
         import torch
 

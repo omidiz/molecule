@@ -1,0 +1,195 @@
+{
+"chembl_db_version": "ChEMBL_37",
+"molecules": [
+{
+"canonical_smiles": "COc1cc2nc(N3CCN(C(=O)c4ccco4)CC3)nc(N)c2cc1OC",
+"first_approval": 1976,
+"max_phase": "4.0",
+"molecule_chembl_id": "CHEMBL2",
+"natural_product": 1,
+"pref_name": "PRAZOSIN",
+"withdrawn_flag": false
+},
+{
+"canonical_smiles": "CN1CCC[C@H]1c1cccnc1",
+"first_approval": 1984,
+"max_phase": "4.0",
+"molecule_chembl_id": "CHEMBL3",
+"natural_product": 1,
+"pref_name": "NICOTINE",
+"withdrawn_flag": false
+},
+{
+"canonical_smiles": "CC1COc2c(N3CCN(C)CC3)c(F)cc3c(=O)c(C(=O)O)cn1c23",
+"first_approval": 1990,
+"max_phase": "4.0",
+"molecule_chembl_id": "CHEMBL4",
+"natural_product": 0,
+"pref_name": "OFLOXACIN",
+"withdrawn_flag": false
+},
+{
+"canonical_smiles": "CCn1cc(C(=O)O)c(=O)c2ccc(C)nc21",
+"first_approval": 1964,
+"max_phase": "4.0",
+"molecule_chembl_id": "CHEMBL5",
+"natural_product": 1,
+"pref_name": "NALIDIXIC ACID",
+"withdrawn_flag": false
+},
+{
+"canonical_smiles": "COc1ccc2c(c1)c(CC(=O)O)c(C)n2C(=O)c1ccc(Cl)cc1",
+"first_approval": 1965,
+"max_phase": "4.0",
+"molecule_chembl_id": "CHEMBL6",
+"natural_product": 1,
+"pref_name": "INDOMETHACIN",
+"withdrawn_flag": false
+},
+{
+"canonical_smiles": "O=C(O)c1cn(C2CC2)c2cc(N3CCNCC3)c(F)cc2c1=O",
+"first_approval": 1987,
+"max_phase": "4.0",
+"molecule_chembl_id": "CHEMBL8",
+"natural_product": 0,
+"pref_name": "CIPROFLOXACIN",
+"withdrawn_flag": false
+},
+{
+"canonical_smiles": "CCn1cc(C(=O)O)c(=O)c2cc(F)c(N3CCNCC3)cc21",
+"first_approval": 1986,
+"max_phase": "4.0",
+"molecule_chembl_id": "CHEMBL9",
+"natural_product": 0,
+"pref_name": "NORFLOXACIN",
+"withdrawn_flag": false
+},
+{
+"canonical_smiles": "CN(C)CCCN1c2ccccc2CCc2ccccc21",
+"first_approval": 1959,
+"max_phase": "4.0",
+"molecule_chembl_id": "CHEMBL11",
+"natural_product": 1,
+"pref_name": "IMIPRAMINE",
+"withdrawn_flag": false
+},
+{
+"canonical_smiles": "CN1C(=O)CN=C(c2ccccc2)c2cc(Cl)ccc21",
+"first_approval": 1963,
+"max_phase": "4.0",
+"molecule_chembl_id": "CHEMBL12",
+"natural_product": 1,
+"pref_name": "DIAZEPAM",
+"withdrawn_flag": false
+},
+{
+"canonical_smiles": "COCCc1ccc(OCC(O)CNC(C)C)cc1",
+"first_approval": 1978,
+"max_phase": "4.0",
+"molecule_chembl_id": "CHEMBL13",
+"natural_product": 1,
+"pref_name": "METOPROLOL",
+"withdrawn_flag": false
+},
+{
+"canonical_smiles": "C[N+](C)(C)CCOC(N)=O.[Cl-]",
+"first_approval": 1972,
+"max_phase": "4.0",
+"molecule_chembl_id": "CHEMBL14",
+"natural_product": 1,
+"pref_name": "CARBACHOL",
+"withdrawn_flag": false
+},
+{
+"canonical_smiles": "O=C1NC(=O)C(c2ccccc2)(c2ccccc2)N1",
+"first_approval": 1953,
+"max_phase": "4.0",
+"molecule_chembl_id": "CHEMBL16",
+"natural_product": 1,
+"pref_name": "PHENYTOIN",
+"withdrawn_flag": false
+},
+{
+"canonical_smiles": "NS(=O)(=O)c1cc(Cl)c(Cl)c(S(N)(=O)=O)c1",
+"first_approval": 1958,
+"max_phase": "4.0",
+"molecule_chembl_id": "CHEMBL17",
+"natural_product": 1,
+"pref_name": "DICHLORPHENAMIDE",
+"withdrawn_flag": false
+},
+{
+"canonical_smiles": "CC(=O)Nc1nnc(S(N)(=O)=O)s1",
+"first_approval": 1953,
+"max_phase": "4.0",
+"molecule_chembl_id": "CHEMBL20",
+"natural_product": 1,
+"pref_name": "ACETAZOLAMIDE",
+"withdrawn_flag": false
+},
+{
+"canonical_smiles": "COc1c(N2CCNC(C)C2)c(F)cc2c(=O)c(C(=O)O)cn(C3CC3)c12",
+"first_approval": 1999,
+"max_phase": "4.0",
+"molecule_chembl_id": "CHEMBL31",
+"natural_product": 0,
+"pref_name": "GATIFLOXACIN",
+"withdrawn_flag": true
+},
+{
+"canonical_smiles": "CCC1(c2ccccc2)C(=O)NC(=O)NC1=O",
+"first_approval": 2022,
+"max_phase": "4.0",
+"molecule_chembl_id": "CHEMBL40",
+"natural_product": 1,
+"pref_name": "PHENOBARBITAL",
+"withdrawn_flag": true
+},
+{
+"canonical_smiles": "CCCCC1C(=O)N(c2ccccc2)N(c2ccccc2)C1=O",
+"first_approval": 1980,
+"max_phase": "4.0",
+"molecule_chembl_id": "CHEMBL101",
+"natural_product": 1,
+"pref_name": "PHENYLBUTAZONE",
+"withdrawn_flag": true
+},
+{
+"canonical_smiles": null,
+"first_approval": 1987,
+"max_phase": "4.0",
+"molecule_chembl_id": "CHEMBL604",
+"natural_product": 0,
+"pref_name": "CUPRIC SULFATE",
+"withdrawn_flag": false
+},
+{
+"canonical_smiles": "O=P([O-])([O-])O.[Na+].[Na+]",
+"first_approval": 1957,
+"max_phase": "4.0",
+"molecule_chembl_id": "CHEMBL1060",
+"natural_product": 0,
+"pref_name": "SODIUM PHOSPHATE, DIBASIC, ANHYDROUS",
+"withdrawn_flag": false
+},
+{
+"canonical_smiles": "CC(=O)Nc1nnc(S([NH-])(=O)=O)s1.[Na+]",
+"first_approval": 1982,
+"max_phase": "4.0",
+"molecule_chembl_id": "CHEMBL1200814",
+"natural_product": 0,
+"pref_name": "ACETAZOLAMIDE SODIUM",
+"withdrawn_flag": false
+},
+{
+"canonical_smiles": "COc1ccc2c(c1)c(CC(=O)[O-])c(C)n2C(=O)c1ccc(Cl)cc1.O.O.O.[Na+]",
+"first_approval": 1985,
+"max_phase": "4.0",
+"molecule_chembl_id": "CHEMBL3989410",
+"natural_product": 0,
+"pref_name": "INDOMETHACIN SODIUM",
+"withdrawn_flag": false
+}
+],
+"query": "max_phase=4, molecule_type=Small molecule"
+}

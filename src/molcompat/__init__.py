@@ -2,10 +2,11 @@
 
 from importlib.metadata import PackageNotFoundError, version
 
-from molcompat.layers.base import Layer
+from molcompat.layers.base import Layer, LayerResult
 from molcompat.molecule import Molecule
 from molcompat.pareto import non_dominated_mask
-from molcompat.scoring import CompatibilityResult, CompatibilityScorer
+from molcompat.scoring import CompatibilityResult, CompatibilityScorer, feature_table
+from molcompat.target import Target
 
 try:
     __version__ = version("molcompat")
@@ -16,7 +17,10 @@ __all__ = [
     "CompatibilityResult",
     "CompatibilityScorer",
     "Layer",
+    "LayerResult",
     "Molecule",
+    "Target",
     "__version__",
+    "feature_table",
     "non_dominated_mask",
 ]

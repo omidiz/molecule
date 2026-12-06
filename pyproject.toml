@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "molcompat"
-version = "0.1.0"
+version = "0.2.0"
 description = "Three-layer (Physics / Chemistry / Biology) molecular compatibility scoring and multi-objective Pareto optimization."
 readme = "README.md"
 # Kaggle images ship Python 3.11/3.12. Do not use syntax newer than 3.11.
@@ -15,7 +15,8 @@ requires-python = ">=3.11"
 dependencies = ["numpy>=1.26"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.6"]
+# RDKit is part of dev so the chemistry/data tests run (never silently skipped).
+dev = ["pytest>=8", "ruff>=0.6", "rdkit"]
 chem = ["rdkit"]
 
 [project.scripts]
