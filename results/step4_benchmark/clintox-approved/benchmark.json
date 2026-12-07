@@ -1,0 +1,3012 @@
+{
+  "fold_sizes": [
+    {
+      "test": 380,
+      "train": 1018
+    },
+    {
+      "test": 237,
+      "train": 1161
+    },
+    {
+      "test": 237,
+      "train": 1161
+    },
+    {
+      "test": 272,
+      "train": 1126
+    },
+    {
+      "test": 272,
+      "train": 1126
+    }
+  ],
+  "methods": {
+    "cns_mpo4": {
+      "estimate": {
+        "brier": 0.0271038256621162,
+        "ece": 0.012498754762273695,
+        "log_loss": 0.1270477086896909,
+        "pr_auc": 0.9787707039643443,
+        "pr_auc_neg": 0.06076926290597223,
+        "roc_auc": 0.5813076683501683
+      },
+      "estimate_ci": {
+        "brier": [
+          0.018128247196860913,
+          0.037860598699154716
+        ],
+        "ece": [
+          0.009059491394102576,
+          0.023762276193203
+        ],
+        "log_loss": [
+          0.0923195391160542,
+          0.16800769344445318
+        ],
+        "pr_auc": [
+          0.966144048055871,
+          0.9876730651555389
+        ],
+        "pr_auc_neg": [
+          0.041618353111552174,
+          0.1218166317773976
+        ],
+        "roc_auc": [
+          0.4727908359066401,
+          0.6819633330310025
+        ]
+      },
+      "fold_info": [
+        {
+          "column": "chemistry.cns_mpo4",
+          "median_fill": 2.738764285714284
+        },
+        {
+          "column": "chemistry.cns_mpo4",
+          "median_fill": 2.8514285714285696
+        },
+        {
+          "column": "chemistry.cns_mpo4",
+          "median_fill": 2.8448333333333333
+        },
+        {
+          "column": "chemistry.cns_mpo4",
+          "median_fill": 2.8434607142857136
+        },
+        {
+          "column": "chemistry.cns_mpo4",
+          "median_fill": 2.894463095238093
+        }
+      ],
+      "fold_metrics": [
+        {
+          "brier": 0.013372471751536571,
+          "ece": 0.021152841510900345,
+          "log_loss": 0.07708386268197291,
+          "pr_auc": 0.9836941443616294,
+          "pr_auc_neg": 0.019694152318318368,
+          "roc_auc": 0.5309333333333334
+        },
+        {
+          "brier": 0.03646221949826022,
+          "ece": 0.03033661997477841,
+          "log_loss": 0.1607535705120465,
+          "pr_auc": 0.9755507919257731,
+          "pr_auc_neg": 0.09831655655403133,
+          "roc_auc": 0.6213450292397661
+        },
+        {
+          "brier": 0.03660684881004993,
+          "ece": 0.030048709712667952,
+          "log_loss": 0.16303922158118234,
+          "pr_auc": 0.9756920503833455,
+          "pr_auc_neg": 0.05997737600299094,
+          "roc_auc": 0.5916179337231969
+        },
+        {
+          "brier": 0.028423282196006733,
+          "ece": 0.034171829710525625,
+          "log_loss": 0.1306109622688521,
+          "pr_auc": 0.9799041906432142,
+          "pr_auc_neg": 0.06265651105641559,
+          "roc_auc": 0.6039299242424242
+        },
+        {
+          "brier": 0.028533481851732413,
+          "ece": 0.02555489956707521,
+          "log_loss": 0.13255792450667336,
+          "pr_auc": 0.9790123425077586,
+          "pr_auc_neg": 0.06320171859810493,
+          "roc_auc": 0.5587121212121212
+        }
+      ],
+      "fold_unscored_rows": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "kind": "score",
+      "per_fold": {
+        "brier": {
+          "mean": 0.028679660821517173,
+          "n_folds": 5,
+          "std": 0.009457875877773058
+        },
+        "ece": {
+          "mean": 0.028252980095189506,
+          "n_folds": 5,
+          "std": 0.005007259410799691
+        },
+        "log_loss": {
+          "mean": 0.13280910831014545,
+          "n_folds": 5,
+          "std": 0.03465887568782108
+        },
+        "pr_auc": {
+          "mean": 0.9787707039643443,
+          "n_folds": 5,
+          "std": 0.003370066319465766
+        },
+        "pr_auc_neg": {
+          "mean": 0.06076926290597223,
+          "n_folds": 5,
+          "std": 0.02787054718347053
+        },
+        "roc_auc": {
+          "mean": 0.5813076683501683,
+          "n_folds": 5,
+          "std": 0.03629459560174525
+        }
+      },
+      "reliability": [
+        {
+          "frac_pos": 0.9714285714285714,
+          "mean_pred": 0.9521745704991901,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.95,
+          "mean_pred": 0.9613116294206492,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.9857142857142858,
+          "mean_pred": 0.9668449961166926,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.95,
+          "mean_pred": 0.9699633169032069,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.9857142857142858,
+          "mean_pred": 0.9724876491303958,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.9785714285714285,
+          "mean_pred": 0.9750418818506942,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.9785714285714285,
+          "mean_pred": 0.9767956687738234,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.95,
+          "mean_pred": 0.9785854400965718,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.9856115107913669,
+          "mean_pred": 0.9803262355390816,
+          "n": 139
+        },
+        {
+          "frac_pos": 0.9856115107913669,
+          "mean_pred": 0.9825437475493346,
+          "n": 139
+        }
+      ]
+    },
+    "formula": {
+      "estimate": {
+        "brier": 0.027295342318510336,
+        "ece": 0.011666194051336377,
+        "log_loss": 0.12508493716077096,
+        "pr_auc": 0.980823328028406,
+        "pr_auc_neg": 0.07659693062075223,
+        "roc_auc": 0.6626973396243133
+      },
+      "estimate_ci": {
+        "brier": [
+          0.018511158142965622,
+          0.03821651060022248
+        ],
+        "ece": [
+          0.01121036501414843,
+          0.02442596055605962
+        ],
+        "log_loss": [
+          0.09269343447319141,
+          0.16475428451230956
+        ],
+        "pr_auc": [
+          0.9664945757304815,
+          0.9903719012453616
+        ],
+        "pr_auc_neg": [
+          0.05705712625337375,
+          0.15465285424865996
+        ],
+        "roc_auc": [
+          0.546910947105521,
+          0.7482448126882795
+        ]
+      },
+      "fold_info": [
+        {
+          "features_without_default_shape": [
+            "chemistry.heavy_atoms",
+            "chemistry.cns_mpo_clogp",
+            "chemistry.cns_mpo_mw",
+            "chemistry.cns_mpo_tpsa",
+            "chemistry.cns_mpo_hbd",
+            "physics.rdkit_strain_converged_fraction",
+            "physics.rdkit_strain_n_unspecified_stereo",
+            "physics.mace_n_conformers"
+          ],
+          "fit": {
+            "class_weight": null,
+            "converged": true,
+            "dropped_features": {},
+            "gate": "soft",
+            "gate_penalty": 5.1249534877547964e-05,
+            "iterations": 87,
+            "l2": 0.001,
+            "log_loss": 0.1375215195430993,
+            "loss": 0.14799611693915413,
+            "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+            "n_negative": 34,
+            "n_positive": 984,
+            "n_rows_without_features": 0,
+            "n_samples": 1018,
+            "n_vetoed_rows": 59
+          },
+          "formula": {
+            "gate": {
+              "mode": "soft",
+              "penalty": 5.1249534877547964e-05
+            },
+            "layers": [
+              {
+                "features": [
+                  {
+                    "desirability": {
+                      "center": 338.371483107511,
+                      "shape": "gaussian",
+                      "width": 2791.5769590277678
+                    },
+                    "feature": "mw",
+                    "weight": 0.9907923868852828
+                  },
+                  {
+                    "desirability": {
+                      "center": 1.4079286017346508,
+                      "shape": "gaussian",
+                      "width": 50.29483958066167
+                    },
+                    "feature": "clogp",
+                    "weight": 1.0377214438895173
+                  },
+                  {
+                    "desirability": {
+                      "center": 91.33117882616281,
+                      "shape": "gaussian",
+                      "width": 1058.6968887496364
+                    },
+                    "feature": "tpsa",
+                    "weight": 0.9708787048123605
+                  },
+                  {
+                    "desirability": {
+                      "center": 2.9517995735387825,
+                      "shape": "gaussian",
+                      "width": 29.778409078113665
+                    },
+                    "feature": "hbd",
+                    "weight": 0.9367640959691239
+                  },
+                  {
+                    "desirability": {
+                      "center": 4.243383410374408,
+                      "shape": "gaussian",
+                      "width": 44.6676136171705
+                    },
+                    "feature": "hba",
+                    "weight": 0.9688528059383384
+                  },
+                  {
+                    "desirability": {
+                      "center": 6.3436918241392455,
+                      "shape": "gaussian",
+                      "width": 74.44602269528417
+                    },
+                    "feature": "rotatable_bonds",
+                    "weight": 0.996005354363725
+                  },
+                  {
+                    "desirability": {
+                      "center": 0.11964395230733317,
+                      "shape": "gaussian",
+                      "width": 5.398632732574649
+                    },
+                    "feature": "formal_charge",
+                    "weight": 1.0249951425255002
+                  },
+                  {
+                    "desirability": {
+                      "center": 0.9005504769503117,
+                      "shape": "gaussian",
+                      "width": 7.185617115517303
+                    },
+                    "feature": "rings",
+                    "weight": 1.088292945926161
+                  },
+                  {
+                    "desirability": {
+                      "center": 0.18625387465761323,
+                      "shape": "gaussian",
+                      "width": 3.27803839271144
+                    },
+                    "feature": "aromatic_rings",
+                    "weight": 1.1821124939677545
+                  },
+                  {
+                    "desirability": {
+                      "center": 0.7249028778872877,
+                      "shape": "gaussian",
+                      "width": 5.799267641848375
+                    },
+                    "feature": "fsp3",
+                    "weight": 1.0585609883756035
+                  },
+                  {
+                    "desirability": {
+                      "center": 3.0027137720781267,
+                      "shape": "gaussian",
+                      "width": 59.55681815622733
+                    },
+                    "feature": "stereocenters",
+                    "weight": 1.0402968174061853
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 5.84183733444594,
+                      "shape": "sigmoid",
+                      "slope": -0.8486672683490247
+                    },
+                    "feature": "lipinski_violations",
+                    "weight": 0.9230642407573002
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": -1.2964116312834977,
+                      "shape": "sigmoid",
+                      "slope": 2.3548433365764203
+                    },
+                    "feature": "qed",
+                    "weight": 0.9394299931519365
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": -4.921456135542512,
+                      "shape": "sigmoid",
+                      "slope": 0.5363100689538279
+                    },
+                    "feature": "cns_mpo4",
+                    "weight": 0.9464658149573677
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 2.5902946040662194,
+                      "shape": "sigmoid",
+                      "slope": -1.8397574862907273
+                    },
+                    "feature": "n_alerts_pains",
+                    "weight": 0.8617846673234465
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 3.4698052271227944,
+                      "shape": "sigmoid",
+                      "slope": -1.2813700791706832
+                    },
+                    "feature": "n_alerts_brenk",
+                    "weight": 1.1452564653709332
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 4.332130843846672,
+                      "shape": "sigmoid",
+                      "slope": -1.0893032854351754
+                    },
+                    "feature": "n_alerts_nih",
+                    "weight": 0.9421487610727134
+                  }
+                ],
+                "name": "chemistry",
+                "weight": 3.5451156079611628
+              },
+              {
+                "features": [
+                  {
+                    "desirability": {
+                      "center": 13.39382621304935,
+                      "shape": "gaussian",
+                      "width": 335.00710212877874
+                    },
+                    "feature": "rdkit_strain_n_conformers",
+                    "weight": 1.1719306490235235
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 23.915729625611352,
+                      "shape": "sigmoid",
+                      "slope": -0.0807296788366711
+                    },
+                    "feature": "rdkit_strain_median_kcal",
+                    "weight": 0.9714827836867611
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 11.316968001466552,
+                      "shape": "sigmoid",
+                      "slope": -0.0007140246321508709
+                    },
+                    "feature": "rdkit_strain_max_kcal",
+                    "weight": 0.7837533855997053
+                  },
+                  {
+                    "desirability": {
+                      "center": 3.624403291181712,
+                      "shape": "gaussian",
+                      "width": 22.648155893920237
+                    },
+                    "feature": "rdkit_strain_rgyr_angstrom",
+                    "weight": 1.171334081090473
+                  },
+                  {
+                    "desirability": {
+                      "center": 0.32567626089587143,
+                      "shape": "gaussian",
+                      "width": 3.4479371290870917
+                    },
+                    "feature": "rdkit_strain_npr1",
+                    "weight": 1.1711615491857492
+                  },
+                  {
+                    "desirability": {
+                      "center": 0.8479656206898921,
+                      "shape": "gaussian",
+                      "width": 2.2362356326940156
+                    },
+                    "feature": "rdkit_strain_npr2",
+                    "weight": 1.1703856178022924
+                  },
+                  {
+                    "desirability": {
+                      "center": 0.9598405532695744,
+                      "shape": "gaussian",
+                      "width": 5.783162757242881
+                    },
+                    "feature": "rdkit_strain_pbf_angstrom",
+                    "weight": 1.1693522988814125
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 22.812766871356015,
+                      "shape": "sigmoid",
+                      "slope": -0.08610046566171936
+                    },
+                    "feature": "mace_strain_median_kcal",
+                    "weight": 0.9707170261654909
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 14.18881041925328,
+                      "shape": "sigmoid",
+                      "slope": -0.002156134731344142
+                    },
+                    "feature": "mace_strain_max_kcal",
+                    "weight": 0.7837744178354648
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 0.03281046017586092,
+                      "shape": "sigmoid",
+                      "slope": -0.008825233823784254
+                    },
+                    "feature": "mace_mmff_gap_kcal",
+                    "weight": 0.7845631078870042
+                  }
+                ],
+                "name": "physics",
+                "weight": 0.28207824809840515
+              }
+            ],
+            "meta": {
+              "fit": {
+                "class_weight": null,
+                "converged": true,
+                "dropped_features": {},
+                "gate": "soft",
+                "gate_penalty": 5.1249534877547964e-05,
+                "iterations": 87,
+                "l2": 0.001,
+                "log_loss": 0.1375215195430993,
+                "loss": 0.14799611693915413,
+                "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+                "n_negative": 34,
+                "n_positive": 984,
+                "n_rows_without_features": 0,
+                "n_samples": 1018,
+                "n_vetoed_rows": 59
+              }
+            },
+            "schema": "molcompat-formula",
+            "version": 1
+          },
+          "l2": 0.001,
+          "l2_inner_log_loss": {
+            "0.001": 0.14279580400759037,
+            "0.01": 0.15771029521378271,
+            "0.1": 0.31101001492498126,
+            "1.0": 0.32859310206407977
+          }
+        },
+        {
+          "features_without_default_shape": [
+            "chemistry.heavy_atoms",
+            "chemistry.cns_mpo_clogp",
+            "chemistry.cns_mpo_mw",
+            "chemistry.cns_mpo_tpsa",
+            "chemistry.cns_mpo_hbd",
+            "physics.rdkit_strain_converged_fraction",
+            "physics.rdkit_strain_n_unspecified_stereo",
+            "physics.mace_n_conformers"
+          ],
+          "fit": {
+            "class_weight": null,
+            "converged": true,
+            "dropped_features": {},
+            "gate": "soft",
+            "gate_penalty": 4.5399929762484854e-05,
+            "iterations": 96,
+            "l2": 0.001,
+            "log_loss": 0.11393599229800114,
+            "loss": 0.12453175869105242,
+            "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+            "n_negative": 30,
+            "n_positive": 1131,
+            "n_rows_without_features": 0,
+            "n_samples": 1161,
+            "n_vetoed_rows": 68
+          },
+          "formula": {
+            "gate": {
+              "mode": "soft",
+              "penalty": 4.5399929762484854e-05
+            },
+            "layers": [
+              {
+                "features": [
+                  {
+                    "desirability": {
+                      "center": 313.2102570764091,
+                      "shape": "gaussian",
+                      "width": 2762.6472346083815
+                    },
+                    "feature": "mw",
+                    "weight": 1.014073147448886
+                  },
+                  {
+                    "desirability": {
+                      "center": 0.6987776674770028,
+                      "shape": "gaussian",
+                      "width": 45.62945623039359
+                    },
+                    "feature": "clogp",
+                    "weight": 1.053708975118444
+                  },
+                  {
+                    "desirability": {
+                      "center": 101.31009455303645,
+                      "shape": "gaussian",
+                      "width": 925.810738238554
+                    },
+                    "feature": "tpsa",
+                    "weight": 0.972622577045941
+                  },
+                  {
+                    "desirability": {
+                      "center": 2.846492362079278,
+                      "shape": "gaussian",
+                      "width": 29.778409078113665
+                    },
+                    "feature": "hbd",
+                    "weight": 0.9721113565385928
+                  },
+                  {
+                    "desirability": {
+                      "center": 4.816436388193379,
+                      "shape": "gaussian",
+                      "width": 44.6676136171705
+                    },
+                    "feature": "hba",
+                    "weight": 0.9921957028262287
+                  },
+                  {
+                    "desirability": {
+                      "center": 6.0101375897260985,
+                      "shape": "gaussian",
+                      "width": 74.44602269528417
+                    },
+                    "feature": "rotatable_bonds",
+                    "weight": 1.018834238859001
+                  },
+                  {
+                    "desirability": {
+                      "center": 0.13681281988006236,
+                      "shape": "gaussian",
+                      "width": 4.648188488556044
+                    },
+                    "feature": "formal_charge",
+                    "weight": 1.0351712245137308
+                  },
+                  {
+                    "desirability": {
+                      "center": 1.6716002932543867,
+                      "shape": "gaussian",
+                      "width": 44.6676136171705
+                    },
+                    "feature": "rings",
+                    "weight": 1.06618806421621
+                  },
+                  {
+                    "desirability": {
+                      "center": 0.023989823773162278,
+                      "shape": "gaussian",
+                      "width": 2.746452346666396
+                    },
+                    "feature": "aromatic_rings",
+                    "weight": 1.25202903311116
+                  },
+                  {
+                    "desirability": {
+                      "center": 0.7009337290528181,
+                      "shape": "gaussian",
+                      "width": 5.459374997654172
+                    },
+                    "feature": "fsp3",
+                    "weight": 1.067389020585761
+                  },
+                  {
+                    "desirability": {
+                      "center": 3.572982733645247,
+                      "shape": "gaussian",
+                      "width": 59.55681815622733
+                    },
+                    "feature": "stereocenters",
+                    "weight": 1.0509506700020232
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 5.67750116459486,
+                      "shape": "sigmoid",
+                      "slope": -0.8224057617576472
+                    },
+                    "feature": "lipinski_violations",
+                    "weight": 0.9315081040172344
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": -1.1809357058848358,
+                      "shape": "sigmoid",
+                      "slope": 2.4297061186401354
+                    },
+                    "feature": "qed",
+                    "weight": 0.9465703517049319
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": -4.091333964677051,
+                      "shape": "sigmoid",
+                      "slope": 0.5608549107634615
+                    },
+                    "feature": "cns_mpo4",
+                    "weight": 0.9555469763507164
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 2.3377979765338295,
+                      "shape": "sigmoid",
+                      "slope": -1.924137600263734
+                    },
+                    "feature": "n_alerts_pains",
+                    "weight": 0.8700789628543101
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 5.638517130664252,
+                      "shape": "sigmoid",
+                      "slope": -0.8109593961193509
+                    },
+                    "feature": "n_alerts_brenk",
+                    "weight": 0.9319525827114586
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 4.457965565954943,
+                      "shape": "sigmoid",
+                      "slope": -1.0782394989898874
+                    },
+                    "feature": "n_alerts_nih",
+                    "weight": 0.9245688763006752
+                  }
+                ],
+                "name": "chemistry",
+                "weight": 2.9734079204334454
+              },
+              {
+                "features": [
+                  {
+                    "desirability": {
+                      "center": 13.612877689438069,
+                      "shape": "gaussian",
+                      "width": 327.56249985925035
+                    },
+                    "feature": "rdkit_strain_n_conformers",
+                    "weight": 1.1606565612425197
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 26.076584019177737,
+                      "shape": "sigmoid",
+                      "slope": -0.10418788452742014
+                    },
+                    "feature": "rdkit_strain_median_kcal",
+                    "weight": 0.9996272508965585
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 63.40828426929156,
+                      "shape": "sigmoid",
+                      "slope": -0.037724971338050355
+                    },
+                    "feature": "rdkit_strain_max_kcal",
+                    "weight": 0.8608606285489766
+                  },
+                  {
+                    "desirability": {
+                      "center": 3.4480194573836287,
+                      "shape": "gaussian",
+                      "width": 21.418555442302175
+                    },
+                    "feature": "rdkit_strain_rgyr_angstrom",
+                    "weight": 1.159819561682148
+                  },
+                  {
+                    "desirability": {
+                      "center": 0.33609948825364067,
+                      "shape": "gaussian",
+                      "width": 3.3246683692299115
+                    },
+                    "feature": "rdkit_strain_npr1",
+                    "weight": 1.1602530596421379
+                  },
+                  {
+                    "desirability": {
+                      "center": 0.8408420997969631,
+                      "shape": "gaussian",
+                      "width": 2.0406910180813433
+                    },
+                    "feature": "rdkit_strain_npr2",
+                    "weight": 1.1562051439529384
+                  },
+                  {
+                    "desirability": {
+                      "center": 0.9398814034236446,
+                      "shape": "gaussian",
+                      "width": 5.543575434655782
+                    },
+                    "feature": "rdkit_strain_pbf_angstrom",
+                    "weight": 1.1553531495845806
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 23.18442622123037,
+                      "shape": "sigmoid",
+                      "slope": -0.12362808367120862
+                    },
+                    "feature": "mace_strain_median_kcal",
+                    "weight": 0.980271919023012
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 51.80206621764601,
+                      "shape": "sigmoid",
+                      "slope": -0.04430946582083964
+                    },
+                    "feature": "mace_strain_max_kcal",
+                    "weight": 0.8567384337462006
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 0.06933100251183388,
+                      "shape": "sigmoid",
+                      "slope": -0.009105271038290499
+                    },
+                    "feature": "mace_mmff_gap_kcal",
+                    "weight": 0.663189624159217
+                  }
+                ],
+                "name": "physics",
+                "weight": 0.3363144333907023
+              }
+            ],
+            "meta": {
+              "fit": {
+                "class_weight": null,
+                "converged": true,
+                "dropped_features": {},
+                "gate": "soft",
+                "gate_penalty": 4.5399929762484854e-05,
+                "iterations": 96,
+                "l2": 0.001,
+                "log_loss": 0.11393599229800114,
+                "loss": 0.12453175869105242,
+                "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+                "n_negative": 30,
+                "n_positive": 1131,
+                "n_rows_without_features": 0,
+                "n_samples": 1161,
+                "n_vetoed_rows": 68
+              }
+            },
+            "schema": "molcompat-formula",
+            "version": 1
+          },
+          "l2": 0.001,
+          "l2_inner_log_loss": {
+            "0.001": 0.11713890823978139,
+            "0.01": 0.13577040195012044,
+            "0.1": 0.3017353556154498,
+            "1.0": 0.32051702768108137
+          }
+        },
+        {
+          "features_without_default_shape": [
+            "chemistry.heavy_atoms",
+            "chemistry.cns_mpo_clogp",
+            "chemistry.cns_mpo_mw",
+            "chemistry.cns_mpo_tpsa",
+            "chemistry.cns_mpo_hbd",
+            "physics.rdkit_strain_converged_fraction",
+            "physics.rdkit_strain_n_unspecified_stereo",
+            "physics.mace_n_conformers"
+          ],
+          "fit": {
+            "class_weight": null,
+            "converged": true,
+            "dropped_features": {},
+            "gate": "soft",
+            "gate_penalty": 6.914795045808732e-05,
+            "iterations": 59,
+            "l2": 0.001,
+            "log_loss": 0.11392299644658992,
+            "loss": 0.12381702981992279,
+            "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+            "n_negative": 30,
+            "n_positive": 1131,
+            "n_rows_without_features": 0,
+            "n_samples": 1161,
+            "n_vetoed_rows": 65
+          },
+          "formula": {
+            "gate": {
+              "mode": "soft",
+              "penalty": 6.914795045808732e-05
+            },
+            "layers": [
+              {
+                "features": [
+                  {
+                    "desirability": {
+                      "center": 338.53615342443186,
+                      "shape": "gaussian",
+                      "width": 2733.8961806434627
+                    },
+                    "feature": "mw",
+                    "weight": 1.0152054846916203
+                  },
+                  {
+                    "desirability": {
+                      "center": 1.4694396788038566,
+                      "shape": "gaussian",
+                      "width": 45.57585509405286
+                    },
+                    "feature": "clogp",
+                    "weight": 1.0516653647701408
+                  },
+                  {
+                    "desirability": {
+                      "center": 87.51664288776483,
+                      "shape": "gaussian",
+                      "width": 984.4742041224379
+                    },
+                    "feature": "tpsa",
+                    "weight": 0.9930740498908213
+                  },
+                  {
+                    "desirability": {
+                      "center": 3.0526891949573587,
+                      "shape": "gaussian",
+                      "width": 29.778409078113665
+                    },
+                    "feature": "hbd",
+                    "weight": 0.9761474580645978
+                  },
+                  {
+                    "desirability": {
+                      "center": 4.579025230239454,
+                      "shape": "gaussian",
+                      "width": 44.6676136171705
+                    },
+                    "feature": "hba",
+                    "weight": 1.0024445082049744
+                  },
+                  {
+                    "desirability": {
+                      "center": 7.246720665707338,
+                      "shape": "gaussian",
+                      "width": 74.44602269528417
+                    },
+                    "feature": "rotatable_bonds",
+                    "weight": 1.0151639102244947
+                  },
+                  {
+                    "desirability": {
+                      "center": 0.18357806489632733,
+                      "shape": "gaussian",
+                      "width": 5.661688371135408
+                    },
+                    "feature": "formal_charge",
+                    "weight": 1.038475745203347
+                  },
+                  {
+                    "desirability": {
+                      "center": 0.4895284954442509,
+                      "shape": "gaussian",
+                      "width": 9.264769276461022
+                    },
+                    "feature": "rings",
+                    "weight": 1.1113598662109632
+                  },
+                  {
+                    "desirability": {
+                      "center": 0.35836616160381074,
+                      "shape": "gaussian",
+                      "width": 2.715790366832066
+                    },
+                    "feature": "aromatic_rings",
+                    "weight": 1.11403297638184
+                  },
+                  {
+                    "desirability": {
+                      "center": 0.6952211192503994,
+                      "shape": "gaussian",
+                      "width": 5.344842655046042
+                    },
+                    "feature": "fsp3",
+                    "weight": 1.0654874164200843
+                  },
+                  {
+                    "desirability": {
+                      "center": 2.961428882708601,
+                      "shape": "gaussian",
+                      "width": 44.6676136171705
+                    },
+                    "feature": "stereocenters",
+                    "weight": 1.0521570067160144
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 5.679579481094315,
+                      "shape": "sigmoid",
+                      "slope": -0.8056522165799576
+                    },
+                    "feature": "lipinski_violations",
+                    "weight": 0.9279589904063132
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": -1.152920179985284,
+                      "shape": "sigmoid",
+                      "slope": 2.4209962730594974
+                    },
+                    "feature": "qed",
+                    "weight": 0.9469058554096275
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": -4.231463919032034,
+                      "shape": "sigmoid",
+                      "slope": 0.5471500935995368
+                    },
+                    "feature": "cns_mpo4",
+                    "weight": 0.9534676692391516
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 2.316055821291056,
+                      "shape": "sigmoid",
+                      "slope": -1.9224046259586927
+                    },
+                    "feature": "n_alerts_pains",
+                    "weight": 0.8621110368052518
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 4.792338089112528,
+                      "shape": "sigmoid",
+                      "slope": -0.8057390736536825
+                    },
+                    "feature": "n_alerts_brenk",
+                    "weight": 0.949354318562762
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 3.7608517744333625,
+                      "shape": "sigmoid",
+                      "slope": -1.061246576312342
+                    },
+                    "feature": "n_alerts_nih",
+                    "weight": 0.960646973473313
+                  }
+                ],
+                "name": "chemistry",
+                "weight": 2.5589770653245694
+              },
+              {
+                "features": [
+                  {
+                    "desirability": {
+                      "center": 12.993133055447574,
+                      "shape": "gaussian",
+                      "width": 327.56249985925035
+                    },
+                    "feature": "rdkit_strain_n_conformers",
+                    "weight": 1.1401515034203415
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 27.098169906629327,
+                      "shape": "sigmoid",
+                      "slope": -0.10365562322095218
+                    },
+                    "feature": "rdkit_strain_median_kcal",
+                    "weight": 0.9533688144086709
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 64.0064964913762,
+                      "shape": "sigmoid",
+                      "slope": -0.0359141409225847
+                    },
+                    "feature": "rdkit_strain_max_kcal",
+                    "weight": 0.818498807157039
+                  },
+                  {
+                    "desirability": {
+                      "center": 3.5685105807688142,
+                      "shape": "gaussian",
+                      "width": 20.99205349720135
+                    },
+                    "feature": "rdkit_strain_rgyr_angstrom",
+                    "weight": 1.1344924944545927
+                  },
+                  {
+                    "desirability": {
+                      "center": 0.3309512720000926,
+                      "shape": "gaussian",
+                      "width": 3.2448709383975305
+                    },
+                    "feature": "rdkit_strain_npr1",
+                    "weight": 1.1384654763347115
+                  },
+                  {
+                    "desirability": {
+                      "center": 0.8501088826534529,
+                      "shape": "gaussian",
+                      "width": 2.2154718844966594
+                    },
+                    "feature": "rdkit_strain_npr2",
+                    "weight": 1.1367034972881596
+                  },
+                  {
+                    "desirability": {
+                      "center": 0.9249643647144529,
+                      "shape": "gaussian",
+                      "width": 5.49315465760175
+                    },
+                    "feature": "rdkit_strain_pbf_angstrom",
+                    "weight": 1.1358736768542628
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 23.69673609400209,
+                      "shape": "sigmoid",
+                      "slope": -0.12397046692281638
+                    },
+                    "feature": "mace_strain_median_kcal",
+                    "weight": 0.9606930039467351
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 53.07103939607304,
+                      "shape": "sigmoid",
+                      "slope": -0.04338162999120515
+                    },
+                    "feature": "mace_strain_max_kcal",
+                    "weight": 0.8376445752603788
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 4.898092454774894,
+                      "shape": "sigmoid",
+                      "slope": -0.4800122589981592
+                    },
+                    "feature": "mace_mmff_gap_kcal",
+                    "weight": 0.8375588101852065
+                  }
+                ],
+                "name": "physics",
+                "weight": 0.39078114983932655
+              }
+            ],
+            "meta": {
+              "fit": {
+                "class_weight": null,
+                "converged": true,
+                "dropped_features": {},
+                "gate": "soft",
+                "gate_penalty": 6.914795045808732e-05,
+                "iterations": 59,
+                "l2": 0.001,
+                "log_loss": 0.11392299644658992,
+                "loss": 0.12381702981992279,
+                "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+                "n_negative": 30,
+                "n_positive": 1131,
+                "n_rows_without_features": 0,
+                "n_samples": 1161,
+                "n_vetoed_rows": 65
+              }
+            },
+            "schema": "molcompat-formula",
+            "version": 1
+          },
+          "l2": 0.001,
+          "l2_inner_log_loss": {
+            "0.001": 0.11907979913958809,
+            "0.01": 0.13344516460248687,
+            "0.1": 0.30136365233108797,
+            "1.0": 0.3200336859877199
+          }
+        },
+        {
+          "features_without_default_shape": [
+            "chemistry.heavy_atoms",
+            "chemistry.cns_mpo_clogp",
+            "chemistry.cns_mpo_mw",
+            "chemistry.cns_mpo_tpsa",
+            "chemistry.cns_mpo_hbd",
+            "physics.rdkit_strain_converged_fraction",
+            "physics.rdkit_strain_n_unspecified_stereo",
+            "physics.mace_n_conformers"
+          ],
+          "fit": {
+            "class_weight": null,
+            "converged": true,
+            "dropped_features": {},
+            "gate": "soft",
+            "gate_penalty": 4.5399929762484854e-05,
+            "iterations": 95,
+            "l2": 0.001,
+            "log_loss": 0.11967497653729973,
+            "loss": 0.13008466480906866,
+            "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+            "n_negative": 31,
+            "n_positive": 1095,
+            "n_rows_without_features": 0,
+            "n_samples": 1126,
+            "n_vetoed_rows": 72
+          },
+          "formula": {
+            "gate": {
+              "mode": "soft",
+              "penalty": 4.5399929762484854e-05
+            },
+            "layers": [
+              {
+                "features": [
+                  {
+                    "desirability": {
+                      "center": 359.1106212106398,
+                      "shape": "gaussian",
+                      "width": 2635.895436367391
+                    },
+                    "feature": "mw",
+                    "weight": 1.0003237891070134
+                  },
+                  {
+                    "desirability": {
+                      "center": 1.7439863634137296,
+                      "shape": "gaussian",
+                      "width": 43.17694368173153
+                    },
+                    "feature": "clogp",
+                    "weight": 1.0410659462581828
+                  },
+                  {
+                    "desirability": {
+                      "center": 100.89602410521039,
+                      "shape": "gaussian",
+                      "width": 979.2629825337676
+                    },
+                    "feature": "tpsa",
+                    "weight": 0.9792412543193938
+                  },
+                  {
+                    "desirability": {
+                      "center": 2.6678823047148255,
+                      "shape": "gaussian",
+                      "width": 29.778409078113665
+                    },
+                    "feature": "hbd",
+                    "weight": 0.965409704845376
+                  },
+                  {
+                    "desirability": {
+                      "center": 4.890840779464074,
+                      "shape": "gaussian",
+                      "width": 44.6676136171705
+                    },
+                    "feature": "hba",
+                    "weight": 0.9858862224150864
+                  },
+                  {
+                    "desirability": {
+                      "center": 7.308040577758311,
+                      "shape": "gaussian",
+                      "width": 74.44602269528417
+                    },
+                    "feature": "rotatable_bonds",
+                    "weight": 1.010166870074485
+                  },
+                  {
+                    "desirability": {
+                      "center": 0.13107257100679237,
+                      "shape": "gaussian",
+                      "width": 5.109538799682305
+                    },
+                    "feature": "formal_charge",
+                    "weight": 1.0337890261935347
+                  },
+                  {
+                    "desirability": {
+                      "center": 1.3008818205195458,
+                      "shape": "gaussian",
+                      "width": 6.741983029564905
+                    },
+                    "feature": "rings",
+                    "weight": 1.09358973582885
+                  },
+                  {
+                    "desirability": {
+                      "center": 0.5058138414914495,
+                      "shape": "gaussian",
+                      "width": 2.5871453741431347
+                    },
+                    "feature": "aromatic_rings",
+                    "weight": 1.1166602359084385
+                  },
+                  {
+                    "desirability": {
+                      "center": 0.8031884980792761,
+                      "shape": "gaussian",
+                      "width": 1.539737900897265
+                    },
+                    "feature": "fsp3",
+                    "weight": 1.0807344355723834
+                  },
+                  {
+                    "desirability": {
+                      "center": 4.16754941051839,
+                      "shape": "gaussian",
+                      "width": 59.55681815622733
+                    },
+                    "feature": "stereocenters",
+                    "weight": 1.052340956347901
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 5.786370080838276,
+                      "shape": "sigmoid",
+                      "slope": -0.8201346485062404
+                    },
+                    "feature": "lipinski_violations",
+                    "weight": 0.9279188814499905
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": -1.0846130783210959,
+                      "shape": "sigmoid",
+                      "slope": 2.5202757603749437
+                    },
+                    "feature": "qed",
+                    "weight": 0.942333865906788
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": -4.3426111323211805,
+                      "shape": "sigmoid",
+                      "slope": 0.5446968188197151
+                    },
+                    "feature": "cns_mpo4",
+                    "weight": 0.9529899374681483
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 2.4692091447176265,
+                      "shape": "sigmoid",
+                      "slope": -1.85706647621027
+                    },
+                    "feature": "n_alerts_pains",
+                    "weight": 0.8765853953933588
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 4.167356738410702,
+                      "shape": "sigmoid",
+                      "slope": -0.9826013713142728
+                    },
+                    "feature": "n_alerts_brenk",
+                    "weight": 1.0079647998740773
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 3.640837940878313,
+                      "shape": "sigmoid",
+                      "slope": -1.1569030129798863
+                    },
+                    "feature": "n_alerts_nih",
+                    "weight": 0.9647933511286254
+                  }
+                ],
+                "name": "chemistry",
+                "weight": 2.813461733693393
+              },
+              {
+                "features": [
+                  {
+                    "desirability": {
+                      "center": 12.861879786117724,
+                      "shape": "gaussian",
+                      "width": 327.56249985925035
+                    },
+                    "feature": "rdkit_strain_n_conformers",
+                    "weight": 1.1494022780982203
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 27.77534331106682,
+                      "shape": "sigmoid",
+                      "slope": -0.09493622055950933
+                    },
+                    "feature": "rdkit_strain_median_kcal",
+                    "weight": 0.9295300287245148
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 67.43888151398457,
+                      "shape": "sigmoid",
+                      "slope": -0.03459509963245012
+                    },
+                    "feature": "rdkit_strain_max_kcal",
+                    "weight": 0.8304611306387382
+                  },
+                  {
+                    "desirability": {
+                      "center": 3.496979088378448,
+                      "shape": "gaussian",
+                      "width": 20.198118765058428
+                    },
+                    "feature": "rdkit_strain_rgyr_angstrom",
+                    "weight": 1.1501552714346748
+                  },
+                  {
+                    "desirability": {
+                      "center": 0.34418260816892565,
+                      "shape": "gaussian",
+                      "width": 3.218367915292459
+                    },
+                    "feature": "rdkit_strain_npr1",
+                    "weight": 1.149099771104579
+                  },
+                  {
+                    "desirability": {
+                      "center": 0.8360997050240168,
+                      "shape": "gaussian",
+                      "width": 2.0910871818044505
+                    },
+                    "feature": "rdkit_strain_npr2",
+                    "weight": 1.1457439683531452
+                  },
+                  {
+                    "desirability": {
+                      "center": 0.9786361204081584,
+                      "shape": "gaussian",
+                      "width": 5.173920233187745
+                    },
+                    "feature": "rdkit_strain_pbf_angstrom",
+                    "weight": 1.1456139253478304
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 24.23769926296485,
+                      "shape": "sigmoid",
+                      "slope": -0.1080999085202093
+                    },
+                    "feature": "mace_strain_median_kcal",
+                    "weight": 0.9086300224765572
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 52.68809247928337,
+                      "shape": "sigmoid",
+                      "slope": -0.04027280462161644
+                    },
+                    "feature": "mace_strain_max_kcal",
+                    "weight": 0.8207570348204497
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 4.299942173385613,
+                      "shape": "sigmoid",
+                      "slope": -0.5625705684295405
+                    },
+                    "feature": "mace_mmff_gap_kcal",
+                    "weight": 0.8711710592913202
+                  }
+                ],
+                "name": "physics",
+                "weight": 0.3554340149802715
+              }
+            ],
+            "meta": {
+              "fit": {
+                "class_weight": null,
+                "converged": true,
+                "dropped_features": {},
+                "gate": "soft",
+                "gate_penalty": 4.5399929762484854e-05,
+                "iterations": 95,
+                "l2": 0.001,
+                "log_loss": 0.11967497653729973,
+                "loss": 0.13008466480906866,
+                "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+                "n_negative": 31,
+                "n_positive": 1095,
+                "n_rows_without_features": 0,
+                "n_samples": 1126,
+                "n_vetoed_rows": 72
+              }
+            },
+            "schema": "molcompat-formula",
+            "version": 1
+          },
+          "l2": 0.001,
+          "l2_inner_log_loss": {
+            "0.001": 0.1335409861609975,
+            "0.01": 0.14193665141111983,
+            "0.1": 0.30414928659557144,
+            "1.0": 0.3225422526706578
+          }
+        },
+        {
+          "features_without_default_shape": [
+            "chemistry.heavy_atoms",
+            "chemistry.cns_mpo_clogp",
+            "chemistry.cns_mpo_mw",
+            "chemistry.cns_mpo_tpsa",
+            "chemistry.cns_mpo_hbd",
+            "physics.rdkit_strain_converged_fraction",
+            "physics.rdkit_strain_n_unspecified_stereo",
+            "physics.mace_n_conformers"
+          ],
+          "fit": {
+            "class_weight": null,
+            "converged": true,
+            "dropped_features": {},
+            "gate": "soft",
+            "gate_penalty": 0.00010827192709062932,
+            "iterations": 71,
+            "l2": 0.001,
+            "log_loss": 0.1149278722952541,
+            "loss": 0.12613222198252538,
+            "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+            "n_negative": 31,
+            "n_positive": 1095,
+            "n_rows_without_features": 0,
+            "n_samples": 1126,
+            "n_vetoed_rows": 60
+          },
+          "formula": {
+            "gate": {
+              "mode": "soft",
+              "penalty": 0.00010827192709062932
+            },
+            "layers": [
+              {
+                "features": [
+                  {
+                    "desirability": {
+                      "center": 315.3205522888043,
+                      "shape": "gaussian",
+                      "width": 2694.316952677513
+                    },
+                    "feature": "mw",
+                    "weight": 1.0002612657766914
+                  },
+                  {
+                    "desirability": {
+                      "center": 1.69226912112208,
+                      "shape": "gaussian",
+                      "width": 46.81277576113514
+                    },
+                    "feature": "clogp",
+                    "weight": 1.037504689256955
+                  },
+                  {
+                    "desirability": {
+                      "center": 85.20432503154476,
+                      "shape": "gaussian",
+                      "width": 1012.5775776899077
+                    },
+                    "feature": "tpsa",
+                    "weight": 0.9871304035390535
+                  },
+                  {
+                    "desirability": {
+                      "center": 2.3324760987600266,
+                      "shape": "gaussian",
+                      "width": 29.778409078113665
+                    },
+                    "feature": "hbd",
+                    "weight": 0.968758340502607
+                  },
+                  {
+                    "desirability": {
+                      "center": 4.4397657057923015,
+                      "shape": "gaussian",
+                      "width": 44.6676136171705
+                    },
+                    "feature": "hba",
+                    "weight": 0.986459564678263
+                  },
+                  {
+                    "desirability": {
+                      "center": 5.570678796780083,
+                      "shape": "gaussian",
+                      "width": 74.44602269528417
+                    },
+                    "feature": "rotatable_bonds",
+                    "weight": 1.012126294310993
+                  },
+                  {
+                    "desirability": {
+                      "center": 0.12711657281648742,
+                      "shape": "gaussian",
+                      "width": 5.541061363219504
+                    },
+                    "feature": "formal_charge",
+                    "weight": 1.0317297045279878
+                  },
+                  {
+                    "desirability": {
+                      "center": 1.071508399411865,
+                      "shape": "gaussian",
+                      "width": 7.786460453328122
+                    },
+                    "feature": "rings",
+                    "weight": 1.1165421207081632
+                  },
+                  {
+                    "desirability": {
+                      "center": -0.010745791666674442,
+                      "shape": "gaussian",
+                      "width": 2.465173039298896
+                    },
+                    "feature": "aromatic_rings",
+                    "weight": 1.1209494198925485
+                  },
+                  {
+                    "desirability": {
+                      "center": 0.6736687456961618,
+                      "shape": "gaussian",
+                      "width": 5.080699341087251
+                    },
+                    "feature": "fsp3",
+                    "weight": 1.057558792145666
+                  },
+                  {
+                    "desirability": {
+                      "center": 3.235459196552864,
+                      "shape": "gaussian",
+                      "width": 44.6676136171705
+                    },
+                    "feature": "stereocenters",
+                    "weight": 1.0394666696028825
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 4.966041686079966,
+                      "shape": "sigmoid",
+                      "slope": -1.1310846651270325
+                    },
+                    "feature": "lipinski_violations",
+                    "weight": 0.9115531367144214
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": -1.250618077625895,
+                      "shape": "sigmoid",
+                      "slope": 2.4999754079325256
+                    },
+                    "feature": "qed",
+                    "weight": 0.9485363736755464
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": -4.726689076261572,
+                      "shape": "sigmoid",
+                      "slope": 0.5837789735448234
+                    },
+                    "feature": "cns_mpo4",
+                    "weight": 0.9504955021863914
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 2.402043570204749,
+                      "shape": "sigmoid",
+                      "slope": -1.9566238258871764
+                    },
+                    "feature": "n_alerts_pains",
+                    "weight": 0.8582084475200246
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 4.540936005875022,
+                      "shape": "sigmoid",
+                      "slope": -0.9809016972134807
+                    },
+                    "feature": "n_alerts_brenk",
+                    "weight": 1.0174097759086866
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 3.5197307665716817,
+                      "shape": "sigmoid",
+                      "slope": -1.2368029287942364
+                    },
+                    "feature": "n_alerts_nih",
+                    "weight": 0.9907763107633445
+                  }
+                ],
+                "name": "chemistry",
+                "weight": 2.6463386136384823
+              },
+              {
+                "features": [
+                  {
+                    "desirability": {
+                      "center": 13.095312986183078,
+                      "shape": "gaussian",
+                      "width": 327.56249985925035
+                    },
+                    "feature": "rdkit_strain_n_conformers",
+                    "weight": 1.1391041413615768
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 30.657794803753305,
+                      "shape": "sigmoid",
+                      "slope": -0.11159163154336822
+                    },
+                    "feature": "rdkit_strain_median_kcal",
+                    "weight": 0.9515941464842242
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 67.44375935077318,
+                      "shape": "sigmoid",
+                      "slope": -0.0493085179380792
+                    },
+                    "feature": "rdkit_strain_max_kcal",
+                    "weight": 0.8723204941127112
+                  },
+                  {
+                    "desirability": {
+                      "center": 3.47375394356975,
+                      "shape": "gaussian",
+                      "width": 21.646885975145892
+                    },
+                    "feature": "rdkit_strain_rgyr_angstrom",
+                    "weight": 1.1376606116661483
+                  },
+                  {
+                    "desirability": {
+                      "center": 0.3283081354995811,
+                      "shape": "gaussian",
+                      "width": 3.312359640126946
+                    },
+                    "feature": "rdkit_strain_npr1",
+                    "weight": 1.1374791211218442
+                  },
+                  {
+                    "desirability": {
+                      "center": 0.8464979429681863,
+                      "shape": "gaussian",
+                      "width": 2.194780406475253
+                    },
+                    "feature": "rdkit_strain_npr2",
+                    "weight": 1.135311375963842
+                  },
+                  {
+                    "desirability": {
+                      "center": 0.9053447653766404,
+                      "shape": "gaussian",
+                      "width": 5.428149759009342
+                    },
+                    "feature": "rdkit_strain_pbf_angstrom",
+                    "weight": 1.1292849427015659
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 25.63541777590158,
+                      "shape": "sigmoid",
+                      "slope": -0.13216303566314155
+                    },
+                    "feature": "mace_strain_median_kcal",
+                    "weight": 0.9470230910912221
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 56.930409392281696,
+                      "shape": "sigmoid",
+                      "slope": -0.05517862074770807
+                    },
+                    "feature": "mace_strain_max_kcal",
+                    "weight": 0.8689553234339021
+                  },
+                  {
+                    "desirability": {
+                      "midpoint": 5.094373771839559,
+                      "shape": "sigmoid",
+                      "slope": -0.5069696892352912
+                    },
+                    "feature": "mace_mmff_gap_kcal",
+                    "weight": 0.7745973946626861
+                  }
+                ],
+                "name": "physics",
+                "weight": 0.37788059126155726
+              }
+            ],
+            "meta": {
+              "fit": {
+                "class_weight": null,
+                "converged": true,
+                "dropped_features": {},
+                "gate": "soft",
+                "gate_penalty": 0.00010827192709062932,
+                "iterations": 71,
+                "l2": 0.001,
+                "log_loss": 0.1149278722952541,
+                "loss": 0.12613222198252538,
+                "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+                "n_negative": 31,
+                "n_positive": 1095,
+                "n_rows_without_features": 0,
+                "n_samples": 1126,
+                "n_vetoed_rows": 60
+              }
+            },
+            "schema": "molcompat-formula",
+            "version": 1
+          },
+          "l2": 0.001,
+          "l2_inner_log_loss": {
+            "0.001": 0.1228674803191044,
+            "0.01": 0.14087374317256462,
+            "0.1": 0.303442503794334,
+            "1.0": 0.3219485295561774
+          }
+        }
+      ],
+      "fold_metrics": [
+        {
+          "brier": 0.013372565294333005,
+          "ece": 0.024259372064504202,
+          "log_loss": 0.07682498585036225,
+          "pr_auc": 0.9838914316601434,
+          "pr_auc_neg": 0.04110749620891442,
+          "roc_auc": 0.624
+        },
+        {
+          "brier": 0.03639763894483238,
+          "ece": 0.018626864443761073,
+          "log_loss": 0.1545129922581223,
+          "pr_auc": 0.9839919666535265,
+          "pr_auc_neg": 0.09175087652296052,
+          "roc_auc": 0.7022417153996101
+        },
+        {
+          "brier": 0.03678880660781415,
+          "ece": 0.032590282926235614,
+          "log_loss": 0.15571770621158237,
+          "pr_auc": 0.9876377145882224,
+          "pr_auc_neg": 0.08852986094559843,
+          "roc_auc": 0.7426900584795322
+        },
+        {
+          "brier": 0.02829049547143092,
+          "ece": 0.014892860963293139,
+          "log_loss": 0.12398172897685422,
+          "pr_auc": 0.9834266777510219,
+          "pr_auc_neg": 0.11469596715125914,
+          "roc_auc": 0.6967329545454546
+        },
+        {
+          "brier": 0.02954820362214879,
+          "ece": 0.03415902098499606,
+          "log_loss": 0.1412777268698374,
+          "pr_auc": 0.9651688494891155,
+          "pr_auc_neg": 0.046900452275028676,
+          "roc_auc": 0.5478219696969697
+        }
+      ],
+      "fold_unscored_rows": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "kind": "probability",
+      "per_fold": {
+        "brier": {
+          "mean": 0.02887954198811185,
+          "n_folds": 5,
+          "std": 0.009491294156175072
+        },
+        "ece": {
+          "mean": 0.02490568027655802,
+          "n_folds": 5,
+          "std": 0.008437642225721421
+        },
+        "log_loss": {
+          "mean": 0.1304630280333517,
+          "n_folds": 5,
+          "std": 0.03260446314044498
+        },
+        "pr_auc": {
+          "mean": 0.980823328028406,
+          "n_folds": 5,
+          "std": 0.00891248454323543
+        },
+        "pr_auc_neg": {
+          "mean": 0.07659693062075223,
+          "n_folds": 5,
+          "std": 0.031483941415060133
+        },
+        "roc_auc": {
+          "mean": 0.6626973396243133,
+          "n_folds": 5,
+          "std": 0.0771603047530135
+        }
+      },
+      "reliability": [
+        {
+          "frac_pos": 0.9142857142857143,
+          "mean_pred": 0.8980211412616363,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.9785714285714285,
+          "mean_pred": 0.952045364791089,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.9642857142857143,
+          "mean_pred": 0.964166310093561,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.9571428571428572,
+          "mean_pred": 0.9699620622637647,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.9785714285714285,
+          "mean_pred": 0.9725010278994708,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.9857142857142858,
+          "mean_pred": 0.9754782941623968,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.9785714285714285,
+          "mean_pred": 0.9785213543382725,
+          "n": 140
+        },
+        {
+          "frac_pos": 1.0,
+          "mean_pred": 0.981064840537415,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.9928057553956835,
+          "mean_pred": 0.9845748857003641,
+          "n": 139
+        },
+        {
+          "frac_pos": 0.9712230215827338,
+          "mean_pred": 0.9886498295750333,
+          "n": 139
+        }
+      ]
+    },
+    "gbm": {
+      "estimate": {
+        "brier": 0.026674355146194522,
+        "ece": 0.008322076303992133,
+        "log_loss": 0.12017746219055588,
+        "pr_auc": 0.9864216781947382,
+        "pr_auc_neg": 0.12717248132881123,
+        "roc_auc": 0.7017306038454723
+      },
+      "estimate_ci": {
+        "brier": [
+          0.01783160001185812,
+          0.037266485659665484
+        ],
+        "ece": [
+          0.008162583394424031,
+          0.021018315176018827
+        ],
+        "log_loss": [
+          0.08804083569248428,
+          0.1602153398381488
+        ],
+        "pr_auc": [
+          0.9742798522670577,
+          0.9930631970401819
+        ],
+        "pr_auc_neg": [
+          0.0854654119468648,
+          0.25347452340570953
+        ],
+        "roc_auc": [
+          0.610952502187092,
+          0.7865145205818669
+        ]
+      },
+      "fold_info": [
+        {
+          "grid_inner_log_loss": {
+            "(2, 150)": 0.16118839793263745,
+            "(2, 50)": 0.14836181539949306,
+            "(3, 150)": 0.17239193338224737
+          },
+          "max_depth": 2,
+          "max_iter": 50
+        },
+        {
+          "grid_inner_log_loss": {
+            "(2, 150)": 0.1267718107745716,
+            "(2, 50)": 0.1182214611447397,
+            "(3, 150)": 0.13154283439468062
+          },
+          "max_depth": 2,
+          "max_iter": 50
+        },
+        {
+          "grid_inner_log_loss": {
+            "(2, 150)": 0.13232664761538568,
+            "(2, 50)": 0.12251955822764991,
+            "(3, 150)": 0.1404260545077987
+          },
+          "max_depth": 2,
+          "max_iter": 50
+        },
+        {
+          "grid_inner_log_loss": {
+            "(2, 150)": 0.14580805370165356,
+            "(2, 50)": 0.13378003917843276,
+            "(3, 150)": 0.15470878805066654
+          },
+          "max_depth": 2,
+          "max_iter": 50
+        },
+        {
+          "grid_inner_log_loss": {
+            "(2, 150)": 0.12319759276956804,
+            "(2, 50)": 0.11826642710158342,
+            "(3, 150)": 0.13673087478660245
+          },
+          "max_depth": 2,
+          "max_iter": 50
+        }
+      ],
+      "fold_metrics": [
+        {
+          "brier": 0.013289457526627187,
+          "ece": 0.02525310004526078,
+          "log_loss": 0.07306854538317287,
+          "pr_auc": 0.9934661459190288,
+          "pr_auc_neg": 0.0979029702835657,
+          "roc_auc": 0.6576
+        },
+        {
+          "brier": 0.03571563751433598,
+          "ece": 0.030100472472776776,
+          "log_loss": 0.149558371061488,
+          "pr_auc": 0.9829948948890347,
+          "pr_auc_neg": 0.14429677341122868,
+          "roc_auc": 0.7485380116959064
+        },
+        {
+          "brier": 0.0349560269720602,
+          "ece": 0.0334196109534461,
+          "log_loss": 0.13777673975400379,
+          "pr_auc": 0.9951166135935638,
+          "pr_auc_neg": 0.17759008198558096,
+          "roc_auc": 0.8835282651072125
+        },
+        {
+          "brier": 0.027428052702292167,
+          "ece": 0.01527199385071428,
+          "log_loss": 0.12192252884938058,
+          "pr_auc": 0.9835680001079352,
+          "pr_auc_neg": 0.18451172122847315,
+          "roc_auc": 0.7151988636363636
+        },
+        {
+          "brier": 0.029526249323390593,
+          "ece": 0.03444707830469555,
+          "log_loss": 0.14331138156797185,
+          "pr_auc": 0.9769627364641285,
+          "pr_auc_neg": 0.03156085973520767,
+          "roc_auc": 0.5037878787878788
+        }
+      ],
+      "fold_unscored_rows": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "kind": "probability",
+      "per_fold": {
+        "brier": {
+          "mean": 0.028183084807741222,
+          "n_folds": 5,
+          "std": 0.009038893652211267
+        },
+        "ece": {
+          "mean": 0.0276984511253787,
+          "n_folds": 5,
+          "std": 0.007817319352584309
+        },
+        "log_loss": {
+          "mean": 0.12512751332320343,
+          "n_folds": 5,
+          "std": 0.03085421718310007
+        },
+        "pr_auc": {
+          "mean": 0.9864216781947382,
+          "n_folds": 5,
+          "std": 0.007658072998782753
+        },
+        "pr_auc_neg": {
+          "mean": 0.12717248132881123,
+          "n_folds": 5,
+          "std": 0.06348474369517179
+        },
+        "roc_auc": {
+          "mean": 0.7017306038454723,
+          "n_folds": 5,
+          "std": 0.13833975358759168
+        }
+      },
+      "reliability": [
+        {
+          "frac_pos": 0.9,
+          "mean_pred": 0.9129111224047536,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.9642857142857143,
+          "mean_pred": 0.950783905332785,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.9642857142857143,
+          "mean_pred": 0.9632966569308459,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.9857142857142858,
+          "mean_pred": 0.9720247425023737,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.9642857142857143,
+          "mean_pred": 0.977243035243161,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.9857142857142858,
+          "mean_pred": 0.981446265591383,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.9928571428571429,
+          "mean_pred": 0.9851413664763023,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.9928571428571429,
+          "mean_pred": 0.9878698090721612,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.9856115107913669,
+          "mean_pred": 0.9901822874268121,
+          "n": 139
+        },
+        {
+          "frac_pos": 0.9856115107913669,
+          "mean_pred": 0.9932095473148576,
+          "n": 139
+        }
+      ]
+    },
+    "logreg": {
+      "estimate": {
+        "brier": 0.026769007988854697,
+        "ece": 0.00818363780214219,
+        "log_loss": 0.12111635339751772,
+        "pr_auc": 0.9872588083491319,
+        "pr_auc_neg": 0.11226075818056565,
+        "roc_auc": 0.7464455449229133
+      },
+      "estimate_ci": {
+        "brier": [
+          0.01787276730638524,
+          0.037408232219392504
+        ],
+        "ece": [
+          0.008322598272167088,
+          0.023408104625754895
+        ],
+        "log_loss": [
+          0.08723759476476287,
+          0.16286713011328555
+        ],
+        "pr_auc": [
+          0.9774791429436659,
+          0.9940074741190809
+        ],
+        "pr_auc_neg": [
+          0.0807297890959866,
+          0.21744210412843573
+        ],
+        "roc_auc": [
+          0.6542733263346389,
+          0.8221258229842237
+        ]
+      },
+      "fold_info": [
+        {
+          "C": 0.1,
+          "C_inner_log_loss": {
+            "0.01": 0.1396347090010346,
+            "0.1": 0.13226757040559153,
+            "1.0": 0.1387550226690016,
+            "10.0": 0.16219584742359072
+          },
+          "largest_coefficients": {
+            "chemistry.aromatic_rings": -0.23470246656852506,
+            "chemistry.cns_mpo_hbd": 0.21327414779959897,
+            "chemistry.fsp3": 0.33735066725523,
+            "chemistry.hbd": 0.29230893930533103,
+            "chemistry.n_alerts_brenk": -0.4165369341576608,
+            "chemistry.n_alerts_pains": 0.2967225031059242,
+            "chemistry.rings": -0.4267933259407804,
+            "physics.rdkit_strain_max_kcal": 0.2518489265455782,
+            "physics.rdkit_strain_n_unspecified_stereo": 0.22287877846415896,
+            "physics.rdkit_strain_rgyr_angstrom": -0.2290297456744813
+          },
+          "n_features": 34
+        },
+        {
+          "C": 0.1,
+          "C_inner_log_loss": {
+            "0.01": 0.11353727808453135,
+            "0.1": 0.10740711347573693,
+            "1.0": 0.11053066511691892,
+            "10.0": 0.12532893250940022
+          },
+          "largest_coefficients": {
+            "chemistry.aromatic_rings": -0.2802263520487266,
+            "chemistry.cns_mpo_hbd": 0.2299298443325032,
+            "chemistry.formal_charge": 0.20609552809396148,
+            "chemistry.fsp3": 0.3030931842901844,
+            "chemistry.n_alerts_brenk": -0.21150103857798402,
+            "chemistry.n_alerts_pains": 0.23868621613858812,
+            "chemistry.rings": -0.3620871350545726,
+            "chemistry.rotatable_bonds": 0.330427627347088,
+            "physics.mace_n_conformers": -0.21278333971803529,
+            "physics.rdkit_strain_n_conformers": -0.21278333971803529
+          },
+          "n_features": 34
+        },
+        {
+          "C": 0.01,
+          "C_inner_log_loss": {
+            "0.01": 0.11749593714503681,
+            "0.1": 0.1177533095638586,
+            "1.0": 0.12433108500780432,
+            "10.0": 0.13784537295359212
+          },
+          "largest_coefficients": {
+            "chemistry.aromatic_rings": -0.11672892682309532,
+            "chemistry.cns_mpo_clogp": 0.03998806874338044,
+            "chemistry.fsp3": 0.07694188424661996,
+            "chemistry.hbd": 0.04402654865634103,
+            "chemistry.n_alerts_brenk": -0.06206007785987133,
+            "chemistry.n_alerts_pains": 0.0697483568434206,
+            "chemistry.rings": -0.1238967194106705,
+            "chemistry.rotatable_bonds": 0.04114745183869135,
+            "physics.mace_mmff_gap_kcal": -0.04179703993414983,
+            "physics.rdkit_strain_rgyr_angstrom": -0.04101501828393698
+          },
+          "n_features": 34
+        },
+        {
+          "C": 0.01,
+          "C_inner_log_loss": {
+            "0.01": 0.12710325406527762,
+            "0.1": 0.1281791441135089,
+            "1.0": 0.14896810403401972,
+            "10.0": 0.18507241615035036
+          },
+          "largest_coefficients": {
+            "chemistry.aromatic_rings": -0.10933317322065397,
+            "chemistry.cns_mpo_hbd": 0.05084261203605128,
+            "chemistry.cns_mpo_tpsa": -0.056724504001526975,
+            "chemistry.fsp3": 0.0947919904031182,
+            "chemistry.n_alerts_brenk": -0.08144452773191194,
+            "chemistry.n_alerts_pains": 0.05099763604575505,
+            "chemistry.rings": -0.11032268689121984,
+            "physics.rdkit_strain_n_unspecified_stereo": 0.07553360761731437,
+            "physics.rdkit_strain_npr1": 0.06391083571351275,
+            "physics.rdkit_strain_rgyr_angstrom": -0.09088075576118898
+          },
+          "n_features": 34
+        },
+        {
+          "C": 0.1,
+          "C_inner_log_loss": {
+            "0.01": 0.11946943156121584,
+            "0.1": 0.11110471521431871,
+            "1.0": 0.11584209489498642,
+            "10.0": 0.13883198404855346
+          },
+          "largest_coefficients": {
+            "chemistry.aromatic_rings": -0.41768099736833714,
+            "chemistry.cns_mpo_hbd": 0.2994660232855869,
+            "chemistry.cns_mpo_tpsa": -0.2688691376136111,
+            "chemistry.fsp3": 0.2769171561254267,
+            "chemistry.n_alerts_brenk": -0.4608219883026762,
+            "chemistry.n_alerts_pains": 0.2724317864744247,
+            "chemistry.rings": -0.4991332959148889,
+            "physics.rdkit_strain_max_kcal": 0.25909468010083725,
+            "physics.rdkit_strain_n_unspecified_stereo": 0.25899282991228767,
+            "physics.rdkit_strain_rgyr_angstrom": -0.2513584537114525
+          },
+          "n_features": 34
+        }
+      ],
+      "fold_metrics": [
+        {
+          "brier": 0.01298669202375621,
+          "ece": 0.01674189373619197,
+          "log_loss": 0.06803476762826315,
+          "pr_auc": 0.9959742655788362,
+          "pr_auc_neg": 0.08281507489274478,
+          "roc_auc": 0.7669333333333334
+        },
+        {
+          "brier": 0.035268058044643974,
+          "ece": 0.03459862985077695,
+          "log_loss": 0.1603094115925561,
+          "pr_auc": 0.9698451234659575,
+          "pr_auc_neg": 0.16102216255842888,
+          "roc_auc": 0.6535087719298246
+        },
+        {
+          "brier": 0.03590558998308773,
+          "ece": 0.03522953194390732,
+          "log_loss": 0.1504835054316834,
+          "pr_auc": 0.9939524818462451,
+          "pr_auc_neg": 0.15483415842237452,
+          "roc_auc": 0.8581871345029239
+        },
+        {
+          "brier": 0.028010346561873095,
+          "ece": 0.02464647527571292,
+          "log_loss": 0.12075725831449648,
+          "pr_auc": 0.9929160195000706,
+          "pr_auc_neg": 0.11166776323191324,
+          "roc_auc": 0.8058712121212122
+        },
+        {
+          "brier": 0.029416034382314733,
+          "ece": 0.028050357787457746,
+          "log_loss": 0.13589542189228665,
+          "pr_auc": 0.9836061513545507,
+          "pr_auc_neg": 0.050964631797366884,
+          "roc_auc": 0.6477272727272727
+        }
+      ],
+      "fold_unscored_rows": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "kind": "probability",
+      "per_fold": {
+        "brier": {
+          "mean": 0.028317344199135154,
+          "n_folds": 5,
+          "std": 0.009249650815438559
+        },
+        "ece": {
+          "mean": 0.02785337771880938,
+          "n_folds": 5,
+          "std": 0.007643529587160457
+        },
+        "log_loss": {
+          "mean": 0.12709607297185715,
+          "n_folds": 5,
+          "std": 0.03624894743633678
+        },
+        "pr_auc": {
+          "mean": 0.9872588083491319,
+          "n_folds": 5,
+          "std": 0.010832206861318978
+        },
+        "pr_auc_neg": {
+          "mean": 0.11226075818056565,
+          "n_folds": 5,
+          "std": 0.04694354050860355
+        },
+        "roc_auc": {
+          "mean": 0.7464455449229133,
+          "n_folds": 5,
+          "std": 0.09330043311453885
+        }
+      },
+      "reliability": [
+        {
+          "frac_pos": 0.9,
+          "mean_pred": 0.9137349401097321,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.9571428571428572,
+          "mean_pred": 0.9582367122443434,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.9571428571428572,
+          "mean_pred": 0.9684157491332857,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.9714285714285714,
+          "mean_pred": 0.9737379746167838,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.9857142857142858,
+          "mean_pred": 0.977605353864813,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.9928571428571429,
+          "mean_pred": 0.9810669116810652,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.9857142857142858,
+          "mean_pred": 0.9844306671314147,
+          "n": 140
+        },
+        {
+          "frac_pos": 1.0,
+          "mean_pred": 0.9871385551170101,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.9928057553956835,
+          "mean_pred": 0.9903088755364677,
+          "n": 139
+        },
+        {
+          "frac_pos": 0.9784172661870504,
+          "mean_pred": 0.9953231293783159,
+          "n": 139
+        }
+      ]
+    },
+    "prevalence": {
+      "estimate": {
+        "brier": 0.027187042468205355,
+        "ece": 0.01301026193449942,
+        "log_loss": 0.12853857352128392,
+        "pr_auc": 0.9704138417525572,
+        "pr_auc_neg": 0.029586158247442883,
+        "roc_auc": 0.5
+      },
+      "estimate_ci": {
+        "brier": [
+          0.018249262800793236,
+          0.03799176223133433
+        ],
+        "ece": [
+          0.009937306664587933,
+          0.02382940428166482
+        ],
+        "log_loss": [
+          0.0947324836915248,
+          0.1691690163508529
+        ],
+        "pr_auc": [
+          0.9583602713909035,
+          0.9797351060997008
+        ],
+        "pr_auc_neg": [
+          0.020264893900299105,
+          0.04163972860909647
+        ],
+        "roc_auc": [
+          0.5,
+          0.5
+        ]
+      },
+      "fold_info": [
+        {
+          "rate": 0.9666011787819253
+        },
+        {
+          "rate": 0.9741602067183462
+        },
+        {
+          "rate": 0.9741602067183462
+        },
+        {
+          "rate": 0.9724689165186501
+        },
+        {
+          "rate": 0.9724689165186501
+        }
+      ],
+      "fold_metrics": [
+        {
+          "brier": 0.01339445964775495,
+          "ece": 0.024087478027091082,
+          "log_loss": 0.07824910759026849,
+          "pr_auc": 0.9868421052631579,
+          "pr_auc_neg": 0.013157894736842105,
+          "roc_auc": 0.5
+        },
+        {
+          "brier": 0.036679862515700344,
+          "ece": 0.032850336353427274,
+          "log_loss": 0.16401469904204816,
+          "pr_auc": 0.9620253164556962,
+          "pr_auc_neg": 0.0379746835443038,
+          "roc_auc": 0.5
+        },
+        {
+          "brier": 0.03667986251570034,
+          "ece": 0.027398903171643847,
+          "log_loss": 0.16401469904204816,
+          "pr_auc": 0.9620253164556962,
+          "pr_auc_neg": 0.0379746835443038,
+          "roc_auc": 0.5
+        },
+        {
+          "brier": 0.02855024976463648,
+          "ece": 0.029614199143245236,
+          "log_loss": 0.13275606167743023,
+          "pr_auc": 0.9705882352941176,
+          "pr_auc_neg": 0.029411764705882353,
+          "roc_auc": 0.5
+        },
+        {
+          "brier": 0.028550249764636475,
+          "ece": 0.023946034897084984,
+          "log_loss": 0.13275606167743023,
+          "pr_auc": 0.9705882352941176,
+          "pr_auc_neg": 0.029411764705882353,
+          "roc_auc": 0.5
+        }
+      ],
+      "fold_unscored_rows": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "kind": "probability",
+      "per_fold": {
+        "brier": {
+          "mean": 0.028770936841685718,
+          "n_folds": 5,
+          "std": 0.009508360362091899
+        },
+        "ece": {
+          "mean": 0.027579390318498487,
+          "n_folds": 5,
+          "std": 0.003786509531738151
+        },
+        "log_loss": {
+          "mean": 0.13435812580584505,
+          "n_folds": 5,
+          "std": 0.03504418573846298
+        },
+        "pr_auc": {
+          "mean": 0.9704138417525572,
+          "n_folds": 5,
+          "std": 0.010132662304406502
+        },
+        "pr_auc_neg": {
+          "mean": 0.029586158247442883,
+          "n_folds": 5,
+          "std": 0.010132662304406528
+        },
+        "roc_auc": {
+          "mean": 0.5,
+          "n_folds": 5,
+          "std": 0.0
+        }
+      },
+      "reliability": [
+        {
+          "frac_pos": 0.9785714285714285,
+          "mean_pred": 0.9666011787819254,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.9928571428571429,
+          "mean_pred": 0.9666011787819254,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.9928571428571429,
+          "mean_pred": 0.9682776752781325,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.9785714285714285,
+          "mean_pred": 0.9724689165186502,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.9642857142857143,
+          "mean_pred": 0.9724689165186502,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.9642857142857143,
+          "mean_pred": 0.9724689165186502,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.9714285714285714,
+          "mean_pred": 0.9731454325985287,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.95,
+          "mean_pred": 0.9741602067183465,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.9712230215827338,
+          "mean_pred": 0.9741602067183464,
+          "n": 139
+        },
+        {
+          "frac_pos": 0.9568345323741008,
+          "mean_pred": 0.9741602067183464,
+          "n": 139
+        }
+      ]
+    },
+    "qed": {
+      "estimate": {
+        "brier": 0.027164453546201988,
+        "ece": 0.011545598516241725,
+        "log_loss": 0.12781184710987245,
+        "pr_auc": 0.9789372243750526,
+        "pr_auc_neg": 0.05480325625278666,
+        "roc_auc": 0.5686415160375687
+      },
+      "estimate_ci": {
+        "brier": [
+          0.018234922335575627,
+          0.03799219206872848
+        ],
+        "ece": [
+          0.008969806293837111,
+          0.022942843181806383
+        ],
+        "log_loss": [
+          0.09391699611672576,
+          0.1692197677049062
+        ],
+        "pr_auc": [
+          0.9682174415398065,
+          0.9881019053867042
+        ],
+        "pr_auc_neg": [
+          0.03684479065632146,
+          0.10171785044577111
+        ],
+        "roc_auc": [
+          0.48406348695418255,
+          0.6637024140822616
+        ]
+      },
+      "fold_info": [
+        {
+          "column": "chemistry.qed",
+          "median_fill": 0.5534092429380473
+        },
+        {
+          "column": "chemistry.qed",
+          "median_fill": 0.5701956596227559
+        },
+        {
+          "column": "chemistry.qed",
+          "median_fill": 0.5778484804828311
+        },
+        {
+          "column": "chemistry.qed",
+          "median_fill": 0.6007618764859045
+        },
+        {
+          "column": "chemistry.qed",
+          "median_fill": 0.5617152263824314
+        }
+      ],
+      "fold_metrics": [
+        {
+          "brier": 0.013422532385511958,
+          "ece": 0.023050160356801963,
+          "log_loss": 0.07794368188961244,
+          "pr_auc": 0.9876511196471827,
+          "pr_auc_neg": 0.01571730371994188,
+          "roc_auc": 0.48533333333333334
+        },
+        {
+          "brier": 0.03650555629791216,
+          "ece": 0.03733972550061493,
+          "log_loss": 0.16094848728106603,
+          "pr_auc": 0.9767737455747408,
+          "pr_auc_neg": 0.12180878235593598,
+          "roc_auc": 0.6591130604288499
+        },
+        {
+          "brier": 0.03656200977582579,
+          "ece": 0.02957989803234714,
+          "log_loss": 0.16178795194168408,
+          "pr_auc": 0.9762496823544713,
+          "pr_auc_neg": 0.05679754653487324,
+          "roc_auc": 0.6130604288499025
+        },
+        {
+          "brier": 0.02852840977706067,
+          "ece": 0.023515498604236868,
+          "log_loss": 0.13241546123142164,
+          "pr_auc": 0.9748254271978785,
+          "pr_auc_neg": 0.04418689809168266,
+          "roc_auc": 0.5570549242424242
+        },
+        {
+          "brier": 0.028671335045071446,
+          "ece": 0.030477961938498034,
+          "log_loss": 0.13440007937797982,
+          "pr_auc": 0.9791861471009895,
+          "pr_auc_neg": 0.03550575056149957,
+          "roc_auc": 0.5286458333333334
+        }
+      ],
+      "fold_unscored_rows": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "kind": "score",
+      "per_fold": {
+        "brier": {
+          "mean": 0.028737968656276404,
+          "n_folds": 5,
+          "std": 0.009436127123146705
+        },
+        "ece": {
+          "mean": 0.028792648886499787,
+          "n_folds": 5,
+          "std": 0.005859544554906245
+        },
+        "log_loss": {
+          "mean": 0.1334991323443528,
+          "n_folds": 5,
+          "std": 0.034066547097260716
+        },
+        "pr_auc": {
+          "mean": 0.9789372243750526,
+          "n_folds": 5,
+          "std": 0.005118699346395148
+        },
+        "pr_auc_neg": {
+          "mean": 0.05480325625278666,
+          "n_folds": 5,
+          "std": 0.040331532930199115
+        },
+        "roc_auc": {
+          "mean": 0.5686415160375687,
+          "n_folds": 5,
+          "std": 0.06861540863731104
+        }
+      },
+      "reliability": [
+        {
+          "frac_pos": 0.9785714285714285,
+          "mean_pred": 0.9548182227529795,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.9714285714285714,
+          "mean_pred": 0.9634787381640872,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.9571428571428572,
+          "mean_pred": 0.9673067764961014,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.9642857142857143,
+          "mean_pred": 0.9702061388233907,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.9785714285714285,
+          "mean_pred": 0.972378108702331,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.95,
+          "mean_pred": 0.9741002108513417,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.9785714285714285,
+          "mean_pred": 0.9759481464716763,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.9928571428571429,
+          "mean_pred": 0.977565640381423,
+          "n": 140
+        },
+        {
+          "frac_pos": 0.9640287769784173,
+          "mean_pred": 0.9791087778243961,
+          "n": 139
+        },
+        {
+          "frac_pos": 0.9856115107913669,
+          "mean_pred": 0.981257346400376,
+          "n": 139
+        }
+      ]
+    }
+  },
+  "n_boot": 1000,
+  "n_compatible": 1359,
+  "n_incompatible": 39,
+  "n_samples": 1398,
+  "n_scaffolds": 766,
+  "n_splits": 5,
+  "notes": {
+    "layer_failures": {
+      "physics": {
+        "mace@dea5bc57ebeb: cached failure: MACE-OFF23 does not cover element(s) ['Si']": 1,
+        "mace@dea5bc57ebeb: cached failure: MACE-OFF23 was trained on neutral molecules; ": 52,
+        "rdkit_strain@c591d05eab5f: cached failure: 10 unspecified stereo elements (> 6):": 4,
+        "rdkit_strain@c591d05eab5f: cached failure: 13 unspecified stereo elements (> 6):": 2,
+        "rdkit_strain@c591d05eab5f: cached failure: 14 unspecified stereo elements (> 6):": 1,
+        "rdkit_strain@c591d05eab5f: cached failure: 16 unspecified stereo elements (> 6):": 1,
+        "rdkit_strain@c591d05eab5f: cached failure: 21 unspecified stereo elements (> 6):": 1,
+        "rdkit_strain@c591d05eab5f: cached failure: 7 unspecified stereo elements (> 6): ": 1,
+        "rdkit_strain@c591d05eab5f: cached failure: 8 unspecified stereo elements (> 6): ": 3,
+        "rdkit_strain@c591d05eab5f: cached failure: 9 unspecified stereo elements (> 6): ": 1,
+        "rdkit_strain@c591d05eab5f: cached failure: MMFF94 has no parameters for this mol": 4,
+        "rdkit_strain@c591d05eab5f: cached failure: conformer embedding exceeded the 120s": 3,
+        "rdkit_strain@c591d05eab5f: cached failure: none of the possible stereoisomers co": 3
+      }
+    },
+    "layers": {
+      "chemistry": "100% of rows have features",
+      "physics": "94% of rows have features"
+    }
+  },
+  "paired_vs_reference": {
+    "cns_mpo4": {
+      "log_loss": {
+        "diff": -0.0019627715289199377,
+        "high": 0.004001996969641958,
+        "low": -0.00818101594180679
+      },
+      "pr_auc": {
+        "diff": 0.0020526240640617033,
+        "high": 0.011459582123853146,
+        "low": -0.007598026049043849
+      },
+      "pr_auc_neg": {
+        "diff": 0.015827667714780003,
+        "high": 0.07798901168561223,
+        "low": -0.02524857168852135
+      },
+      "roc_auc": {
+        "diff": 0.08138967127414498,
+        "high": 0.17406311490733836,
+        "low": -0.050605345158430556
+      }
+    },
+    "gbm": {
+      "log_loss": {
+        "diff": 0.004907474970215084,
+        "high": 0.009901388379931562,
+        "low": 0.0001944497621737603
+      },
+      "pr_auc": {
+        "diff": -0.0055983501663322555,
+        "high": -4.314730892869296e-05,
+        "low": -0.011473033827872247
+      },
+      "pr_auc_neg": {
+        "diff": -0.050575550708059,
+        "high": -0.005915654901577732,
+        "low": -0.12775141770781334
+      },
+      "roc_auc": {
+        "diff": -0.039033264221158936,
+        "high": 0.014367992764732142,
+        "low": -0.11487912666451194
+      }
+    },
+    "logreg": {
+      "log_loss": {
+        "diff": 0.003968583763253236,
+        "high": 0.010717243118564163,
+        "low": -0.004312119290645129
+      },
+      "pr_auc": {
+        "diff": -0.006435480320725939,
+        "high": 0.00218233654111615,
+        "low": -0.01593444056173829
+      },
+      "pr_auc_neg": {
+        "diff": -0.03566382755981341,
+        "high": 0.013455514874811827,
+        "low": -0.10771663205893646
+      },
+      "roc_auc": {
+        "diff": -0.08374820529859994,
+        "high": -0.0041642453114993155,
+        "low": -0.16565336354396978
+      }
+    },
+    "prevalence": {
+      "log_loss": {
+        "diff": -0.0034536363605129627,
+        "high": 0.0032154631424240075,
+        "low": -0.010665287699882077
+      },
+      "pr_auc": {
+        "diff": 0.010409486275848812,
+        "high": 0.020627563019038883,
+        "low": 0.0004702420938373675
+      },
+      "pr_auc_neg": {
+        "diff": 0.04701077237330935,
+        "high": 0.1212833511728807,
+        "low": 0.030874730626968997
+      },
+      "roc_auc": {
+        "diff": 0.16269733962431332,
+        "high": 0.24824481268827947,
+        "low": 0.04691094710552106
+      }
+    },
+    "qed": {
+      "log_loss": {
+        "diff": -0.0027269099491014914,
+        "high": 0.0034485124939935274,
+        "low": -0.009049464195873318
+      },
+      "pr_auc": {
+        "diff": 0.0018861036533533992,
+        "high": 0.010917161104712313,
+        "low": -0.008308248251913454
+      },
+      "pr_auc_neg": {
+        "diff": 0.021793674367965574,
+        "high": 0.08320434912859787,
+        "low": -0.0026472746834654563
+      },
+      "roc_auc": {
+        "diff": 0.09405582358674458,
+        "high": 0.1781515592125297,
+        "low": -0.03496884150852895
+      }
+    }
+  },
+  "reference": "formula",
+  "seed": 0,
+  "task": "clintox-approved"
+}
