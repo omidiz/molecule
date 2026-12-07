@@ -3,6 +3,7 @@
 import math
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 import numpy as np
 
@@ -10,13 +11,17 @@ from molcompat.layers.base import Layer, LayerResult
 from molcompat.molecule import Molecule
 from molcompat.target import Target
 
+if TYPE_CHECKING:
+    from molcompat.formula import CompatibilityFormula
+
 
 @dataclass(frozen=True)
 class CompatibilityResult:
     """Everything the layers returned for one candidate, plus the combined ``total``.
 
-    ``total`` is the pure combination of layer scores. A veto does NOT change it: check
-    ``vetoed`` and decide (e.g. drop vetoed candidates before Pareto selection).
+    ``total`` is the combination of the layer scores (or features, with a formula). A veto does
+    NOT change it unless the scorer's formula has a ``soft`` or ``hard`` veto gate; either way
+    check ``vetoed`` and decide (e.g. drop vetoed candidates before Pareto selection).
     """
 
     layer_results: Mapping[str, LayerResult]
@@ -67,15 +72,27 @@ def feature_table(results: Sequence[CompatibilityResult]) -> tuple[list[str], np
 
 
 class CompatibilityScorer:
-    """Runs a set of layers on a candidate (and optional target) and combines their scores.
+    """Runs a set of layers on a candidate (and optional target) and combines them.
 
-    ``combine`` is a weighted mean and is a PLACEHOLDER for the real compatibility
-    formula: subclass and override it (or swap it) once the formula is defined.
+    Without a ``formula`` the total is ``combine``: a weighted mean of the layer scores, a
+    PLACEHOLDER kept for backward compatibility. With a ``CompatibilityFormula`` (typically
+    fitted, see ``molcompat.formula`` / ``molcompat train``) the total is computed from the
+    layers' FEATURES by the formula, including its veto gate. The formula decides which
+    layers matter: layers it does not know are ignored, and layers it knows but this scorer
+    lacks are simply unavailable (it renormalizes over the rest).
     """
 
-    def __init__(self, layers: Sequence[Layer], weights: Mapping[str, float] | None = None):
+    def __init__(
+        self,
+        layers: Sequence[Layer],
+        weights: Mapping[str, float] | None = None,
+        formula: "CompatibilityFormula | None" = None,
+    ):
         if not layers:
             raise ValueError("at least one layer is required")
+        if formula is not None and weights is not None:
+            raise ValueError("pass a formula or weights, not both")
+        self.formula = formula
         names = [layer.name for layer in layers]
         if len(set(names)) != len(names):
             raise ValueError(f"layer names must be unique, got {names}")
@@ -127,8 +144,16 @@ class CompatibilityScorer:
         out = []
         for i in range(len(batch)):
             layer_results = {name: results[i] for name, results in per_layer.items()}
-            scores = {name: r.score for name, r in layer_results.items()}
-            out.append(CompatibilityResult(layer_results=layer_results, total=self.combine(scores)))
+            if self.formula is not None:
+                label = batch[i].name or batch[i].smiles
+                draft = CompatibilityResult(layer_results=layer_results, total=0.0)
+                try:
+                    total = self.formula.score_result(draft)
+                except ValueError as exc:
+                    raise ValueError(f"cannot score {label!r}: {exc}") from exc
+            else:
+                total = self.combine({name: r.score for name, r in layer_results.items()})
+            out.append(CompatibilityResult(layer_results=layer_results, total=total))
         return out
 
     def objectives(self, molecules: Iterable[Molecule], target: Target | None = None) -> np.ndarray:

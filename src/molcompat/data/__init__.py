@@ -12,7 +12,12 @@ from molcompat.data.datasets import (  # noqa: E402
     load_metabolites,
 )
 from molcompat.data.records import MoleculeDataset, MoleculeRecord, PreprocessReport  # noqa: E402
-from molcompat.data.splits import Split, scaffold_split, scaffolds_of  # noqa: E402
+from molcompat.data.splits import (  # noqa: E402
+    Split,
+    scaffold_kfold,
+    scaffold_split,
+    scaffolds_of,
+)
 
 __all__ = [
     "LOADERS",
@@ -24,6 +29,7 @@ __all__ = [
     "load_clintox",
     "load_dataset",
     "load_metabolites",
+    "scaffold_kfold",
     "scaffold_split",
     "scaffolds_of",
 ]

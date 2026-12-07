@@ -54,3 +54,22 @@ htmlcov/
 *.mol2
 # Small fixtures for tests are allowed (keep them tiny)
 !tests/data/**
+
+# --- Experiment results: TRACKED, but only lightweight formats ---------------------------------
+# results/<experiment>/ holds what a Kaggle run sends back to GitHub: JSON metrics, learned
+# formula weights, summary CSVs, plots, markdown reports. Everything else under results/ (raw
+# datasets, model weights, feature caches, archives) stays ignored. The block must come last:
+# a later rule wins, so the re-ignores of secrets below override the allowlist above them.
+/results/**
+!/results/
+!/results/**/
+!/results/**/*.json
+!/results/**/*.csv
+!/results/**/*.md
+!/results/**/*.png
+!/results/**/*.svg
+!/results/**/*.txt
+/results/**/kaggle.json
+/results/**/*token*
+/results/**/*secret*
+/results/**/.env

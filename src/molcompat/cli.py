@@ -13,6 +13,8 @@ from molcompat.runtime import describe_environment, output_dir
 # Kept in sync with molcompat.data.LOADERS (a test enforces it); listed here so that
 # `molcompat --help` works without RDKit installed.
 DATASET_NAMES = ("clintox", "approved_drugs", "metabolites")
+# Kept in sync with molcompat.benchmark.tasks.TASKS (a test enforces it), for the same reason.
+TASK_NAMES = ("approved-withdrawn", "clintox-approved", "clintox-tox")
 
 
 def _prepare(args: argparse.Namespace) -> int:
@@ -137,9 +139,142 @@ def _features_precompute(args: argparse.Namespace) -> int:
     summary = {"cache": str(cache.root), "blank_smiles_rows": blank, "backends": reports}
     text = json.dumps(summary, indent=2)
     if args.report:
-        Path(args.report).write_text(text + "\n")
+        report_path = Path(args.report)
+        report_path.parent.mkdir(parents=True, exist_ok=True)
+        report_path.write_text(text + "\n")
     print(text)
     return 0
+
+
+def _task_options(args: argparse.Namespace):
+    from molcompat.benchmark.pipeline import TaskOptions
+
+    return TaskOptions(
+        task=args.task,
+        path=args.path,
+        csv=args.csv,
+        label=args.label,
+        smiles_column=args.smiles_column,
+        invert=args.invert,
+        limit=args.limit,
+    )
+
+
+def _layer_options(args: argparse.Namespace):
+    from molcompat.benchmark.pipeline import LayerOptions
+
+    return LayerOptions(
+        physics=args.physics,
+        biology=args.biology,
+        cache_dir=args.cache_dir,
+        read_dirs=args.read_dir,
+        cache_only=args.cache_only,
+        target_file=args.target_file,
+        target_name=args.target_name,
+        metabolites=args.metabolites,
+    )
+
+
+def _experiment_dir(args: argparse.Namespace, kind: str) -> Path:
+    if args.out:
+        return Path(args.out)
+    if not (args.task or args.csv):
+        raise ValueError("give a built-in --task or your own --csv")
+    return output_dir() / kind / (args.task or f"csv-{Path(args.csv).stem}")
+
+
+def _train(args: argparse.Namespace) -> int:
+    from molcompat.benchmark.pipeline import train
+    from molcompat.formula import FormulaSpec
+
+    spec = None
+    if args.spec:
+        spec = FormulaSpec.from_dict(json.loads(Path(args.spec).read_text()))
+    out = _experiment_dir(args, "train")
+    outcome = train(
+        _task_options(args),
+        _layer_options(args),
+        out,
+        methods=[m.strip() for m in args.methods.split(",") if m.strip()],
+        spec=spec,
+        n_splits=args.folds,
+        seed=args.seed,
+        n_boot=args.n_boot,
+        n_jobs=args.jobs,
+        min_coverage=args.min_coverage,
+    )
+    print((out / "report.md").read_text())
+    print("wrote:", *(str(p) for p in outcome.paths), sep="\n  ", file=sys.stderr)
+    return 0
+
+
+def _evaluate(args: argparse.Namespace) -> int:
+    from molcompat.benchmark.pipeline import build_layers as assemble
+    from molcompat.benchmark.pipeline import evaluate, make_table
+    from molcompat.benchmark.report import format_evaluation
+    from molcompat.formula import CompatibilityFormula
+
+    formula = CompatibilityFormula.load(args.formula)
+    task = _task_options(args).load()
+    layer_options = _layer_options(args)
+    layers = assemble(layer_options)
+    table = make_table(task, layers, layer_options.target(), args.min_coverage)
+    evaluation = evaluate(formula, table, n_boot=args.n_boot, seed=args.seed)
+    out = _experiment_dir(args, "evaluate")
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "evaluation.json").write_text(json.dumps(evaluation, indent=2, sort_keys=True) + "\n")
+    text = format_evaluation(evaluation, task.name)
+    (out / "evaluation.md").write_text(text)
+    print(text)
+    return 0
+
+
+def _add_task_options(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--task", choices=TASK_NAMES, help="a built-in benchmark task")
+    p.add_argument("--path", help="local raw file of the built-in task (offline / Kaggle Dataset)")
+    p.add_argument("--csv", help="your own CSV with a SMILES column and a 0/1 label column")
+    p.add_argument("--label", help="label column of --csv (1 = compatible)")
+    p.add_argument("--smiles-column", default="smiles")
+    p.add_argument("--invert", action="store_true", help="the --csv label marks the BAD outcome")
+    p.add_argument("--limit", type=int, help="only the first N molecules (smoke runs)")
+
+
+def _add_layer_options(p: argparse.ArgumentParser) -> None:
+    p.add_argument(
+        "--physics",
+        action="append",
+        default=[],
+        metavar="SPEC",
+        help="physics backend, e.g. rdkit_strain or mace:model=small (repeatable)",
+    )
+    p.add_argument(
+        "--biology",
+        action="append",
+        default=[],
+        metavar="SPEC",
+        help="biology backend, e.g. esm2 or boltz2 (repeatable; needs --target-file)",
+    )
+    p.add_argument("--cache-dir", help="feature cache to read/write (default: the cache dir)")
+    p.add_argument("--read-dir", action="append", default=[], help="extra read-only cache root")
+    p.add_argument(
+        "--cache-only",
+        action="store_true",
+        help="compute nothing: read physics/biology features from the cache only",
+    )
+    p.add_argument("--target-file", help="JSON file of targets (for biology backends)")
+    p.add_argument("--target-name", help="which target of --target-file (default: the only one)")
+    p.add_argument(
+        "--metabolites",
+        nargs="?",
+        const="auto",
+        help="add metabolite-likeness features (optional Human-GEM file; default: download)",
+    )
+    p.add_argument(
+        "--min-coverage",
+        type=float,
+        default=0.9,
+        help="fail if a layer has features for fewer than this share of molecules (default: 0.9)",
+    )
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -199,12 +334,45 @@ def main(argv: Sequence[str] | None = None) -> int:
     pre.add_argument("--report", help="also write the JSON report to this file")
     add_cache_options(pre)
 
+    train = commands.add_parser(
+        "train",
+        help="nested scaffold-CV benchmark of the formula vs QED/CNS-MPO/ML, then fit and save it",
+    )
+    _add_task_options(train)
+    _add_layer_options(train)
+    train.add_argument(
+        "--methods",
+        default="prevalence,qed,cns_mpo4,formula,logreg,gbm",
+        help="comma list of: prevalence, qed, cns_mpo4, formula, formula-hard, logreg, gbm, "
+        "symbolic (symbolic needs PySR)",
+    )
+    train.add_argument("--spec", help="JSON FormulaSpec (default: default shapes per feature)")
+    train.add_argument("--folds", type=int, default=5, help="outer scaffold folds (default: 5)")
+    train.add_argument("--seed", type=int, default=0)
+    train.add_argument(
+        "--n-boot", type=int, default=1000, help="bootstrap resamples (default: 1000)"
+    )
+    train.add_argument("--jobs", type=int, default=1, help="worker processes; -1 = all CPUs")
+    train.add_argument("--out", help="output directory (default: <output dir>/train/<task>)")
+
+    evaluate = commands.add_parser(
+        "evaluate", help="score a task with a saved formula and compare with QED / CNS-MPO4"
+    )
+    _add_task_options(evaluate)
+    _add_layer_options(evaluate)
+    evaluate.add_argument("--formula", required=True, help="formula.json written by `train`")
+    evaluate.add_argument("--seed", type=int, default=0)
+    evaluate.add_argument("--n-boot", type=int, default=1000)
+    evaluate.add_argument("--out", help="output directory (default: <output dir>/evaluate/<task>)")
+
     args = parser.parse_args(argv)
     if args.command == "env":
         print(json.dumps({"molcompat": __version__, **describe_environment()}, indent=2))
         return 0
     handlers = {
         "data": lambda: _prepare(args),
+        "train": lambda: _train(args),
+        "evaluate": lambda: _evaluate(args),
         "features": lambda: {
             "list": _features_list,
             "inspect": _features_inspect,

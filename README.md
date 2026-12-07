@@ -3,10 +3,12 @@
 Modular research framework for a three-layer (**Physics / Chemistry / Biology**) molecular
 compatibility score and multi-objective **Pareto** optimization.
 
-> Status: research scaffold. `ChemistryLayer`, the dataset pipeline and scaffold splits, and the
+> Status: research framework. `ChemistryLayer`, the dataset pipeline and scaffold splits, the
 > `PhysicsLayer` / `BiologyLayer` feature-backend architecture (offline cache + RDKit, MACE,
-> ESM-2 and Boltz-2 backends) are implemented. The combining formula in `CompatibilityScorer` and
-> the physics/biology score mappings are placeholders to be replaced once weights are fitted.
+> ESM-2 and Boltz-2 backends), the unified `CompatibilityFormula` with data-driven fitting, and a
+> scaffold-CV benchmark against QED, CNS-MPO4 and ML references are implemented. The formula's
+> desirability shapes are defaults to be fitted, not validated thresholds, and the benchmark
+> labels are proxies for compatibility (see below).
 
 ## Install
 
@@ -14,6 +16,8 @@ compatibility score and multi-objective **Pareto** optimization.
 pip install -e ".[dev]"        # local development (adds pytest, ruff, RDKit)
 pip install -e ".[chem]"       # RDKit only (chemistry layer, dataset pipeline, RDKit strain)
 pip install -e ".[parquet]"    # pyarrow, for the parquet feature cache (jsonl needs nothing)
+pip install -e ".[fit,ml]"     # scipy (formula fitting) + scikit-learn (logreg/GBM references)
+pip install -e ".[symbolic]"   # optional PySR hook (also needs Julia; not tested against real PySR)
 python -m pytest
 ```
 
@@ -144,3 +148,83 @@ structures are approved drugs). Use `exclude_identical_metabolites=True` when sc
 that are part of the reference, and curate the set if you need a strictly endogenous one.
 
 See `CLAUDE.md` for the repository layout and development rules.
+
+## The unified formula, fitting and benchmark
+
+`CompatibilityFormula` maps each raw layer feature to a desirability in [0, 1] (`Sigmoid` for
+monotone features, `Gaussian` for Goldilocks ones), combines a layer's features by a weighted
+geometric mean, and combines the layers **that have features for that molecule** by another
+weighted geometric mean (weights renormalized), so it works with all three layers on Kaggle or
+with chemistry plus CPU RDKit physics locally. A `VetoGate` (`off` / `soft` / `hard`) multiplies
+the total by `exp(-penalty * n_vetoing_layers)` (soft), zeroes it (hard) or only reports. Scores
+from different layer subsets are on different scales and are not comparable with each other.
+
+```python
+from molcompat import CompatibilityScorer
+from molcompat.formula import CompatibilityFormula
+
+formula = CompatibilityFormula.load("formula.json")  # written by `molcompat train`
+scorer = CompatibilityScorer(layers, formula=formula)  # total = the formula's score
+```
+
+`molcompat train` runs the benchmark and fits the final formula; `molcompat evaluate` scores a
+saved formula on a task and flags it as **in-sample** if it saw those molecules:
+
+```bash
+molcompat train --task clintox-tox --folds 5 --jobs -1 --out results/clintox-tox
+molcompat train --csv mine.csv --label ok --methods qed,cns_mpo4,formula,logreg,gbm
+molcompat train --task clintox-tox --physics rdkit_strain      # add the CPU physics layer
+molcompat evaluate --task clintox-approved --formula results/clintox-tox/formula.json
+```
+
+Tasks: `clintox-tox`, `clintox-approved`, `approved-withdrawn` (ChEMBL approved drugs; its only
+"failure" label is the withdrawn flag) or your own CSV; label 1 always means compatible. They are
+**proxies**: ClinTox has only about 100 / 40 negatives and a weak chemical signal, and a
+withdrawal has many non-toxicity causes and a drug-age confound. Methods: `prevalence` (base
+rate), `qed`, `cns_mpo4`, `formula`, `formula-hard` (ablation), `logreg`, `gbm`, `symbolic`.
+
+How it is evaluated: nested **Murcko-scaffold** cross-validation (`scaffold_kfold`, no scaffold in
+two folds, a guard re-checks it); every hyperparameter (formula `l2`, logistic `C`, GBM grid) is
+chosen by an inner scaffold CV inside the training fold only. Reported are ROC-AUC and PR-AUC
+(compatible *and* incompatible class), Brier, log loss, ECE and a reliability table, each with a
+scaffold-cluster bootstrap interval, the per-fold mean and standard deviation, and *paired*
+differences against the formula. Ranking metrics are averaged over folds (pooling the predictions
+of different fold models would rank by fold offset); calibration metrics are pooled; QED and
+CNS-MPO4 are Platt-recalibrated on the training fold for the calibration columns. Read the paired
+intervals: with a few dozen negatives, a difference whose interval contains 0 is not a result.
+
+`molcompat.formula.symbolic` is a thin hook for equation discovery with PySR (a ranking score, then
+calibrated like QED). It is only tested with a fake regressor; PySR itself was never run.
+
+## Kaggle: run the full benchmark and send results back
+
+Heavy runs happen on Kaggle, not locally. In a notebook with Internet on (add a Kaggle Secret
+`GITHUB_TOKEN`, fine-grained to this repo with Contents read/write, and attach it to the notebook):
+
+```python
+!git clone -b <branch> https://github.com/omidiz/molecule.git && cd molecule && \
+    pip install -q -e ".[chem,fit,ml,parquet]"
+!cd molecule && python scripts/run_step4_kaggle.py --dry-run      # the plan: shards, workers, GPUs
+!cd molecule && python scripts/run_step4_kaggle.py                # everything
+!cd molecule && python scripts/kaggle_push_results.py             # commit + push results/
+```
+
+`run_step4_kaggle.py` precomputes Physics features with one worker process per CPU core
+(`os.cpu_count()`; `rdkit_strain`) and, when a GPU exists, one worker per GPU (a dual T4 gets
+two, each pinned with `CUDA_VISIBLE_DEVICES` and given its share of the molecules; `mace` is added
+automatically, ESM-2 / Boltz-2 with `--biology` and `--targets-file`), then runs all three tasks
+with the cross-validation folds spread over every core, reading features from the cache only.
+It is resumable (a re-run skips whatever any shard already holds) and writes small files to
+`results/step4_benchmark/`: per task `report.md`, `benchmark.json`, `summary.csv`,
+`oof_predictions.csv`, `formula.json`, `run.json`, plus `summary.md` and `environment.json`
+(hardware, timings, skipped backends). Feature caches stay in the cache directory, outside git.
+
+`kaggle_push_results.py` commits only `results/` and pushes the current branch (never forced; it
+rebases onto new remote commits). It aborts before committing if a file is not json/csv/md/png/svg/txt,
+is large, looks like a secret or contains the token. The token is passed to git through its
+environment, never on a command line, in `.git/config` or in any output. If you cloned with a
+token in the URL, run `git remote set-url origin https://github.com/omidiz/molecule.git` first.
+`.gitignore` tracks those lightweight formats under `results/` and ignores weights, datasets and caches.
+
+Not verified in this repository: the MACE, ESM-2 and Boltz-2 paths of the Kaggle script (their
+plan is unit-tested; the models were never run here) and any full-size real-data run.

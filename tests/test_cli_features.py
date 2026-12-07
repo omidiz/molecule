@@ -122,6 +122,31 @@ def test_limit_report_file_and_parquet(capsys, tmp_path, molecules_csv):
     assert list((tmp_path / "pq").rglob("*.parquet"))
 
 
+def test_report_file_may_live_in_a_directory_that_does_not_exist_yet(
+    capsys, tmp_path, molecules_csv
+):
+    """Regression: `--report logs/run/report.json` failed with ENOENT after the whole
+    precompute had finished, because only the file was opened, not its directory created."""
+    report_path = tmp_path / "new" / "nested" / "report.json"
+    code, out, err = run(
+        capsys,
+        "features",
+        "precompute",
+        "--backend",
+        "rdkit_strain:n_confs=3",
+        "--molecules",
+        str(molecules_csv),
+        "--limit",
+        "1",
+        "--cache-dir",
+        str(tmp_path / "c"),
+        "--report",
+        str(report_path),
+    )
+    assert code == 0, err
+    assert json.loads(report_path.read_text()) == json.loads(out)
+
+
 def test_read_dir_reuses_an_attached_cache(capsys, tmp_path, molecules_csv):
     first = tmp_path / "attached" / "features"
     args = [

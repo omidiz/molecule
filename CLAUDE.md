@@ -15,6 +15,28 @@ multi-objective Pareto optimization. Developed here, pushed to GitHub, then pull
    change the test and explain why the old expectation was wrong.
 5. If you cannot run the suite, say so explicitly. Never assume it passes.
 
+## Workflow: verify small here, run heavy on Kaggle (permanent)
+
+To save Claude Code usage and limits, the scope of local verification is deliberately small:
+
+1. Verify with fast offline `pytest` on tiny fixtures (`tests/data/`, synthetic tables) in ONE
+   Python environment, then commit and push. Do NOT run here: full real-data runs, large
+   calibrations or benchmarks, multi-Python-version matrices, or GPU-heavy precompute. A tiny
+   smoke run of a script on a fixture is fine.
+2. All heavy work (data prep, feature precompute, training / CV benchmarks) runs on Kaggle through
+   scripts under `scripts/`. They saturate the machine on their own: `os.cpu_count()` worker
+   processes and every visible GPU (a dual T4 runs two workers, one per `CUDA_VISIBLE_DEVICES`,
+   each on its own shard of the molecules), with `--dry-run` (print the plan) and `--smoke`
+   (tiny end-to-end check). A new heavy workflow gets such a script, tested on a fixture.
+3. Results come back through git: lightweight outputs under `results/<experiment>/` (JSON
+   metrics, learned formula weights, summary CSVs, plots, markdown reports) are tracked; raw
+   datasets, model weights and large caches stay ignored (`.gitignore` allowlists only json, csv,
+   md, png, svg, txt under `results/`). `scripts/kaggle_push_results.py` commits and pushes
+   `results/` with `GITHUB_TOKEN` from the environment or Kaggle Secrets (never printed, never in
+   argv or `.git/config`, never committed).
+4. Say plainly in reports what was NOT run here (the real-data and GPU paths) and what was
+   verified only on fixtures. Never present fixture numbers as results.
+
 ## Commands
 
 ```bash
@@ -27,6 +49,10 @@ molcompat data prepare clintox   # also: approved_drugs, metabolites (add --path
 molcompat features list          # backends + whether their deps/weights are available here
 molcompat features precompute --backend rdkit_strain --molecules m.csv   # fill the feature cache
 molcompat features inspect       # what a cache holds (providers, counts, config, versions)
+molcompat train --task clintox-tox --folds 5 --jobs -1   # nested scaffold-CV benchmark + final formula
+molcompat evaluate --task clintox-tox --formula formula.json    # score a saved formula vs QED/CNS-MPO4
+python scripts/run_step4_kaggle.py --dry-run   # Kaggle: full Step 4 benchmark (see the workflow above)
+python scripts/kaggle_push_results.py --dry-run   # Kaggle: what would be pushed from results/
 ```
 
 ## Layout
@@ -44,12 +70,29 @@ molcompat features inspect       # what a cache holds (providers, counts, config
   target/pocket; `boltz2` affinity via an isolated `boltz` CLI).
 - `src/molcompat/target.py`: `Target` (protein/tissue context; tag `"cns"` = `Target.is_cns`).
 - `src/molcompat/scoring.py`: `CompatibilityScorer` combines layers; `CompatibilityResult.features`
-  / `feature_table()` expose flat features for fitting weights. `combine()` is a placeholder
-  weighted mean, to be replaced by the real formula. Vetoes are reported, never folded into `total`.
+  / `feature_table()` expose flat features for fitting weights. Without a formula `combine()` is
+  a placeholder weighted mean and vetoes are reported, never folded into `total`. With
+  `CompatibilityScorer(layers, formula=...)` the total is the formula's, and only its `VetoGate`
+  (`off`/`soft`/`hard`) lets vetoes change it.
+- `src/molcompat/formula/`: `CompatibilityFormula` (`model.py`): per-feature desirabilities
+  (`desirability.py`: `Sigmoid` monotone, `Gaussian` Goldilocks) -> per-layer weighted geometric
+  mean -> weighted geometric mean over the layers that have features for that molecule -> times
+  the veto-gate factor (`gate.py`). NaN/absent feature = missing; any subset of layers works.
+  `spec.py` (`FormulaSpec`, `DEFAULT_SHAPES`: shapes, never thresholds), `fit.py`
+  (`FormulaFitter`: weighted BCE + penalty, analytic gradients, scipy L-BFGS), `symbolic.py`
+  (optional PySR hook; needs Julia; only tested with a fake regressor).
+- `src/molcompat/benchmark/`: `metrics` (ROC/PR-AUC for both classes, Brier, log loss, ECE, Platt,
+  scaffold-cluster bootstrap), `tasks` (`clintox-tox`, `clintox-approved`, `approved-withdrawn`,
+  csv; label 1 = compatible), `table` (`FeatureTable`, `build_table`), `methods` (qed, cns_mpo4,
+  formula, logreg, gbm, symbolic, prevalence), `cv` (nested scaffold CV), `report`, `pipeline`
+  (what `molcompat train` / `evaluate` and the Kaggle script call).
+- `scripts/`: Kaggle entry points (`run_step4_kaggle.py`, `kaggle_push_results.py`); they are
+  tested by importing them from `tests/`. `results/<experiment>/`: small tracked outputs.
 - `src/molcompat/chem/`: RDKit helpers (`standardize`, `scaffold`, `descriptors`, `alerts`,
   `similarity`) plus RDKit-free `cns` (CNS MPO desirability functions).
 - `src/molcompat/data/`: `fetch` (locate/download + SHA-256), `datasets` (loaders: `clintox`,
-  `approved_drugs`, `metabolites`), `preprocess`, `splits` (Murcko scaffold split), `records`.
+  `approved_drugs`, `metabolites`), `preprocess`, `splits` (Murcko scaffold split and
+  `scaffold_kfold`), `records`.
 - `src/molcompat/pareto.py`: `non_dominated_mask`; scorer `.objectives()` produces its input.
 - `src/molcompat/runtime.py`: Kaggle detection, data/output/cache paths, seeding, env report.
 - `src/molcompat/cli.py`: the `molcompat` console script (also `python -m molcompat`).
@@ -83,9 +126,19 @@ molcompat features inspect       # what a cache holds (providers, counts, config
   declared as extras and never imported by `import molcompat`; only `molcompat.chem.*`/`data` and
   `ChemistryLayer()`/`RDKitStrainBackend` need RDKit and fail with an install hint when it is
   missing.
+- Formula and benchmark: the shapes in `DEFAULT_SHAPES` and every fitted number are working
+  values to be fitted, never validated thresholds. Benchmarks are nested scaffold CV
+  (`scaffold_kfold`, leakage-guarded); hyperparameters are chosen only by an inner CV inside the
+  training fold, never on a test fold or on benchmark numbers. Ranking metrics are the MEAN OVER
+  FOLDS (pooling fold models' predictions makes a constant predictor score far below 0.5);
+  calibration metrics are pooled; intervals are scaffold-cluster bootstraps and methods are
+  compared by paired differences. Report fold spread and say when a difference is not supported.
+  A formula scored on its own training molecules is in-sample and is flagged as such.
 - No hardcoded paths: use `molcompat.runtime.data_dir()` / `output_dir()`.
 - Randomness: call `runtime.set_seed(seed)` and pass the returned `np.random.Generator` around;
   no unseeded global RNG calls in library code.
 - Tests that need a GPU carry `@pytest.mark.gpu` and are run on Kaggle; slow ones, `@pytest.mark.slow`.
-- Commit only source and small fixtures (`tests/data/`, tiny). Large artifacts go to Kaggle
-  Datasets / GitHub Releases.
+- Commit only source, small fixtures (`tests/data/`, tiny) and lightweight `results/`. Large
+  artifacts go to Kaggle Datasets / GitHub Releases. Never put a token in argv, a file, a log or
+  `.git/config`; pass git credentials through its environment (`GIT_CONFIG_*`, appended to any
+  existing entries) and scrub every message that could echo them.

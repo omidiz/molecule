@@ -130,3 +130,41 @@ def protein() -> Target:
         sequence="MKTAYIAKQRQISFVKSHFSRQLEERLGLI",
         pocket_residues=(4, 5, 9),
     )
+
+
+@pytest.fixture
+def make_table():
+    """Factory for synthetic ``FeatureTable``s: the label depends on ``chemistry.qed`` only
+    (strength ``signal``; 0 means pure noise); the other columns are noise. Molecules share
+    ``n_groups`` scaffold groups. No science: only a controlled signal to test the plumbing."""
+    import numpy as np
+
+    from molcompat.benchmark.table import FeatureTable
+
+    def _make(n=240, seed=0, signal=1.5, n_groups=60, with_strain=True, pains_rate=0.1):
+        rng = np.random.default_rng(seed)
+        qed = rng.random(n)
+        logit = 0.5 + signal * 4.0 * (qed - 0.5)
+        y = (rng.random(n) < 1.0 / (1.0 + np.exp(-logit))).astype(float)
+        pains = (rng.random(n) < pains_rate).astype(float)
+        columns = {
+            "chemistry.qed": qed,
+            "chemistry.cns_mpo4": 4.0 * np.clip(qed + rng.normal(0, 0.2, n), 0, 1),
+            "chemistry.mw": rng.normal(350, 80, n),
+            "chemistry.clogp": rng.normal(2.5, 1.5, n),
+            "chemistry.n_alerts_pains": pains,
+        }
+        if with_strain:
+            strain = rng.gamma(2.0, 2.0, n)
+            strain[rng.random(n) < 0.2] = np.nan  # physics is missing for some molecules
+            columns["physics.rdkit_strain_median_kcal"] = strain
+        return FeatureTable(
+            tuple(columns),
+            np.column_stack(list(columns.values())),
+            y,
+            tuple(f"s{k}" for k in rng.integers(0, n_groups, n)),
+            pains,
+            tuple(f"C{'C' * (i % 7)}O{i}" for i in range(n)),
+        )
+
+    return _make

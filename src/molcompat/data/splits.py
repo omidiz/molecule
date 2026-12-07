@@ -84,3 +84,62 @@ def scaffold_split(
         else:
             test += group
     return Split(*(np.asarray(sorted(part), dtype=np.int64) for part in (train, valid, test)))
+
+
+def scaffold_kfold(
+    groups: Sequence[str],
+    n_splits: int = 5,
+    *,
+    seed: int = 0,
+    labels: Sequence[float] | None = None,
+) -> list[np.ndarray]:
+    """Test-fold indices of a scaffold-grouped k-fold: no scaffold is in two folds.
+
+    ``groups`` are scaffold keys (see ``scaffolds_of``; ``""`` is the acyclic group and is kept
+    whole, like in ``scaffold_split``). Whole groups are assigned greedily to the fold with the
+    lowest load: the fold's share of the molecules plus, when ``labels`` (0/1, NaN ignored) are
+    given, its share of the rarer class, so a rare class is spread over the folds instead of
+    landing in one. Groups holding rare-class molecules go first, then the rest; within each
+    block the largest groups first, and equal sizes are ordered with ``seed``. The fold of a
+    scaffold does not depend on the order of the input.
+
+    Returns ``n_splits`` sorted index arrays that together cover every molecule once; the
+    training set of a fold is everything else.
+    """
+    n = len(groups)
+    if n_splits < 2:
+        raise ValueError("n_splits must be >= 2")
+    members: dict[str, list[int]] = {}
+    for index, group in enumerate(groups):
+        members.setdefault(str(group), []).append(index)
+    if len(members) < n_splits:
+        raise ValueError(f"{len(members)} scaffold groups cannot fill {n_splits} folds")
+
+    rare: np.ndarray | None = None
+    if labels is not None:
+        y = np.asarray(labels, dtype=float)
+        if y.shape != (n,):
+            raise ValueError(f"labels must have {n} entries, got shape {y.shape}")
+        ones, zeros = y == 1, y == 0
+        rare = ones if ones.sum() <= zeros.sum() else zeros
+        if not rare.any():
+            rare = None
+
+    rng = np.random.default_rng(seed)
+    keys = sorted(members)  # canonical order: the random draws do not depend on the input order
+    tiebreak = {key: rng.random() for key in keys}
+    # Groups holding rare-class molecules go first (so that class spreads evenly over the folds),
+    # then the rest; within each block the largest groups first, ties ordered by the seed.
+    has_rare = {key: rare is not None and bool(rare[members[key]].any()) for key in keys}
+    order = sorted(keys, key=lambda key: (not has_rare[key], -len(members[key]), tiebreak[key]))
+
+    load = np.zeros(n_splits)
+    folds: list[list[int]] = [[] for _ in range(n_splits)]
+    for key in order:
+        indices = members[key]
+        fold = int(np.argmin(load))
+        folds[fold] += indices
+        load[fold] += len(indices) / n
+        if rare is not None:
+            load[fold] += rare[indices].sum() / rare.sum()
+    return [np.asarray(sorted(fold), dtype=np.int64) for fold in folds]
