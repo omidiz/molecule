@@ -1,0 +1,137 @@
+{
+  "arguments": {
+    "acquisitions": [
+      "pareto",
+      "hvi",
+      "uncertainty",
+      "random"
+    ],
+    "active_pchembl": null,
+    "activities_path": [],
+    "attached_cache": [
+      "/kaggle/input/datasets/omidiz/molcompat-step4-cache/cache/step4"
+    ],
+    "baseline_seeds": 20,
+    "beta": 1.0,
+    "biology": null,
+    "boltz2": false,
+    "cache_root": null,
+    "dry_run": false,
+    "explore_fraction": 0.25,
+    "folds": 5,
+    "fractions": [
+      0.05,
+      0.1,
+      0.2
+    ],
+    "gpus": null,
+    "inactive_pchembl": null,
+    "jobs": null,
+    "mace": "mace:model=medium",
+    "max_molecules": 1000,
+    "metabolites": "auto",
+    "methods": "prevalence,qed,cns_mpo4,formula,logreg,gbm",
+    "min_coverage": 0.9,
+    "n_boot": 1000,
+    "n_init": 64,
+    "n_models": 16,
+    "no_biology": false,
+    "no_mace": false,
+    "no_metabolites": false,
+    "no_warm": false,
+    "out": "results/step5_planner",
+    "physics": null,
+    "plan_batch": 32,
+    "precompute_batch": 64,
+    "screen": "veto",
+    "seed": 0,
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "smoke": false,
+    "surrogate": "trees",
+    "targets": [
+      "drd2",
+      "5ht2a"
+    ],
+    "uniprot_path": []
+  },
+  "attached_shards": [
+    "/kaggle/input/datasets/omidiz/molcompat-step4-cache/cache/step4/mace/shards/shard_000",
+    "/kaggle/input/datasets/omidiz/molcompat-step4-cache/cache/step4/mace/shards/shard_001",
+    "/kaggle/input/datasets/omidiz/molcompat-step4-cache/cache/step4/rdkit_strain/shards/shard_000",
+    "/kaggle/input/datasets/omidiz/molcompat-step4-cache/cache/step4/rdkit_strain/shards/shard_001",
+    "/kaggle/input/datasets/omidiz/molcompat-step4-cache/cache/step4/rdkit_strain/shards/shard_002",
+    "/kaggle/input/datasets/omidiz/molcompat-step4-cache/cache/step4/rdkit_strain/shards/shard_003"
+  ],
+  "cache_use": {
+    "neuro-5ht2a": {
+      "esm2": {
+        "items": 1,
+        "pending": 1
+      }
+    },
+    "neuro-drd2": {
+      "esm2": {
+        "items": 1,
+        "pending": 1
+      }
+    },
+    "physics": {
+      "mace:model=medium": {
+        "items": 1959,
+        "pending": 1927
+      },
+      "rdkit_strain": {
+        "items": 1959,
+        "pending": 1927
+      }
+    }
+  },
+  "constant_objectives": {
+    "neuro-5ht2a": [
+      "biology"
+    ],
+    "neuro-drd2": [
+      "biology"
+    ]
+  },
+  "cpu_workers": 4,
+  "environment": {
+    "cache_dir": "/kaggle/working/cache",
+    "cuda_available": true,
+    "cuda_devices": [
+      "Tesla T4",
+      "Tesla T4"
+    ],
+    "data_dir": "/kaggle/input",
+    "numpy": "2.1.3",
+    "on_kaggle": true,
+    "output_dir": "/kaggle/working",
+    "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+    "python": "3.13.16",
+    "rdkit": "2026.09.3",
+    "torch": "2.11.0+cu130"
+  },
+  "git_commit": "f358ec4023a1efabd5a1b04354d1174f0876d9d2",
+  "gpus": 2,
+  "planner_skipped": {},
+  "skipped": {
+    "neuro-5ht2a": {},
+    "neuro-drd2": {},
+    "physics": {}
+  },
+  "timings_seconds": {
+    "planner_neuro-5ht2a": 7.5,
+    "planner_neuro-drd2": 6.8,
+    "precompute_neuro-5ht2a_0": 11.4,
+    "precompute_neuro-drd2_0": 13.2,
+    "precompute_physics_0": 3251.0,
+    "precompute_physics_1": 8069.6,
+    "total": 11943.8,
+    "train_neuro-5ht2a": 247.5,
+    "train_neuro-drd2": 248.5
+  }
+}
