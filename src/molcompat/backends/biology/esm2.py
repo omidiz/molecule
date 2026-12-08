@@ -19,11 +19,18 @@ math below is plain NumPy and is what the offline tests exercise.
 import importlib.metadata
 import importlib.util
 from collections.abc import Callable, Mapping
+from pathlib import Path
 from typing import Any
 
 import numpy as np
 
-from molcompat.backends.base import Availability, BackendError, BackendUnavailable, FeatureBackend
+from molcompat.backends.base import (
+    Availability,
+    BackendError,
+    BackendUnavailable,
+    FeatureBackend,
+    Preparation,
+)
 from molcompat.molecule import Molecule
 from molcompat.target import Target
 
@@ -32,6 +39,8 @@ _AA_INDEX = {aa: i for i, aa in enumerate(AMINO_ACIDS)}
 
 #: ESM-2 position embeddings cover 1024 tokens: 1022 residues plus <cls> and <eos>.
 ESM2_MAX_RESIDUES = 1022
+#: Files ``HfEsm2Runner`` reads: safetensors weights (never pickles) plus config and tokenizer.
+ESM2_FILE_PATTERNS = ["*.safetensors", "*.json", "*.txt"]
 
 #: ``sequence (<= max window) -> (len(sequence), 20)`` log-probabilities over ``AMINO_ACIDS``.
 LogProbFunction = Callable[[str], np.ndarray]
@@ -243,6 +252,28 @@ class Esm2Backend(FeatureBackend):
         if missing:
             return Availability(False, f"missing {', '.join(missing)}")
         return Availability(True, "needs weights: Internet for the Hub or a local model dir")
+
+    def prepare(self) -> Preparation:
+        """Download the safetensors weights and tokenizer files into the Hugging Face cache
+        without loading the model (workers then read the cache instead of all downloading)."""
+        if self._log_probs is not None:
+            return Preparation(True, "a log-probability function was injected")
+        if Path(self.model).is_dir():
+            return Preparation(True, f"local weights {self.model}")
+        if importlib.util.find_spec("huggingface_hub") is None:
+            raise BackendUnavailable("ESM-2 needs huggingface_hub (installed with transformers)")
+        from huggingface_hub import snapshot_download
+
+        try:
+            where = snapshot_download(
+                repo_id=self.model, revision=self.revision, allow_patterns=ESM2_FILE_PATTERNS
+            )
+        except Exception as exc:
+            raise BackendUnavailable(
+                f"could not download ESM-2 weights {self.model!r}: {exc}. Without Internet pass "
+                "model= a local directory (e.g. an attached Kaggle Dataset)."
+            ) from exc
+        return Preparation(True, f"{self.model} downloaded to {where}")
 
     def _runner(self) -> LogProbFunction:
         if self._log_probs is None:

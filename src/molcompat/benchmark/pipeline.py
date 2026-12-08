@@ -7,8 +7,8 @@ import hashlib
 import json
 import platform
 import sys
-from collections.abc import Sequence
-from dataclasses import dataclass, field
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -25,11 +25,20 @@ from molcompat.benchmark.methods import (
 from molcompat.benchmark.metrics import PlattScaler, cluster_resamples, percentile_interval
 from molcompat.benchmark.report import format_formula, jsonable, write_results
 from molcompat.benchmark.table import FeatureTable, build_table, check_coverage
-from molcompat.benchmark.tasks import TaskData, load_csv_task, load_task
+from molcompat.benchmark.tasks import TaskData, load_csv_task, load_task, target_summary
 from molcompat.formula.model import CompatibilityFormula
 from molcompat.formula.spec import FormulaSpec
 from molcompat.layers.base import Layer
 from molcompat.target import Target, load_targets
+
+#: Dataset provenance entries reported next to the results (when the dataset has them).
+LABEL_SOURCE_KEYS = (
+    "chembl_db_version",
+    "target_chembl_id",
+    "active_pchembl",
+    "inactive_pchembl",
+    "n_grey_zone",
+)
 
 
 @dataclass
@@ -43,6 +52,22 @@ class TaskOptions:
     smiles_column: str = "smiles"
     invert: bool = False
     limit: int | None = None  # keep only the first N molecules (smoke runs)
+    sample: int | None = None  # keep a seeded random subset of N molecules (after ``limit``)
+    sample_seed: int = 0
+    # Target-bound tasks (neuro-*): the UniProt record file and the pChEMBL label thresholds.
+    target_path: str | None = None
+    active_pchembl: float | None = None
+    inactive_pchembl: float | None = None
+
+    def _task_extras(self) -> dict[str, Any]:
+        extras: dict[str, Any] = {}
+        if self.target_path is not None:
+            extras["target_path"] = self.target_path
+        if self.active_pchembl is not None:
+            extras["active_pchembl"] = self.active_pchembl
+        if self.inactive_pchembl is not None:
+            extras["inactive_pchembl"] = self.inactive_pchembl
+        return extras
 
     def load(self) -> TaskData:
         if (self.task is None) == (self.csv is None):
@@ -55,21 +80,45 @@ class TaskOptions:
             )
         else:
             assert self.task is not None
-            data = load_task(self.task, self.path)
-        if self.limit is None:
+            data = load_task(self.task, self.path, **self._task_extras())
+        if self.limit is not None:
+            if self.limit < 1:
+                raise ValueError("limit must be >= 1")
+            data = _keep(
+                data, np.arange(min(self.limit, len(data.molecules))), {"limit": self.limit}
+            )
+        if self.sample is not None:
+            data = self._sampled(data)
+        return data
+
+    def _sampled(self, data: TaskData) -> TaskData:
+        """A seeded random subset of ``sample`` molecules, in the original order (bounds the cost
+        of expensive backends); both classes must survive."""
+        assert self.sample is not None
+        if self.sample < 2:
+            raise ValueError("sample must be >= 2")
+        n = len(data.molecules)
+        if self.sample >= n:
             return data
-        if self.limit < 1:
-            raise ValueError("limit must be >= 1")
-        n = self.limit
-        return TaskData(
-            data.name,
-            data.molecules[:n],
-            data.y[:n],
-            data.groups[:n],
-            {**data.notes, "limit": n},
-            data.caveat,
-            data.description,
-        )
+        rng = np.random.default_rng(self.sample_seed)
+        keep = np.sort(rng.choice(n, size=self.sample, replace=False))
+        if len(set(data.y[keep])) < 2:
+            raise ValueError(f"a random sample of {self.sample} molecules has only one class")
+        return _keep(data, keep, {"sample": self.sample, "sample_seed": self.sample_seed})
+
+
+def _keep(data: TaskData, rows: np.ndarray, note: Mapping[str, Any]) -> TaskData:
+    """The rows ``rows`` of ``data`` (kept in that order), with ``note`` added to the notes."""
+    return TaskData(
+        data.name,
+        tuple(data.molecules[i] for i in rows),
+        data.y[rows],
+        tuple(data.groups[i] for i in rows),
+        {**data.notes, **note},
+        data.caveat,
+        data.description,
+        data.target,
+    )
 
 
 @dataclass
@@ -86,7 +135,7 @@ class LayerOptions:
     cache_only: bool = False
     target_file: str | None = None
     target_name: str | None = None
-    metabolites: str | None = None  # a file, or "auto" to fetch Human-GEM
+    metabolites: str | None = None  # a file, or "auto" to fetch Human-GEM (None: no such features)
 
     def target(self) -> Target | None:
         if self.target_file is None:
@@ -160,9 +209,17 @@ def molecule_hash(smiles: str) -> str:
 def make_table(
     task: TaskData, layers: Sequence[Layer], target: Target | None, min_coverage: float
 ) -> FeatureTable:
-    table = build_table(
-        layers, task.molecules, task.y, task.groups, target=target, notes=dict(task.notes)
-    )
+    """The feature table of ``task``. ``target`` (e.g. from a target file) overrides the task's
+    own protein; without either, only target-free layers can score."""
+    notes = dict(task.notes)
+    if target is None:
+        target = task.target
+    elif task.target is not None and target != task.target:
+        notes["target"] = target_summary(target)
+        notes["target_overrides_task"] = task.target.key
+    if target is not None:
+        notes.setdefault("target", target_summary(target))
+    table = build_table(layers, task.molecules, task.y, task.groups, target=target, notes=notes)
     for layer in layers:  # flush results computed through a cache, so they are not lost
         flush = getattr(layer, "flush", None)
         if callable(flush):
@@ -204,20 +261,21 @@ def train(
     n_boot: int = 1000,
     n_jobs: int | None = 1,
     min_coverage: float = 0.9,
+    formula_options: Mapping[str, Any] | None = None,
 ) -> TrainOutcome:
     """Benchmark ``methods`` under nested scaffold CV, then fit the final formula on all rows.
+
+    ``formula_options`` are ``FormulaMethod`` settings (``l2_grid``, ``weight_penalties``,
+    ``directions``, ``baseline``, ``inner_splits``) for every formula method.
 
     The final formula is for USE, not for performance claims: its fit saw every row, so only the
     cross-validated numbers in the report are estimates of out-of-sample performance.
     """
     task = task_options.load()
-    method_list = build_methods(methods)
+    method_list = build_methods(methods, formula_options)
     if spec is not None:
         method_list = [
-            FormulaMethod(name=m.name, spec=spec, evaluate_gate=m.evaluate_gate)
-            if isinstance(m, FormulaMethod)
-            else m
-            for m in method_list
+            replace(m, spec=spec) if isinstance(m, FormulaMethod) else m for m in method_list
         ]
     layers = build_layers(layer_options)
     table = make_table(task, layers, layer_options.target(), min_coverage)
@@ -229,19 +287,13 @@ def train(
         seed=seed,
         n_boot=n_boot,
         n_jobs=n_jobs,
-        notes=_table_notes(table),
+        notes={**_table_notes(table), **_metabolite_notes(layers, layer_options)},
     )
 
     final: CompatibilityFormula | None = None
     if any(isinstance(m, FormulaMethod) for m in method_list):
         template = next(m for m in method_list if isinstance(m, FormulaMethod))
-        fitted = FormulaMethod(
-            spec=template.spec,
-            gate=template.gate,
-            l2_grid=template.l2_grid,
-            inner_splits=template.inner_splits,
-            class_weight=template.class_weight,
-        ).fit(table, seed)
+        fitted = replace(template, evaluate_gate="fitted").fit(table, seed)
         final = CompatibilityFormula.from_dict(fitted.info["formula"])
         final = _with_provenance(final, task, table, seed)
 
@@ -250,7 +302,7 @@ def train(
     if final is not None:
         paths.append(final.save(out / "formula.json"))
         report = out / "report.md"
-        report.write_text(report.read_text() + "\n" + format_formula(final))
+        report.write_text(report.read_text() + "\n" + format_formula(final, table.columns()))
     run_json = out / "run.json"
     run_json.write_text(
         json.dumps(
@@ -275,21 +327,39 @@ def train(
     return TrainOutcome(table, result, final, paths)
 
 
+def _metabolite_notes(layers: Sequence[Layer], options: LayerOptions) -> dict[str, Any]:
+    """Provenance of the metabolite-likeness reference, if the chemistry layer has one."""
+    for layer in layers:
+        reference = getattr(layer, "metabolite_reference", None)
+        if reference is not None:
+            return {
+                "metabolite_reference": {
+                    "source": options.metabolites,
+                    "n_reference": len(reference),
+                    "n_skipped": reference.n_skipped,
+                    "exclude_identical": bool(layer.exclude_identical_metabolites),
+                }
+            }
+    return {}
+
+
 def _table_notes(table: FeatureTable) -> dict[str, Any]:
     notes: dict[str, Any] = {
         "layers": {k: f"{v:.0%} of rows have features" for k, v in table.layer_coverage().items()}
     }
-    for key in ("layer_failures", "unscorable"):
+    for key in ("layer_failures", "unscorable", "target", "target_overrides_task"):
         if key in table.notes:
             notes[key] = table.notes[key]
+    provenance = table.notes.get("provenance") or {}
+    label_source = {k: provenance[k] for k in LABEL_SOURCE_KEYS if k in provenance}
+    if label_source:  # e.g. the ChEMBL release and the pChEMBL cut-offs of a neuro-* task
+        notes["label_source"] = label_source
     return notes
 
 
 def _with_provenance(
     formula: CompatibilityFormula, task: TaskData, table: FeatureTable, seed: int
 ) -> CompatibilityFormula:
-    from dataclasses import replace
-
     meta = {
         **formula.meta,
         "trained_on": {
@@ -321,7 +391,7 @@ def evaluate(
     """
     trained = set(formula.meta.get("trained_on", {}).get("molecule_hashes", []))
     overlap = sum(molecule_hash(s) in trained for s in table.smiles) if table.smiles else 0
-    p = formula.score_columns(table.columns(), table.n_vetoes)
+    p = formula.probability_columns(table.columns(), table.n_vetoes)
     unscored = int((~np.isfinite(p)).sum())
     p = np.where(np.isfinite(p), p, float(table.y.mean()))
     methods: dict[str, tuple[np.ndarray, np.ndarray]] = {"formula": (p, np.clip(p, 0, 1))}

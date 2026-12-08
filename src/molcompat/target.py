@@ -95,6 +95,19 @@ class Target:
         payload = f"{self.sequence}|{','.join(map(str, self.pocket_residues))}"
         return f"{base}#{hashlib.sha1(payload.encode()).hexdigest()[:10]}"
 
+    def to_dict(self) -> dict[str, Any]:
+        """The JSON-style mapping `from_dict` reads back (and `load_targets` files hold)."""
+        out: dict[str, Any] = {"name": self.name, "kind": self.kind, "tags": sorted(self.tags)}
+        if self.identifier is not None:
+            out["identifier"] = self.identifier
+        if self.sequence is not None:
+            out["sequence"] = self.sequence
+        if self.pocket_residues:
+            out["pocket_residues"] = list(self.pocket_residues)
+        if self.metadata:
+            out["metadata"] = dict(self.metadata)
+        return out
+
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "Target":
         """Build from a JSON-style mapping; unknown keys are an error (typo protection)."""
@@ -108,6 +121,15 @@ class Target:
         fields["tags"] = frozenset(fields.get("tags", ()))
         fields["pocket_residues"] = tuple(fields.get("pocket_residues", ()))
         return cls(**fields)
+
+
+def save_targets(targets: Iterable[Target], path: str | Path) -> Path:
+    """Write ``targets`` as the JSON list `load_targets` reads (e.g. for ``features precompute
+    --targets``)."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps([t.to_dict() for t in targets], indent=2) + "\n")
+    return path
 
 
 def load_targets(path: str | Path) -> list[Target]:

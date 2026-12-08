@@ -8,7 +8,10 @@ compatibility score and multi-objective **Pareto** optimization.
 > ESM-2 and Boltz-2 backends), the unified `CompatibilityFormula` with data-driven fitting, and a
 > scaffold-CV benchmark against QED, CNS-MPO4 and ML references are implemented. The formula's
 > desirability shapes are defaults to be fitted, not validated thresholds, and the benchmark
-> labels are proxies for compatibility (see below).
+> labels are proxies for compatibility (see below). Step 5 adds target-bound neuroscience tasks
+> (ChEMBL binding data + UniProt sequence / binding site, so the Biology layer has a real target),
+> Pareto ranking / hypervolume across the layer scores (`molcompat.optimization`) and a tiered
+> active-learning planner (`molcompat.planner`) that is *replayed* over precomputed scores.
 
 ## Install
 
@@ -41,6 +44,11 @@ Data and model weights are git-ignored by design; do not commit them.
 molcompat data prepare clintox          # FDA-approved vs. clinical-trial toxicity failures
 molcompat data prepare approved_drugs   # ChEMBL approved small molecules (snapshot)
 molcompat data prepare metabolites      # human metabolites (Human-GEM v2.1.1; see caveat)
+```
+
+```bash
+molcompat data prepare neuro_drd2       # human DRD2 binders vs. non-binders (ChEMBL; see below)
+molcompat data prepare neuro_5ht2a      # human 5-HT2A, likewise
 ```
 
 Each command locates (or downloads and checksum-verifies) the raw file, standardizes the
@@ -183,6 +191,18 @@ Tasks: `clintox-tox`, `clintox-approved`, `approved-withdrawn` (ChEMBL approved 
 withdrawal has many non-toxicity causes and a drug-age confound. Methods: `prevalence` (base
 rate), `qed`, `cns_mpo4`, `formula`, `formula-hard` (ablation), `logreg`, `gbm`, `symbolic`.
 
+The fit is a weighted log loss with a shrinkage penalty, and three choices matter for how well the
+interpretable formula can follow the data (all chosen only by the inner CV, never on a test fold):
+the **link** (default: `P = r * total / (1 + r * total)` with a fitted baseline odds `r`, so a flat
+formula means "the base rate"; `--identity-link` gives the original `P = total`), the **weight
+penalty** (`--weight-penalties`, a multiple of `l2`: how strongly layer-internal weights are pulled
+towards equal, so a few strong features may dominate) and the **directions** (`--directions
+strict|free|both`: whether a sigmoid keeps the up/down prior of its default shape or learns its
+sign). Widths are bounded so an unused Gaussian cannot become flat and dilute the layer;
+`--l2-grid` sets the shape-penalty grid. The report lists each fitted feature's effect.
+Human-GEM metabolite-likeness features (`chemistry.metabolite_*`, identical metabolites excluded)
+are part of the Chemistry layer of every benchmark unless `--no-metabolites` is given.
+
 How it is evaluated: nested **Murcko-scaffold** cross-validation (`scaffold_kfold`, no scaffold in
 two folds, a guard re-checks it); every hyperparameter (formula `l2`, logistic `C`, GBM grid) is
 chosen by an inner scaffold CV inside the training fold only. Reported are ROC-AUC and PR-AUC
@@ -195,6 +215,44 @@ intervals: with a few dozen negatives, a difference whose interval contains 0 is
 
 `molcompat.formula.symbolic` is a thin hook for equation discovery with PySR (a ranking score, then
 calibrated like QED). It is only tested with a fake regressor; PySR itself was never run.
+
+## Neuroscience targets, Pareto optimization and the tiered planner
+
+**Target-bound tasks.** `neuro-drd2` and `neuro-5ht2a` (`molcompat train --task neuro-drd2`) label
+molecules by their ChEMBL binding data against ONE human target: median pChEMBL of binding
+measurements (Ki / Kd / IC50 with `=` relation, no validity flag, no duplicate flag) at or above
+`--active-pchembl` (working default 6.0, **not** a validated threshold) is a binder (label 1); below
+`--inactive-pchembl` (default: the same cut) a non-binder; between the two, the molecule is dropped
+and counted. Every rejected measurement and every dropped molecule is counted in the report. The
+UniProt record supplies the sequence and the annotated "Binding site" residues
+(`Target.pocket_residues`), tagged `cns`, and ChEMBL's own target-to-UniProt mapping is checked so a
+wrong accession pair fails instead of pairing a protein with another protein's ligands. Offline:
+`--path` (ChEMBL snapshot) and `--uniprot-path`; snapshots written by the first download can be
+attached as a Kaggle Dataset.
+
+*Caveat:* with a single target the ESM-2 target features are the same for every molecule, so the
+fitter drops them and the Biology layer carries no per-molecule signal; only a pair backend
+(Boltz-2) varies, and it is slow (use `--max-molecules` for a seeded subsample). The planner report
+says when an objective is constant.
+
+**Pareto ranking** (`molcompat.optimization`, all objectives maximized by default): `pareto_ranking`
+(non-dominated sorting, crowding distance, NSGA-II order), `nsga2_select`, exact `hypervolume`,
+`hypervolume_contributions` and `hypervolume_improvement`, e.g. over the per-layer scores of a
+fitted formula (`formula.layer_scores(columns)`). The hypervolume reference defaults to 0 for scores
+in [0, 1].
+
+**Tiered planner** (`molcompat.planner`): the Chemistry score is cheap and known for every molecule,
+the Physics / Biology scores are expensive. `run_planner` screens the pool by Chemistry, trains a
+bootstrap-ensemble surrogate (ridge, or extra trees) of the expensive scores on the cheap features,
+and evaluates batches chosen by a Pareto (NSGA-II over mean + beta * std), hypervolume-improvement,
+uncertainty or random acquisition, recording after every round the compute spent and, when the truth
+is known, Pareto recall / precision and the hypervolume ratio, plus the surrogate's own error and
+interval coverage. `run_replay` replays it against precomputed scores, next to random sampling and
+cheap-only screening, and reports the compute saved at a given recall. This is a REPLAY: it measures
+how much of the Pareto front of THESE scores is recovered for a share of the compute, not that the
+scores predict activity (the objectives come from a formula fitted on the pool's own labels, so they
+are in-sample). `run_planner(oracle=...)` accepts a live oracle (a function that runs MACE / Boltz-2
+on the chosen rows), but the script does not wire one in.
 
 ## Kaggle: run the full benchmark and send results back
 
@@ -226,5 +284,31 @@ environment, never on a command line, in `.git/config` or in any output. If you 
 token in the URL, run `git remote set-url origin https://github.com/omidiz/molecule.git` first.
 `.gitignore` tracks those lightweight formats under `results/` and ignores weights, datasets and caches.
 
+**Step 5** (`scripts/run_step5_kaggle.py`) does the same for the neuroscience tasks and then
+replays the planner: it precomputes Physics once for the union of the molecules and Biology per
+target (each in its own cache root), trains `neuro-drd2` / `neuro-5ht2a` from the cache, replays the
+planner on the per-layer scores of the final formula (acquisition x seed runs spread over every
+core) and writes `results/step5_planner/` (per task: benchmark files, `planner.json`,
+`planner_curves.csv`, `planner_curve.svg`, `planner_report.md`, `pareto_front.csv`; plus
+`summary.md`, `environment.json`):
+
+```python
+!cd molecule && python scripts/run_step5_kaggle.py --dry-run      # the plan and what the caches hold
+!cd molecule && python scripts/run_step5_kaggle.py --max-molecules 3000    # DRD2 + 5-HT2A
+!cd molecule && python scripts/run_step5_kaggle.py --boltz2 --max-molecules 500   # per-molecule Biology
+!cd molecule && python scripts/kaggle_push_results.py
+```
+
+Reliability on Kaggle: ChEMBL / UniProt / dataset downloads retry transient HTTP 5xx and network
+errors with exponential backoff (a mid-pagination 500 no longer kills a run); model weights (MACE,
+ESM-2, Boltz-2) are fetched once in the main process before the GPU workers start, so the two T4
+workers never race to download the same file (a backend whose weights cannot be fetched is skipped
+with the reason, one that cannot be pre-fetched runs as a single worker); and feature caches
+attached under `/kaggle/input/...` (for example `molcompat-step4-cache/cache`) are discovered and
+read automatically, so nothing already computed is computed again (`--attached-cache DIR` adds
+more; `--dry-run` shows how much is reused). Heavy runs belong on Kaggle: verification here is
+offline `pytest` on tiny fixtures.
+
 Not verified in this repository: the MACE, ESM-2 and Boltz-2 paths of the Kaggle script (their
-plan is unit-tested; the models were never run here) and any full-size real-data run.
+plan is unit-tested; the models were never run here), the real ChEMBL / UniProt downloads,
+and any full-size real-data run or planner replay (only synthetic pools and tiny fixtures).

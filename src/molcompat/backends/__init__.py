@@ -11,6 +11,7 @@ from molcompat.backends.base import (
     CacheMiss,
     ContractViolation,
     FeatureBackend,
+    Preparation,
     validate_features,
 )
 from molcompat.backends.cache import FeatureCache, ProviderInfo, Record
@@ -26,6 +27,7 @@ __all__ = [
     "ContractViolation",
     "FeatureBackend",
     "FeatureCache",
+    "Preparation",
     "ProviderInfo",
     "Record",
     "validate_features",

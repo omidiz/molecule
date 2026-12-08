@@ -64,6 +64,18 @@ class Availability:
     detail: str = ""
 
 
+@dataclass(frozen=True)
+class Preparation:
+    """What ``FeatureBackend.prepare`` found or did.
+
+    ``ready`` means the weights are in place, so workers started afterwards will not download
+    them (and so cannot race each other on the same file); ``detail`` says what is there.
+    """
+
+    ready: bool
+    detail: str = ""
+
+
 def validate_features(
     provider: str, expected: Sequence[str], features: Mapping[str, float]
 ) -> dict[str, float]:
@@ -142,6 +154,16 @@ class FeatureBackend(ABC):
     def availability(cls) -> Availability:
         """Cheap check that the optional dependencies are importable (no model is loaded)."""
         return Availability(True)
+
+    def prepare(self) -> Preparation:
+        """Fetch whatever this backend downloads (model weights), in THIS process.
+
+        Call it once, before several workers start, so they find the files instead of all
+        downloading the same one at once. It must not put a model on a GPU. Raises
+        ``BackendUnavailable`` when the weights cannot be had; returns ``ready=False`` when the
+        backend cannot tell (or cannot pre-download) and a parallel start is not known to be safe.
+        """
+        return Preparation(True, "nothing to download")
 
     def require_item(self, molecule: Molecule | None, target: Target | None) -> None:
         """Raise ``BackendError`` if the scope needs a part that was not given."""

@@ -224,3 +224,60 @@ def test_ase_energy_function_relaxation_lowers_energy_and_keeps_inputs(lennard_j
 def test_ase_glue_inside_the_backend(lennard_jones):
     features = MaceBackend(energy_fn=ase_energy_function(lennard_jones)).compute(HEXANE, None)
     assert features["mace_strain_max_kcal"] >= features["mace_strain_median_kcal"] >= 0
+
+
+# --- prepare(): download the weights once, before parallel workers start -----------------------
+
+
+@pytest.fixture
+def fake_mace(monkeypatch):
+    """A stand-in for ``torch`` and ``mace.calculators.mace_off`` that records how it is called."""
+    import sys
+    import types
+
+    from molcompat.backends.physics import mace as mace_module
+
+    calls = []
+
+    def mace_off(**kwargs):
+        calls.append(kwargs)
+        if kwargs.get("model") == "broken":
+            raise OSError("connection reset")
+        return object()
+
+    torch = types.ModuleType("torch")
+    torch.cuda = types.SimpleNamespace(is_available=lambda: True)
+    package = types.ModuleType("mace")
+    calculators = types.ModuleType("mace.calculators")
+    calculators.mace_off = mace_off
+    package.calculators = calculators
+    monkeypatch.setitem(sys.modules, "torch", torch)
+    monkeypatch.setitem(sys.modules, "mace", package)
+    monkeypatch.setitem(sys.modules, "mace.calculators", calculators)
+    monkeypatch.setattr(mace_module, "_require_mace", lambda: None)
+    return calls
+
+
+def test_prepare_downloads_through_the_cpu_loader_and_keeps_nothing(fake_mace):
+    backend = MaceBackend(model="medium", device="cuda")
+    prepared = backend.prepare()
+    assert prepared.ready and "medium" in prepared.detail
+    assert fake_mace == [{"model": "medium", "device": "cpu", "default_dtype": "float64"}]
+    assert backend._energy_fn is None  # the model was not kept: workers load their own copy
+
+
+def test_prepare_does_nothing_for_an_injected_energy_function_or_a_local_file(fake_mace, tmp_path):
+    assert MaceBackend(energy_fn=lambda s, p: 0.0).prepare().ready
+    weights = tmp_path / "MACE-OFF23_medium.model"
+    weights.write_bytes(b"x")  # never loaded: only its presence is checked
+    assert MaceBackend(model_path=weights).prepare().ready
+    assert fake_mace == []
+    with pytest.raises(BackendUnavailable, match="does not exist"):
+        MaceBackend(model_path=tmp_path / "missing.model").prepare()
+
+
+def test_prepare_reports_a_failed_download_with_the_offline_remedy(fake_mace):
+    backend = MaceBackend(model="medium")
+    backend.model = "broken"  # the fake raises for this name; real names are validated at init
+    with pytest.raises(BackendUnavailable, match=r"model_path="):
+        backend.prepare()

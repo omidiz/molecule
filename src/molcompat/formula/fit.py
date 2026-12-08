@@ -1,10 +1,19 @@
 """Fit a ``CompatibilityFormula`` to labelled data: desirability parameters, weights, gate.
 
 Model (see ``molcompat.formula.model``): ``total = D * exp(-gamma * n_vetoes)`` with ``D`` the
-weighted geometric mean of per-feature desirabilities, grouped by layer. The total is read as the
-probability that a candidate is compatible (label 1) and fitted by minimizing the log loss::
+weighted geometric mean of per-feature desirabilities, grouped by layer. The probability that a
+candidate is compatible (label 1) is linked to the total in one of two ways, and fitted by
+minimizing the log loss::
 
-    loss = mean_n w_n * BCE(y_n, total_n)  +  l2 * penalty
+    loss = mean_n w_n * BCE(y_n, p_n)  +  l2 * penalty
+
+* ``baseline=True`` (default): ``odds = r * total`` i.e. ``p = r*total / (1 + r*total)``, with the
+  baseline odds ``r = exp(a)`` fitted as a free intercept. ``total`` stays the interpretable index
+  in [0, 1]; "every desirability is flat" now means "the base rate", so the shrinkage penalty
+  has the right null model and the fit no longer has to spend curvature on matching the base
+  rate (which, with rare negatives, used to starve the ranking signal).
+* ``baseline=False``: the identity link ``p = total`` (the original model: the score IS the
+  probability, capped at 1).
 
 with exact analytic gradients and SciPy's L-BFGS-B. Everything is learned in STANDARDIZED feature
 units (robust centre and scale from the training rows) and converted back to the feature's own
@@ -43,6 +52,7 @@ FREE_SLOPE_BOUNDS = (-60.0, 60.0)
 CENTER_BOUNDS = (-15.0, 15.0)
 WEIGHT_LOGIT_BOUNDS = (-8.0, 8.0)
 GATE_LOG_PENALTY_BOUNDS = (-10.0, 4.0)
+BASELINE_LOG_ODDS_BOUNDS = (-15.0, 15.0)
 CENTER_RIDGE = 0.01  # relative strength of the (very light) penalty on centres / midpoints
 _EPS = 1e-12
 
@@ -65,6 +75,8 @@ class FitReport:
     gate: str  # "off" or "soft" as fitted
     gate_penalty: float
     n_vetoed_rows: int
+    baseline_log_odds: float | None = None  # None: identity link (baseline=False)
+    weight_penalty: float = 1.0
     dropped_features: dict[str, str] = field(default_factory=dict)  # key -> reason
 
     def to_dict(self) -> dict[str, Any]:
@@ -98,11 +110,19 @@ def _robust_center_scale(values: np.ndarray) -> tuple[float, float]:
     return center, scale
 
 
+def _correlation(a: np.ndarray, b: np.ndarray) -> float:
+    """Pearson correlation; 0 when it is undefined (fewer than 3 points or a constant side)."""
+    if len(a) < 3 or not a.std() > 0 or not b.std() > 0:
+        return 0.0
+    return float(np.corrcoef(a, b)[0, 1])
+
+
 class _Problem:
     """Standardized data + parameter layout, with the loss and its exact gradient.
 
     ``theta`` = [desirability parameters of the fitted terms (2 each)] + [one weight logit per
-    term] + [one weight logit per layer] + [gate log-penalty if gate == "soft"].
+    term] + [one weight logit per layer] + [gate log-penalty if gate == "soft"] + [baseline
+    log-odds if ``baseline``].
     """
 
     def __init__(
@@ -115,9 +135,13 @@ class _Problem:
         l2: float,
         class_weight: str | None,
         gate: str,
+        baseline: bool = True,
+        weight_penalty: float = 1.0,
     ) -> None:
         self.l2 = l2
         self.gate = gate
+        self.baseline = baseline
+        self.weight_penalty = weight_penalty
         self.dropped: dict[str, str] = {}
 
         n_all = len(y)
@@ -187,7 +211,9 @@ class _Problem:
         self.nu_at = cursor
         self.omega_at = cursor + self.K
         self.kappa_at = self.omega_at + self.L if gate == "soft" else -1
-        self.size = self.omega_at + self.L + (1 if gate == "soft" else 0)
+        cursor = self.omega_at + self.L + (1 if gate == "soft" else 0)
+        self.alpha_at = cursor if baseline else -1
+        self.size = cursor + (1 if baseline else 0)
 
         n_pos = float(self.y.sum())
         n_neg = float(self.n - n_pos)
@@ -197,6 +223,7 @@ class _Problem:
             self.w = np.ones(self.n)
         else:
             raise ValueError("class_weight must be None or 'balanced'")
+        self.prior = float(np.clip(np.sum(self.w * self.y) / np.sum(self.w), 1e-6, 1 - 1e-6))
 
     # --- parameters ------------------------------------------------------------------------
 
@@ -215,8 +242,7 @@ class _Problem:
             if term.spec.shape == "sigmoid":
                 direction = term.spec.direction
                 if direction == "free":  # start in the direction the feature correlates with y
-                    corr = np.corrcoef(z[usable], self.y[usable])[0, 1] if usable.sum() > 2 else 0.0
-                    sign = -1.0 if corr < 0 else 1.0
+                    sign = -1.0 if _correlation(z[usable], self.y[usable]) < 0 else 1.0
                     theta[term.start] = sign
                     midpoint = -sign
                 else:
@@ -231,6 +257,8 @@ class _Problem:
                 theta[term.start + 1] = math.log(width)
         if self.gate == "soft":
             theta[self.kappa_at] = math.log(0.5)
+        if self.baseline:  # the odds of the (weighted) base rate: the null model is exact
+            theta[self.alpha_at] = math.log(self.prior / (1.0 - self.prior))
         return theta
 
     def bounds(self) -> list[tuple[float | None, float | None]]:
@@ -249,6 +277,8 @@ class _Problem:
             bounds[i] = WEIGHT_LOGIT_BOUNDS
         if self.gate == "soft":
             bounds[self.kappa_at] = GATE_LOG_PENALTY_BOUNDS
+        if self.baseline:
+            bounds[self.alpha_at] = BASELINE_LOG_ODDS_BOUNDS
         return bounds
 
     # --- objective -------------------------------------------------------------------------
@@ -299,9 +329,10 @@ class _Problem:
         omega = theta[self.omega_at : self.omega_at + L]
         V = np.exp(nu)
         W = np.exp(omega)
-        penalty += float(nu @ nu + omega @ omega)
-        grad_pen[self.nu_at : self.nu_at + K] += 2.0 * nu
-        grad_pen[self.omega_at : self.omega_at + L] += 2.0 * omega
+        wp = self.weight_penalty
+        penalty += wp * float(nu @ nu + omega @ omega)
+        grad_pen[self.nu_at : self.nu_at + K] += 2.0 * wp * nu
+        grad_pen[self.omega_at : self.omega_at + L] += 2.0 * wp * omega
 
         MV = self.M * V  # (n, K)
         S = MV @ self.B  # (n, L): summed feature weights present per layer
@@ -321,14 +352,23 @@ class _Problem:
         else:
             gamma = 0.0
             u_total = log_d
-        u_total = np.minimum(u_total, -_EPS)  # keeps p = exp(u) < 1 so log(1 - p) is finite
-        p = np.exp(u_total)
         y, w = self.y, self.w
-        log_one_minus_p = np.log(-np.expm1(u_total))
-        data_loss = float(np.sum(w * (-y * u_total - (1 - y) * log_one_minus_p)) / n)
-        d_u = w * (-y + (1 - y) * p / -np.expm1(u_total)) / n  # d loss / d u_total
+        if self.baseline:
+            # odds = exp(alpha) * total: logit p = alpha + log(total), a plain logistic loss
+            z = theta[self.alpha_at] + u_total
+            p = expit(z)
+            data_loss = float(np.sum(w * (np.logaddexp(0.0, z) - y * z)) / n)
+            d_u = w * (p - y) / n  # d loss / d u_total (and d loss / d alpha, per row)
+        else:
+            u_total = np.minimum(u_total, -_EPS)  # keeps p = exp(u) < 1 so log(1 - p) is finite
+            p = np.exp(u_total)
+            log_one_minus_p = np.log(-np.expm1(u_total))
+            data_loss = float(np.sum(w * (-y * u_total - (1 - y) * log_one_minus_p)) / n)
+            d_u = w * (-y + (1 - y) * p / -np.expm1(u_total)) / n  # d loss / d u_total
 
         grad = l2 * grad_pen
+        if self.baseline:
+            grad[self.alpha_at] += float(d_u.sum())
         if self.gate == "soft":
             grad[self.kappa_at] += float(np.sum(d_u * -self.n_vetoes) * gamma)
 
@@ -374,7 +414,10 @@ class _Problem:
             gate = VetoGate("soft", float(math.exp(theta[self.kappa_at])))
         else:
             gate = VetoGate("off")
-        return CompatibilityFormula(tuple(layers), gate, {"fit": report_meta})
+        baseline = float(theta[self.alpha_at]) if self.baseline else None
+        return CompatibilityFormula(
+            tuple(layers), gate, {"fit": report_meta}, baseline_log_odds=baseline
+        )
 
 
 class FormulaFitter:
@@ -384,6 +427,12 @@ class FormulaFitter:
         spec: which features, which shapes; ``spec.gate == "soft"`` also learns the veto penalty
             (it is dropped to ``"off"`` in the result if the training rows have no vetoes).
         l2: strength of the shrinkage penalty (``0`` = none).
+        weight_penalty: how strongly the penalty pulls feature and layer weights towards equal,
+            as a multiple of ``l2`` (``1`` = the same strength as the shape penalty; ``0`` lets
+            weights differentiate freely, which is what lets a few informative features dominate
+            many uninformative ones).
+        baseline: ``True`` fits the baseline odds (see the module docstring); ``False`` keeps
+            the identity link ``p = total``.
         class_weight: ``None`` (probabilities follow the data) or ``"balanced"`` (classes weigh
             the same, which distorts calibration but can help ranking a rare class).
         max_iter: L-BFGS-B iteration limit.
@@ -394,17 +443,23 @@ class FormulaFitter:
         spec: FormulaSpec,
         *,
         l2: float = 0.01,
+        weight_penalty: float = 1.0,
+        baseline: bool = True,
         class_weight: str | None = None,
         max_iter: int = 500,
     ) -> None:
         if not math.isfinite(l2) or l2 < 0:
             raise ValueError(f"l2 must be finite and >= 0, got {l2!r}")
+        if not math.isfinite(weight_penalty) or weight_penalty < 0:
+            raise ValueError(f"weight_penalty must be finite and >= 0, got {weight_penalty!r}")
         if max_iter < 1:
             raise ValueError("max_iter must be >= 1")
         if class_weight not in (None, "balanced"):
             raise ValueError("class_weight must be None or 'balanced'")
         self.spec = spec
         self.l2 = l2
+        self.weight_penalty = weight_penalty
+        self.baseline = baseline
         self.class_weight = class_weight
         self.max_iter = max_iter
 
@@ -428,6 +483,8 @@ class FormulaFitter:
             l2=self.l2,
             class_weight=self.class_weight,
             gate=self.spec.gate,
+            baseline=self.baseline,
+            weight_penalty=self.weight_penalty,
         )
 
     def fit(
@@ -478,6 +535,8 @@ class FormulaFitter:
             if formula_gate == "soft"
             else 0.0,
             n_vetoed_rows=int((problem.n_vetoes > 0).sum()),
+            baseline_log_odds=float(theta[problem.alpha_at]) if problem.baseline else None,
+            weight_penalty=self.weight_penalty,
             dropped_features=dict(problem.dropped),
         )
         return FitResult(problem.formula(theta, report.to_dict()), report)

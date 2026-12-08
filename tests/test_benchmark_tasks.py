@@ -45,7 +45,13 @@ def test_groups_are_the_murcko_scaffolds_of_the_standardized_molecules(clintox):
 def test_unknown_task_lists_the_choices(clintox):
     with pytest.raises(ValueError, match="unknown task 'nope'.*clintox-tox"):
         load_task("nope", clintox)
-    assert set(TASKS) == {"clintox-tox", "clintox-approved", "approved-withdrawn"}
+    assert set(TASKS) == {
+        "clintox-tox",
+        "clintox-approved",
+        "approved-withdrawn",
+        "neuro-drd2",
+        "neuro-5ht2a",
+    }
 
 
 def write_csv(path, rows, header="smiles,ok\n"):

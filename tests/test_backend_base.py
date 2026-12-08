@@ -100,3 +100,10 @@ def test_availability_default():
     from molcompat.backends import FeatureBackend
 
     assert FeatureBackend.availability() == Availability(True, "")
+
+
+def test_a_backend_without_downloads_is_ready_to_run_in_parallel(make_backend):
+    from molcompat.backends import Preparation
+
+    assert make_backend(name="plain").prepare() == Preparation(True, "nothing to download")
+    assert Preparation(False, "why").ready is False

@@ -253,6 +253,8 @@ def test_smoke_run_end_to_end_writes_compact_results_and_reuses_the_cache(
         "3",
         "--min-coverage",
         "0.5",
+        "--metabolites",
+        str(fixtures_dir / "metabolites_tiny.tsv"),
     ]
     assert run4.main(argv) == 0
     task = out / "clintox-tox"
@@ -266,6 +268,9 @@ def test_smoke_run_end_to_end_writes_compact_results_and_reuses_the_cache(
     }
     columns = json.loads((task / "run.json").read_text())["options"]["columns"]
     assert any(c.startswith("physics.") for c in columns)  # rdkit_strain features were used
+    assert "chemistry.metabolite_max_sim" in columns  # Human-GEM similarity is on by default
+    notes = json.loads((task / "benchmark.json").read_text())["notes"]
+    assert notes["metabolite_reference"]["exclude_identical"] is True
     env = json.loads((out / "environment.json").read_text())
     assert env["gpus"] == 0 and env["cpu_workers"] == 2 and "total" in env["timings_seconds"]
     assert env["skipped"] == {} and "GITHUB_TOKEN" not in json.dumps(env)
@@ -335,3 +340,77 @@ def test_lightweight_results_are_tracked(path):
 )
 def test_heavy_and_secret_files_stay_ignored(path):
     assert ignored(path), path
+
+
+def test_metabolite_features_are_on_by_default_and_can_be_switched_off():
+    args = run4.build_parser().parse_args([])
+    assert args.metabolites == "auto" and args.no_metabolites is False
+    assert run4.build_parser().parse_args(["--no-metabolites"]).no_metabolites is True
+    assert run4.build_parser().parse_args(["--metabolites", "m.tsv"]).metabolites == "m.tsv"
+
+
+def smoke_argv(fixtures_dir, out, cache, *extra):
+    return [
+        "--smoke",
+        "--tasks",
+        "clintox-tox",
+        "--clintox-path",
+        str(fixtures_dir / "clintox_tiny.csv.gz"),
+        "--gpus",
+        "0",
+        "--jobs",
+        "2",
+        "--out",
+        str(out),
+        "--cache-root",
+        str(cache),
+        "--methods",
+        "qed,formula",
+        "--n-boot",
+        "5",
+        "--folds",
+        "3",
+        "--min-coverage",
+        "0.5",
+        "--no-metabolites",
+        *extra,
+    ]
+
+
+def test_an_attached_cache_is_read_so_nothing_is_recomputed(tmp_path, capsys, fixtures_dir):
+    """A cache from an earlier run, attached read-only (as a Kaggle Dataset would be), serves a
+    fresh run in a new cache directory: the workers compute nothing and the numbers agree."""
+    first_out, first_cache = tmp_path / "out1", tmp_path / "cache1"
+    assert run4.main(smoke_argv(fixtures_dir, first_out, first_cache)) == 0
+    capsys.readouterr()
+
+    out, cache = tmp_path / "out2", tmp_path / "cache2"
+    argv = smoke_argv(fixtures_dir, out, cache, "--attached-cache", str(first_cache))
+    assert run4.main(argv) == 0
+    reports = sorted((cache / "rdkit_strain" / "reports").glob("*.json"))
+    assert len(reports) == 2
+    for report in reports:
+        backend = json.loads(report.read_text())["backends"][0]
+        assert backend["n_computed"] == 0 and backend["n_failed"] == 0
+    assert (out / "clintox-tox" / "benchmark.json").read_bytes() == (
+        first_out / "clintox-tox" / "benchmark.json"
+    ).read_bytes()
+
+
+def test_dry_run_lists_the_attached_shards_and_the_warm_up(tmp_path, capsys, fixtures_dir):
+    shard = tmp_path / "ds" / "cache" / "mace" / "shards" / "shard_000"
+    shard.mkdir(parents=True)
+    (shard / "records.jsonl").write_text("{}\n")
+    argv = smoke_argv(fixtures_dir, tmp_path / "out", tmp_path / "cache", "--dry-run")
+    argv += ["--attached-cache", str(tmp_path / "ds")]
+    assert run4.main(argv) == 0
+    plan_json = json.loads(capsys.readouterr().out)
+    assert plan_json["plan"]["attached"] == [str(shard)] and plan_json["warm"] == {}
+    assert not (tmp_path / "cache").exists()
+
+
+def test_warm_up_can_be_switched_off():
+    parser = run4.build_parser()
+    assert parser.parse_args([]).no_warm is False and parser.parse_args([]).attached_cache == []
+    args = parser.parse_args(["--no-warm", "--attached-cache", "a", "--attached-cache", "b"])
+    assert args.no_warm and args.attached_cache == ["a", "b"]

@@ -21,7 +21,7 @@ Python. Features that no entry matches are reported, never silently modelled.
 
 import fnmatch
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Literal
 
 from molcompat.formula.desirability import Desirability, desirability_from_dict
@@ -107,6 +107,23 @@ class FormulaSpec:
     @property
     def layers(self) -> tuple[str, ...]:
         return tuple(dict.fromkeys(f.layer for f in self.features))
+
+    def with_free_directions(self) -> "FormulaSpec":
+        """A copy in which every fitted sigmoid may take either sign (``direction="free"``).
+
+        ``up``/``down`` encode a prior ("lower strain is better"); this variant lets the data
+        overrule it, so a benchmark can ask whether the prior helped. Gaussians (no direction)
+        and hand-fixed desirabilities are unchanged.
+        """
+        return FormulaSpec(
+            tuple(
+                f
+                if f.fixed is not None or f.shape != "sigmoid" or f.direction == "free"
+                else replace(f, direction="free")
+                for f in self.features
+            ),
+            self.gate,
+        )
 
     def restrict(self, keys: Iterable[str]) -> "FormulaSpec":
         """The spec limited to the given flat feature keys."""

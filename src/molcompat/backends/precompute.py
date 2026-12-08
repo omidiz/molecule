@@ -47,6 +47,38 @@ def _reason(message: str) -> str:
     return _QUOTED.sub("'...'", message)
 
 
+def count_pending(
+    backend: FeatureBackend,
+    cache: FeatureCache,
+    molecules: Sequence[Molecule] = (),
+    targets: Sequence[Target] = (),
+    *,
+    retry_failed: bool = False,
+) -> int:
+    """How many work items ``precompute`` would compute right now (nothing is computed).
+
+    The same items and the same skipping as ``precompute``: unique molecules / targets / pairs
+    that the cache holds neither as a record nor, unless ``retry_failed``, as a known failure.
+    Use it to decide whether a backend needs its weights at all.
+    """
+    info = cache.register(backend)
+    keys: dict[str, None] = {}
+    if backend.needs_molecule:
+        for molecule in molecules:
+            try:
+                keys.setdefault(molecule_key(molecule))
+            except BackendError:
+                continue  # an invalid molecule is never a work item
+    target_keys = {t.key: None for t in targets} if backend.needs_target else {}
+    pending = 0
+    for mol_key in keys or [""]:
+        for tgt_key in target_keys or [""]:
+            existing = cache.get(info, mol_key, tgt_key)
+            if existing is None or (not existing.ok and retry_failed):
+                pending += 1
+    return pending
+
+
 def precompute(
     backend: FeatureBackend,
     cache: FeatureCache,

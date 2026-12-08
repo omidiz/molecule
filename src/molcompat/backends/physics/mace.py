@@ -16,7 +16,13 @@ from typing import Any
 
 import numpy as np
 
-from molcompat.backends.base import Availability, BackendError, BackendUnavailable, FeatureBackend
+from molcompat.backends.base import (
+    Availability,
+    BackendError,
+    BackendUnavailable,
+    FeatureBackend,
+    Preparation,
+)
 from molcompat.backends.physics.conformers import ConformerConfig, generate_ensemble
 from molcompat.backends.physics.rdkit_strain import prepare_molecule
 from molcompat.molecule import Molecule
@@ -139,12 +145,24 @@ class MaceBackend(FeatureBackend):
             self._energy_fn = self._load_mace()
         return self._energy_fn
 
-    def _load_mace(self) -> EnergyFunction:
+    def prepare(self) -> Preparation:
+        """Download MACE-OFF23 once, through MACE's own loader on the CPU (no GPU is touched, and
+        nothing is kept: workers load their own copy from MACE's local cache)."""
+        if self._energy_fn is not None:
+            return Preparation(True, "an energy function was injected")
+        if self.model_path is not None:
+            if not self.model_path.is_file():
+                raise BackendUnavailable(f"MACE weights file {self.model_path} does not exist")
+            return Preparation(True, f"local weights {self.model_path}")
+        self._load_mace(device="cpu")
+        return Preparation(True, f"MACE-OFF23 {self.model} is downloaded and loads")
+
+    def _load_mace(self, device: str | None = None) -> EnergyFunction:
         _require_mace()
         import torch
         from mace.calculators import mace_off
 
-        device = self.device or ("cuda" if torch.cuda.is_available() else "cpu")
+        device = device or self.device or ("cuda" if torch.cuda.is_available() else "cpu")
         spec = str(self.model_path) if self.model_path else self.model
         try:
             calculator = mace_off(model=spec, device=device, default_dtype=self.dtype)

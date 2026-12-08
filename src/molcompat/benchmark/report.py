@@ -7,6 +7,7 @@ and read from GitHub. NaN is written as ``null`` in JSON and as an empty cell in
 import csv
 import json
 import math
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -256,11 +257,16 @@ def write_results(
     return paths
 
 
-def format_formula(formula: CompatibilityFormula) -> str:
-    """The fitted formula in words: layer and feature weights, desirability parameters, gate."""
+def format_formula(formula: CompatibilityFormula, columns: Mapping[str, Any] | None = None) -> str:
+    """The fitted formula in words: layer and feature weights, desirability parameters, gate.
+
+    With ``columns`` (the training features) each feature also gets its effect: how much it moves
+    the score (see ``CompatibilityFormula.feature_effects``), which the raw weight does not tell.
+    """
     from molcompat.formula.desirability import Gaussian, Sigmoid
 
     weights = formula.normalized_weights()
+    effects = None if columns is None else formula.feature_effects(columns)
     lines = ["## Final formula (fitted on all rows; in-sample, not a performance estimate)", ""]
     gate = formula.gate
     lines.append(
@@ -269,6 +275,14 @@ def format_formula(formula: CompatibilityFormula) -> str:
         + ". Total = weighted geometric mean of the layers that have features for a molecule, "
         "times the gate factor."
     )
+    if formula.baseline_log_odds is not None:
+        odds = math.exp(formula.baseline_log_odds)
+        lines += [
+            "",
+            "Probability of compatible = r*total / (1 + r*total) with baseline odds "
+            f"r = {odds:.3g} (a molecule whose total is 1 has probability "
+            f"{odds / (1 + odds):.3f}).",
+        ]
     lines.append("")
     rows = []
     for layer in formula.layers:
@@ -281,15 +295,24 @@ def format_formula(formula: CompatibilityFormula) -> str:
                 shape = f"gaussian(center {d.center:.3g}, width {d.width:.3g})"
             else:
                 shape = type(d).__name__
-            rows.append(
-                [
-                    key,
-                    f"{weights['layers'][layer.name]:.2f}",
-                    f"{weights['features'][key]:.2f}",
-                    shape,
-                ]
-            )
-    lines += _table(["feature", "layer weight", "weight in layer", "desirability"], rows)
+            row = [
+                key,
+                f"{weights['layers'][layer.name]:.2f}",
+                f"{weights['features'][key]:.2f}",
+            ]
+            if effects is not None:
+                row.append(f"{effects[key]:.3f}")
+            rows.append([*row, shape])
+    header = ["feature", "layer weight", "weight in layer"]
+    if effects is not None:
+        header.append("effect")
+    lines += _table([*header, "desirability"], rows)
+    if effects is not None:
+        lines += [
+            "",
+            "effect = standard deviation of the feature's contribution to log(total) over the "
+            "training rows; near 0 means the feature does not move the score, whatever its weight.",
+        ]
     return "\n".join(lines) + "\n"
 
 

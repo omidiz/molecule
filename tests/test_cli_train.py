@@ -11,7 +11,16 @@ from molcompat.formula import CompatibilityFormula
 pytest.importorskip("rdkit")
 pytest.importorskip("scipy")
 
-FAST = ["--folds", "3", "--n-boot", "20", "--methods", "prevalence,qed,cns_mpo4,formula"]
+FAST_GRID = ["--l2-grid", "0.1,0.01", "--weight-penalties", "1.0", "--directions", "strict"]
+FAST = [
+    "--folds",
+    "3",
+    "--n-boot",
+    "20",
+    "--methods",
+    "prevalence,qed,cns_mpo4,formula",
+    *FAST_GRID,
+]
 
 
 @pytest.fixture
@@ -197,3 +206,70 @@ def test_bad_requests_exit_with_a_readable_error(argv, message, capsys, tmp_path
     monkeypatch.chdir(tmp_path)
     code, _, err = run(capsys, *argv)
     assert code == 1 and err.startswith("error:") and message in err
+
+
+def test_the_formula_grid_flags_reach_the_inner_cv_and_the_report(clintox, tmp_path, capsys):
+    out = tmp_path / "grid"
+    args = ["--folds", "3", "--n-boot", "10", "--methods", "formula"]
+    code, stdout, _ = run(
+        capsys,
+        "train",
+        *clintox,
+        *args,
+        "--l2-grid",
+        "0.01,0.3",  # given in any order: the grid is always searched strongest first
+        "--weight-penalties",
+        "0.1",
+        "--directions",
+        "both",
+        "--out",
+        str(out),
+    )
+    assert code == 0
+    folds = json.loads((out / "benchmark.json").read_text())["methods"]["formula"]["fold_info"]
+    for info in folds:
+        assert info["l2"] in (0.3, 0.01) and info["weight_penalty"] == 0.1
+        assert {label.split(",")[0] for label in info["inner_log_loss"] or ["l2=0.3"]} <= {
+            "l2=0.3",
+            "l2=0.01",
+        }
+    formula = CompatibilityFormula.load(out / "formula.json")
+    assert formula.baseline_log_odds is not None  # the baseline link is the default
+    assert "effect" in stdout and "baseline odds r =" in stdout
+
+
+def test_identity_link_flag_fits_the_original_model(clintox, tmp_path, capsys):
+    out = tmp_path / "identity"
+    assert run(capsys, "train", *clintox, *FAST, "--identity-link", "--out", str(out))[0] == 0
+    assert CompatibilityFormula.load(out / "formula.json").baseline_log_odds is None
+    assert "baseline odds" not in (out / "report.md").read_text()
+
+
+def test_a_bad_grid_is_an_error_not_a_crash(clintox, tmp_path, capsys):
+    code, _, err = run(
+        capsys, "train", *clintox, *FAST, "--l2-grid", "0.1,abc", "--out", str(tmp_path)
+    )
+    assert code != 0 and "comma list of numbers" in err
+
+
+def test_metabolite_features_join_the_table_and_identical_entries_are_excluded(
+    clintox, fixtures_dir, tmp_path, capsys
+):
+    out = tmp_path / "met"
+    metabolites = str(fixtures_dir / "metabolites_tiny.tsv")
+    args = [*clintox, *FAST, "--metabolites", metabolites, "--out", str(out)]
+    assert run(capsys, "train", *args)[0] == 0
+    columns = json.loads((out / "run.json").read_text())["options"]["columns"]
+    assert "chemistry.metabolite_max_sim" in columns
+    notes = json.loads((out / "benchmark.json").read_text())["notes"]["metabolite_reference"]
+    assert notes["exclude_identical"] is True and notes["n_reference"] > 0
+    assert notes["source"] == metabolites
+    formula = CompatibilityFormula.load(out / "formula.json")
+    assert formula.meta["trained_on"]["n"] > 0
+    without = tmp_path / "plain"
+    assert run(capsys, "train", *clintox, *FAST, "--out", str(without))[0] == 0
+    plain = json.loads((without / "run.json").read_text())["options"]["columns"]
+    assert "chemistry.metabolite_max_sim" not in plain
+    assert (
+        "metabolite_reference" not in json.loads((without / "benchmark.json").read_text())["notes"]
+    )

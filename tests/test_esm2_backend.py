@@ -253,3 +253,48 @@ def test_missing_torch_gives_a_clear_error_on_first_use(monkeypatch, protein):
     with pytest.raises(BackendUnavailable, match="torch and transformers"):
         backend.compute(None, protein)
     assert not Esm2Backend.availability().ok
+
+
+# --- prepare(): fetch the weights once, before parallel workers start --------------------------
+
+
+@pytest.fixture
+def fake_hub(monkeypatch):
+    import importlib.machinery
+    import sys
+    import types
+
+    calls = []
+    module = types.ModuleType("huggingface_hub")
+    module.__spec__ = importlib.machinery.ModuleSpec("huggingface_hub", None)
+
+    def snapshot_download(**kwargs):
+        calls.append(kwargs)
+        if kwargs["repo_id"] == "broken/model":
+            raise OSError("401 or 5xx")
+        return "/hf/cache/esm2"
+
+    module.snapshot_download = snapshot_download
+    monkeypatch.setitem(sys.modules, "huggingface_hub", module)
+    return calls
+
+
+def test_prepare_downloads_safetensors_and_tokenizer_files_only(fake_hub):
+    backend = Esm2Backend(revision="abc123")
+    prepared = backend.prepare()
+    assert prepared.ready and "/hf/cache/esm2" in prepared.detail
+    (call,) = fake_hub
+    assert call["repo_id"] == "facebook/esm2_t33_650M_UR50D" and call["revision"] == "abc123"
+    patterns = call["allow_patterns"]
+    assert "*.safetensors" in patterns and "*.bin" not in patterns  # no pickles, no duplicates
+
+
+def test_prepare_skips_the_hub_for_a_local_directory_or_an_injected_function(fake_hub, tmp_path):
+    assert Esm2Backend(model=str(tmp_path)).prepare().ready
+    assert Esm2Backend(log_probs=lambda sequence: None).prepare().ready
+    assert fake_hub == []
+
+
+def test_prepare_reports_a_failed_download_with_the_offline_remedy(fake_hub):
+    with pytest.raises(BackendUnavailable, match="local directory"):
+        Esm2Backend(model="broken/model").prepare()

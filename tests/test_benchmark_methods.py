@@ -14,6 +14,7 @@ from molcompat.benchmark.methods import (
 )
 from molcompat.benchmark.metrics import roc_auc
 from molcompat.data.splits import scaffold_kfold
+from molcompat.formula import CompatibilityFormula
 
 
 def split(table, seed=1):
@@ -99,7 +100,12 @@ def test_inner_cv_never_sees_the_outer_test_rows(make_table):
 # --- the formula -----------------------------------------------------------------------------
 
 
-FAST = {"l2_grid": (0.1, 0.01), "inner_splits": 2}
+FAST = {
+    "l2_grid": (0.1, 0.01),
+    "weight_penalties": (1.0,),
+    "directions": ("strict",),
+    "inner_splits": 2,
+}
 
 
 def test_formula_method_learns_the_signal_and_reports_what_it_chose(make_table):
@@ -109,7 +115,11 @@ def test_formula_method_learns_the_signal_and_reports_what_it_chose(make_table):
     assert p.shape == (len(test),) and np.nanmin(p) >= 0 and np.nanmax(p) <= 1
     assert roc_auc(test.y, np.nan_to_num(p, nan=0.5)) > 0.7
     assert fitted.info["l2"] in (0.1, 0.01)
-    assert set(fitted.info["l2_inner_log_loss"]) == {"0.1", "0.01"}
+    assert fitted.info["weight_penalty"] == 1.0 and fitted.info["directions"] == "strict"
+    assert set(fitted.info["inner_log_loss"]) == {
+        "l2=0.1,weight_penalty=1,directions=strict",
+        "l2=0.01,weight_penalty=1,directions=strict",
+    }
     assert fitted.info["fit"]["n_samples"] == len(train)
     assert "chemistry.cns_mpo_clogp" not in fitted.info["formula"]["layers"]  # JSON-able dict
     assert fitted.info["features_without_default_shape"] == []
@@ -238,3 +248,101 @@ def test_build_methods_rejects_unknown_and_duplicate_names():
         build_methods(["qed", "magic"])
     with pytest.raises(ValueError, match="unique"):
         build_methods(["qed", "qed"])
+
+
+# --- the formula's hyperparameter grid ------------------------------------------------------
+
+
+def qed_spec():
+    from molcompat.formula import FeatureSpec, FormulaSpec
+
+    return FormulaSpec((FeatureSpec("chemistry", "qed", "sigmoid", "up"),), gate="off")
+
+
+def test_the_default_l2_grid_is_strongest_first_and_reaches_well_below_the_old_edge():
+    from molcompat.benchmark.methods import DEFAULT_L2_GRID
+
+    assert list(DEFAULT_L2_GRID) == sorted(DEFAULT_L2_GRID, reverse=True)  # ties -> regularized
+    # Step 4 chose the old grid's smallest value (0.001) on clintox-tox: the grid ended too high
+    assert min(DEFAULT_L2_GRID) <= 1e-4 and max(DEFAULT_L2_GRID) >= 0.1
+
+
+def test_candidates_are_ordered_most_regularized_first_and_skip_a_pointless_relaxation(make_table):
+    from molcompat.benchmark.methods import FormulaCandidate
+    from molcompat.formula import FeatureSpec, FormulaSpec
+
+    method = FormulaMethod(l2_grid=(0.1, 0.01), weight_penalties=(1.0, 0.1))
+    candidates = method.candidates(qed_spec())
+    assert candidates[0] == FormulaCandidate(0.1, 1.0, "strict")
+    assert [(c.l2, c.weight_penalty, c.directions) for c in candidates] == [
+        (0.1, 1.0, "strict"),
+        (0.1, 1.0, "free"),
+        (0.1, 0.1, "strict"),
+        (0.1, 0.1, "free"),
+        (0.01, 1.0, "strict"),
+        (0.01, 1.0, "free"),
+        (0.01, 0.1, "strict"),
+        (0.01, 0.1, "free"),
+    ]
+    only_bells = FormulaSpec((FeatureSpec("chemistry", "mw", "gaussian"),), gate="off")
+    assert all(c.directions == "strict" for c in method.candidates(only_bells))  # nothing to free
+    assert len(method.candidates(only_bells)) == 4
+    with pytest.raises(ValueError, match="grid is empty"):
+        FormulaMethod(l2_grid=()).candidates(qed_spec())
+
+
+def test_the_inner_cv_chooses_free_directions_when_the_prior_points_the_wrong_way(make_table):
+    train, test = split(make_table(n=600, signal=-2.0, n_groups=150))  # LOWER qed is better
+    method = FormulaMethod(
+        spec=qed_spec(), l2_grid=(0.01, 0.001), weight_penalties=(1.0,), inner_splits=3
+    )
+    fitted = method.fit(train, 0)
+    assert fitted.info["directions"] == "free"
+    assert roc_auc(test.y, fitted.predict(test)) > 0.65
+    strict = FormulaMethod(
+        spec=qed_spec(),
+        l2_grid=(0.01, 0.001),
+        weight_penalties=(1.0,),
+        directions=("strict",),
+        inner_splits=3,
+    ).fit(train, 0)
+    assert roc_auc(test.y, strict.predict(test)) < 0.55  # held to the wrong sign, it cannot rank
+
+
+def test_formula_method_predicts_the_formula_probability_and_reports_every_candidate(make_table):
+    train, test = split(make_table(n=400, signal=2.0))
+    fitted = FormulaMethod(**FAST).fit(train, 0)
+    formula = CompatibilityFormula.from_dict(fitted.info["formula"])
+    assert formula.baseline_log_odds is not None  # the baseline link is the default
+    expected = formula.probability_columns(test.columns(), test.n_vetoes)
+    assert np.allclose(fitted.predict(test), expected, equal_nan=True)
+    assert fitted.info["fit"]["baseline_log_odds"] == pytest.approx(formula.baseline_log_odds)
+    legacy = FormulaMethod(baseline=False, **FAST).fit(train, 0)
+    assert CompatibilityFormula.from_dict(legacy.info["formula"]).baseline_log_odds is None
+
+
+def test_evaluate_judges_a_baseline_formula_by_its_probability_not_its_index(make_table):
+    """Regression: `evaluate` used the formula's total as the probability, so a formula fitted
+    with baseline odds (whose total is only an index) was calibrated on the wrong scale."""
+    from molcompat.benchmark.pipeline import evaluate
+
+    train, test = split(make_table(n=500, signal=2.0, n_groups=120))
+    method = FormulaMethod(**FAST).fit(train, 0)
+    formula = CompatibilityFormula.from_dict(method.info["formula"])
+    assert formula.baseline_log_odds is not None
+    result = evaluate(formula, test, n_boot=5, seed=0)
+    pooled = FormulaMethod(**FAST).fit(train, 0).predict(test)
+    from molcompat.benchmark.metrics import brier_score
+
+    assert result["metrics"]["formula"]["brier"]["value"] == pytest.approx(
+        brier_score(test.y, np.nan_to_num(pooled, nan=float(test.y.mean())))
+    )
+    legacy = CompatibilityFormula.from_dict(
+        FormulaMethod(baseline=False, **FAST).fit(train, 0).info["formula"]
+    )
+    index = np.nan_to_num(
+        legacy.score_columns(test.columns(), test.n_vetoes), nan=float(test.y.mean())
+    )
+    assert evaluate(legacy, test, n_boot=5, seed=0)["metrics"]["formula"]["brier"][
+        "value"
+    ] == pytest.approx(brier_score(test.y, index))

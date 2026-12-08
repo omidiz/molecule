@@ -63,6 +63,14 @@ class ChemistryLayer(Layer):
         self._alerts = AlertScreen(veto_catalogs)
         self._config = standardize_config or StandardizeConfig()
 
+    @property
+    def metabolite_reference(self) -> "MetaboliteReference | None":
+        return self._metabolites
+
+    @property
+    def exclude_identical_metabolites(self) -> bool:
+        return self._exclude_identical
+
     def _prepare(self, molecule: Molecule):
         from molcompat.chem.standardize import standardize
 

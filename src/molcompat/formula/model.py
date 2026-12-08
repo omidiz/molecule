@@ -6,6 +6,7 @@ For one candidate, with the features each layer produced::
     s_layer  = prod_f d_f ** (v_f / sum v)                 weighted geometric mean in a layer
     D        = prod_layer s_layer ** (w_l / sum w)         ... across the layers that are available
     total    = D * gate(n_vetoes)                          soft penalty, hard veto, or none
+    P(compatible) = r*total / (1 + r*total)                optional link, r = exp(baseline_log_odds)
 
 "Available" is decided per candidate: a feature that is missing (NaN, or absent from the input)
 is skipped and the remaining weights are renormalized; a layer with no usable feature is skipped
@@ -13,6 +14,12 @@ the same way. So one formula scores a candidate that has Chemistry + Physics + B
 or only Chemistry, and the result always lies in [0, 1] (``explain`` says which layers took part).
 Totals computed from different layer subsets are NOT on one calibrated scale: a geometric mean
 over fewer layers is simply a different quantity.
+
+``total`` is an index, not a probability. A fitted formula may carry ``baseline_log_odds`` (the
+log of the baseline odds ``r`` of compatibility when every desirability is 1, hence the base rate
+when nothing discriminates); ``probability_columns`` then maps the total monotonically to
+``r*total / (1 + r*total)``. Without it (``None``, the original model and every formula saved
+before it existed) the total itself is read as the probability.
 
 Computation is in log space throughout, so a single hopeless feature gives a tiny score instead
 of an underflow, and the fit (see ``molcompat.formula.fit``) can use exact gradients.
@@ -108,8 +115,11 @@ class CompatibilityFormula:
     layers: tuple[LayerTerm, ...]
     gate: VetoGate = field(default_factory=VetoGate)
     meta: Mapping[str, Any] = field(default_factory=dict)
+    baseline_log_odds: float | None = None
 
     def __post_init__(self) -> None:
+        if self.baseline_log_odds is not None and not math.isfinite(self.baseline_log_odds):
+            raise ValueError(f"baseline_log_odds must be finite, got {self.baseline_log_odds!r}")
         object.__setattr__(self, "layers", tuple(self.layers))
         if not self.layers:
             raise ValueError("a formula needs at least one layer")
@@ -200,6 +210,60 @@ class CompatibilityFormula:
         if counts.shape != (n,):
             raise ValueError(f"n_vetoes must have shape ({n},), got {counts.shape}")
         return np.exp(total_log) * self.gate.factor(counts)
+
+    def probability_columns(
+        self, columns: Mapping[str, Any], n_vetoes: Any | None = None
+    ) -> np.ndarray:
+        """P(compatible) per candidate: the total itself under the identity link, or
+        ``r*total / (1 + r*total)`` with the fitted baseline odds ``r`` (a monotone map, so the
+        ranking is the total's). NaN where the candidate has no usable feature."""
+        total = self.score_columns(columns, n_vetoes)
+        if self.baseline_log_odds is None:
+            return total
+        scaled = math.exp(self.baseline_log_odds) * total
+        return scaled / (1.0 + scaled)
+
+    def feature_effects(self, columns: Mapping[str, Any]) -> dict[str, float]:
+        """How much each feature moves the score over these candidates.
+
+        The effect of a feature is the standard deviation, over the candidates that have it, of
+        its contribution to ``log(total)`` (its effective weight times the log of its
+        desirability). Read it instead of the raw weight: a feature with a large weight but a
+        flat desirability (a very wide Gaussian) has an effect near 0, and does nothing except
+        take weight away from the others. Features absent from ``columns`` get 0.
+        """
+        n = self._length(columns)
+        layer_logs, _ = self._logs(columns, n)
+        available = np.isfinite(layer_logs)
+        layer_weights = np.array([layer.weight for layer in self.layers])
+        weight_sum = (available * layer_weights).sum(axis=1)
+        out: dict[str, float] = {}
+        for j, layer in enumerate(self.layers):
+            share = np.where(
+                available[:, j], layer_weights[j] / np.where(weight_sum > 0, weight_sum, 1.0), 0.0
+            )
+            usable: dict[str, np.ndarray] = {}
+            inner = np.zeros(n)
+            for term in layer.features:
+                column = columns.get(layer.key(term))
+                mask = (
+                    np.zeros(n, dtype=bool)
+                    if column is None
+                    else np.isfinite(np.asarray(column, dtype=float))
+                )
+                usable[term.feature] = mask
+                inner += np.where(mask, term.weight, 0.0)
+            for term in layer.features:
+                key = layer.key(term)
+                mask = usable[term.feature]
+                if not mask.any():
+                    out[key] = 0.0
+                    continue
+                x = np.asarray(columns[key], dtype=float)
+                log_d = term.desirability.log(np.where(mask, x, 0.0))
+                contribution = share * term.weight / np.where(inner > 0, inner, 1.0) * log_d
+                out[key] = float(np.std(contribution[mask]))
+        return out
 
     def score_features(
         self, features: Mapping[str, float], vetoed_layers: Iterable[str] = ()
@@ -296,6 +360,11 @@ class CompatibilityFormula:
                 for layer in self.layers
             ],
             "gate": self.gate.to_dict(),
+            **(
+                {}
+                if self.baseline_log_odds is None
+                else {"baseline_log_odds": self.baseline_log_odds}
+            ),
             "meta": dict(self.meta),
         }
 
@@ -321,7 +390,12 @@ class CompatibilityFormula:
                 )
                 for layer in data["layers"]
             )
-            return cls(layers, VetoGate.from_dict(data["gate"]), data.get("meta", {}))
+            return cls(
+                layers,
+                VetoGate.from_dict(data["gate"]),
+                data.get("meta", {}),
+                data.get("baseline_log_odds"),
+            )
         except KeyError as exc:
             raise ValueError(f"formula document is missing {exc}") from exc
 

@@ -137,7 +137,7 @@ def fake_chembl(monkeypatch, *, total=3, urls=None):
             return {"chembl_db_version": "ChEMBL_99"}
         return pages["offset=2" if "offset=2" in url else "offset=0"]
 
-    monkeypatch.setattr(F, "_get_json", get_json)
+    monkeypatch.setattr(F, "get_json", get_json)
 
 
 def test_chembl_snapshot_paginates_sorts_and_reduces(tmp_path, monkeypatch):
@@ -166,3 +166,196 @@ def test_chembl_snapshot_detects_truncated_results(tmp_path, monkeypatch):
     with pytest.raises(RuntimeError, match="expected 99"):
         F.fetch_chembl_approved(tmp_path / "snap.json")
     assert not (tmp_path / "snap.json").exists()
+
+
+# --- transient network errors are retried with exponential backoff --------------------------
+
+import email.message  # noqa: E402
+import http.client  # noqa: E402
+import io  # noqa: E402
+import urllib.error  # noqa: E402
+
+URL = "https://example.invalid/data/raw.csv"
+
+
+class FakeResponse:
+    def __init__(self, body: bytes, die_after_first_read: BaseException | None = None):
+        self._buffer = io.BytesIO(body)
+        self._die = die_after_first_read
+        self._reads = 0
+
+    def read(self, size=-1):
+        self._reads += 1
+        if self._die is not None and self._reads > 1:
+            raise self._die
+        return self._buffer.read(size)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+def http_error(code, retry_after=None):
+    headers = email.message.Message()
+    if retry_after is not None:
+        headers["Retry-After"] = str(retry_after)
+    return urllib.error.HTTPError(URL, code, f"status {code}", headers, None)
+
+
+@pytest.fixture
+def scripted(monkeypatch):
+    """Replace ``urlopen`` by a script: bytes -> a response, an exception -> raised. Waits are
+    recorded instead of slept. Returns ``(calls, sleeps, run)`` with ``run(*steps)`` to arm it."""
+    calls: list[str] = []
+    sleeps: list[float] = []
+    monkeypatch.setattr(F, "_sleep", sleeps.append)
+
+    def arm(*steps):
+        queue = iter(steps)
+
+        def urlopen(request, timeout=None):
+            calls.append(request.full_url)
+            step = next(queue)
+            if isinstance(step, BaseException):
+                raise step
+            return step if isinstance(step, FakeResponse) else FakeResponse(step)
+
+        monkeypatch.setattr(F.urllib.request, "urlopen", urlopen)
+
+    return calls, sleeps, arm
+
+
+def test_a_server_error_is_retried_until_it_succeeds(dirs, scripted, caplog):
+    cache, _ = dirs
+    calls, sleeps, arm = scripted
+    arm(http_error(500), http_error(503), PAYLOAD)
+    with caplog.at_level("WARNING", logger=F.log.name):
+        path = fetch(RemoteFile("raw.csv", URL, SHA))
+    assert path.read_bytes() == PAYLOAD and len(calls) == 3
+    assert len(sleeps) == 2 and not list(cache.glob("*.part"))
+    assert "retry 1/5" in caplog.text and "HTTP Error 500" in caplog.text
+
+
+def test_waits_grow_exponentially_with_jitter_and_stop_at_the_cap(dirs, scripted):
+    calls, sleeps, arm = scripted
+    arm(*[http_error(502)] * 8, PAYLOAD)
+    F.download(URL, dirs[0] / "raw.csv", retries=8)
+    ceilings = [min(F.BACKOFF_MAX, F.BACKOFF_BASE * 2**k) for k in range(8)]
+    assert len(sleeps) == 8
+    assert all(c / 2 <= s <= c for s, c in zip(sleeps, ceilings, strict=True))
+    assert sleeps[5] <= F.BACKOFF_MAX and sleeps[7] <= F.BACKOFF_MAX  # capped, not 2**7 * 2
+
+
+def test_the_waits_are_reproducible(dirs, scripted):
+    calls, sleeps, arm = scripted
+    for name in ("a.csv", "b.csv"):
+        arm(http_error(500), http_error(500), PAYLOAD)
+        F.download(URL, dirs[0] / name)
+    assert sleeps[:2] == sleeps[2:]
+
+
+def test_a_client_error_is_not_retried(dirs, scripted):
+    calls, sleeps, arm = scripted
+    arm(http_error(404), PAYLOAD)
+    with pytest.raises(RuntimeError, match="404"):
+        fetch(RemoteFile("raw.csv", URL))
+    assert len(calls) == 1 and sleeps == []
+    assert not list(dirs[0].iterdir())
+
+
+@pytest.mark.parametrize("code", [408, 425, 429])
+def test_timeouts_and_rate_limits_count_as_transient(dirs, scripted, code):
+    calls, sleeps, arm = scripted
+    arm(http_error(code), PAYLOAD)
+    assert F.download(URL, dirs[0] / "raw.csv").read_bytes() == PAYLOAD and len(sleeps) == 1
+
+
+def test_retry_after_replaces_the_backoff_and_is_capped(dirs, scripted):
+    calls, sleeps, arm = scripted
+    arm(http_error(429, retry_after=7), http_error(503, retry_after=10_000), PAYLOAD)
+    F.download(URL, dirs[0] / "raw.csv")
+    assert sleeps == [7.0, F.BACKOFF_MAX]
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [
+        urllib.error.URLError(ConnectionResetError("reset by peer")),
+        TimeoutError("timed out"),
+        ConnectionError("broken pipe"),
+        http.client.RemoteDisconnected("closed without a response"),
+    ],
+)
+def test_connection_level_errors_are_retried(dirs, scripted, failure):
+    calls, sleeps, arm = scripted
+    arm(failure, PAYLOAD)
+    assert F.download(URL, dirs[0] / "raw.csv").read_bytes() == PAYLOAD and len(calls) == 2
+
+
+def test_a_download_cut_off_mid_body_restarts_from_the_beginning(dirs, scripted):
+    cache, _ = dirs
+    calls, sleeps, arm = scripted
+    cut = FakeResponse(PAYLOAD * 3, die_after_first_read=http.client.IncompleteRead(b"par"))
+    arm(cut, PAYLOAD)
+    path = F.download(URL, cache / "raw.csv")
+    assert path.read_bytes() == PAYLOAD  # not the partial first attempt plus the second
+    assert len(calls) == 2 and not list(cache.glob("*.part"))
+
+
+def test_it_gives_up_after_the_retries_and_cleans_up(dirs, scripted):
+    cache, _ = dirs
+    calls, sleeps, arm = scripted
+    arm(*[http_error(500)] * 10)
+    with pytest.raises(RuntimeError, match=r"after 3 attempts.*Offline\?"):
+        F.download(URL, cache / "raw.csv", retries=2)
+    assert len(calls) == 3 and len(sleeps) == 2
+    assert not list(cache.iterdir())
+
+
+def test_a_missing_local_file_fails_at_once_without_waiting(dirs, scripted, tmp_path):
+    calls, sleeps, arm = scripted
+    with pytest.raises(RuntimeError, match=r"Offline\?"):
+        F.download((tmp_path / "gone.csv").as_uri(), dirs[0] / "raw.csv")
+    assert sleeps == []  # a file:// failure is not a hiccup
+
+
+def test_transience_classification():
+    assert F.is_transient(http_error(500), URL) and F.is_transient(http_error(599), URL)
+    assert not F.is_transient(http_error(404), URL) and not F.is_transient(http_error(403), URL)
+    assert F.is_transient(TimeoutError(), URL) and not F.is_transient(TimeoutError(), "file:///x")
+    assert not F.is_transient(ValueError("bug"), URL)
+
+
+def test_a_server_error_in_the_middle_of_the_chembl_pagination_does_not_restart_it(
+    tmp_path, scripted
+):
+    calls, sleeps, arm = scripted
+
+    def page(ids, next_url, total=3):
+        molecules = [
+            {
+                "molecule_chembl_id": i,
+                "pref_name": i,
+                "molecule_structures": {"canonical_smiles": "C"},
+            }
+            for i in ids
+        ]
+        meta = {"total_count": total, "next": next_url}
+        return json.dumps({"page_meta": meta, "molecules": molecules}).encode()
+
+    arm(
+        json.dumps({"chembl_db_version": "ChEMBL_99"}).encode(),
+        page(["CHEMBL1", "CHEMBL2"], "/chembl/api/data/molecule.json?offset=2"),
+        http_error(500),  # the second page fails once ...
+        page(["CHEMBL3"], None),  # ... and is simply requested again
+    )
+    payload = json.loads(F.fetch_chembl_approved(tmp_path / "snap.json", page_size=2).read_text())
+    assert [m["molecule_chembl_id"] for m in payload["molecules"]] == [
+        "CHEMBL1",
+        "CHEMBL2",
+        "CHEMBL3",
+    ]
+    assert len(calls) == 4 and calls[2] == calls[3] and "offset=2" in calls[2]
+    assert len(sleeps) == 1

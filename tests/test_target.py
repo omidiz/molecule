@@ -89,3 +89,33 @@ def test_load_targets(tmp_path):
         path.write_text(bad)
         with pytest.raises(ValueError, match="non-empty JSON list"):
             load_targets(path)
+
+
+def test_to_dict_round_trips_through_from_dict_and_a_saved_file(tmp_path):
+    from molcompat.target import save_targets
+
+    full = Target(
+        "DRD2",
+        identifier="P14416",
+        tags={"cns", "gpcr"},
+        sequence="MKTAYI",
+        pocket_residues=(5, 2),
+        metadata={"source": "UniProt"},
+    )
+    bare = Target("brain", kind="tissue")
+    assert full.to_dict() == {
+        "name": "DRD2",
+        "kind": "protein",
+        "tags": ["cns", "gpcr"],
+        "identifier": "P14416",
+        "sequence": "MKTAYI",
+        "pocket_residues": [2, 5],
+        "metadata": {"source": "UniProt"},
+    }
+    assert bare.to_dict() == {"name": "brain", "kind": "tissue", "tags": []}
+    for target in (full, bare):
+        assert Target.from_dict(target.to_dict()) == target
+        assert Target.from_dict(target.to_dict()).key == target.key
+    path = save_targets([full, bare], tmp_path / "sub" / "targets.json")
+    loaded = load_targets(path)
+    assert loaded == [full, bare] and loaded[0].metadata == {"source": "UniProt"}

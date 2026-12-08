@@ -11,7 +11,7 @@ test fold. Methods are small frozen dataclasses so they can be sent to worker pr
 """
 
 from abc import ABC, abstractmethod
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, ClassVar, Literal
 
@@ -131,19 +131,53 @@ class ColumnBaseline(Method):
 # --- the formula ---------------------------------------------------------------------------
 
 
+#: Penalty strengths tried for the formula, strongest first (ties in the inner CV go to the
+#: earlier, more regularized entry). The penalty is a SUM over every shape parameter and weight
+#: against a MEAN log loss, so the useful range sits well below 1: on a rare-class task the
+#: signal is a few hundredths of a nat, and a strength of 0.01 already flattens every feature.
+DEFAULT_L2_GRID = (0.1, 0.03, 0.01, 0.003, 0.001, 0.0003, 0.0001)
+
+
+@dataclass(frozen=True)
+class FormulaCandidate:
+    """One hyperparameter setting of the formula fit (see ``FormulaMethod``)."""
+
+    l2: float
+    weight_penalty: float
+    directions: Literal["strict", "free"]
+
+    def label(self) -> str:
+        return f"l2={self.l2:g},weight_penalty={self.weight_penalty:g},directions={self.directions}"
+
+
 @dataclass(frozen=True)
 class FormulaMethod(Method):
-    """The unified formula, fitted by ``FormulaFitter``; ``l2`` chosen by inner scaffold CV.
+    """The unified formula, fitted by ``FormulaFitter``; the settings are chosen by inner
+    scaffold CV, never on the test fold.
+
+    The searched grid is ``l2_grid`` x ``weight_penalties`` x ``directions``:
+
+    * ``l2``: strength of the shape penalty (see ``DEFAULT_L2_GRID``).
+    * ``weight_penalty``: how strongly feature/layer weights are pulled towards equal, as a
+      multiple of ``l2`` (``1.0`` = shrunk like the shapes; ``0.1`` lets a few informative
+      features dominate many uninformative ones).
+    * ``directions``: ``"strict"`` keeps the spec's ``up``/``down`` priors, ``"free"`` lets every
+      sigmoid learn its own sign. ``"free"`` is skipped when the spec has nothing to relax.
 
     ``spec=None`` uses the default shapes for whatever features the table has (features without
-    a default shape are left out and listed in the fit info). ``evaluate_gate="hard"`` replaces
-    the fitted gate by a hard veto at prediction time (an ablation; the hard gate is not fitted).
+    a default shape are left out and listed in the fit info). ``baseline`` fits the baseline odds
+    (``FormulaFitter``); predictions are the formula's own probability. ``evaluate_gate="hard"``
+    replaces the fitted gate by a hard veto at prediction time (an ablation; the hard gate is not
+    fitted).
     """
 
     name: str = "formula"
     spec: FormulaSpec | None = None
     gate: Literal["off", "soft"] = "soft"
-    l2_grid: tuple[float, ...] = (1.0, 0.1, 0.01, 0.001)
+    l2_grid: tuple[float, ...] = DEFAULT_L2_GRID
+    weight_penalties: tuple[float, ...] = (1.0, 0.1)
+    directions: tuple[Literal["strict", "free"], ...] = ("strict", "free")
+    baseline: bool = True
     inner_splits: int = 3
     class_weight: Literal["balanced"] | None = None
     evaluate_gate: Literal["fitted", "hard"] = "fitted"
@@ -160,34 +194,63 @@ class FormulaMethod(Method):
             return self.spec, []
         return default_spec(train.names, self.gate)
 
-    def _fit_one(self, spec: FormulaSpec, l2: float, table: FeatureTable):
-        fitter = FormulaFitter(spec, l2=l2, class_weight=self.class_weight)
+    def candidates(self, spec: FormulaSpec) -> list[FormulaCandidate]:
+        """The grid, most regularized first, without settings that would repeat another one."""
+        relaxed = spec.with_free_directions()
+        out: list[FormulaCandidate] = []
+        for l2 in self.l2_grid:
+            for weight_penalty in self.weight_penalties:
+                for directions in self.directions:
+                    if directions == "free" and relaxed == spec:
+                        continue
+                    out.append(FormulaCandidate(l2, weight_penalty, directions))
+        if not out:
+            raise ValueError("the formula grid is empty")
+        return out
+
+    def _fit_one(self, spec: FormulaSpec, candidate: FormulaCandidate, table: FeatureTable):
+        fitted_spec = spec.with_free_directions() if candidate.directions == "free" else spec
+        fitter = FormulaFitter(
+            fitted_spec,
+            l2=candidate.l2,
+            weight_penalty=candidate.weight_penalty,
+            baseline=self.baseline,
+            class_weight=self.class_weight,
+        )
         return fitter.fit(table.columns(), table.y, table.n_vetoes)
 
     def fit(self, train: FeatureTable, seed: int) -> Fitted:
         spec, unmatched = self._spec_for(train)
+        candidates = self.candidates(spec)
 
-        def predict_fold(l2: float, sub_train: FeatureTable, sub_test: FeatureTable) -> np.ndarray:
-            formula = self._fit_one(spec, l2, sub_train).formula
-            return formula.score_columns(sub_test.columns(), sub_test.n_vetoes)
+        def predict_fold(
+            candidate: FormulaCandidate, sub_train: FeatureTable, sub_test: FeatureTable
+        ) -> np.ndarray:
+            formula = self._fit_one(spec, candidate, sub_train).formula
+            return formula.probability_columns(sub_test.columns(), sub_test.n_vetoes)
 
         best, losses = select_by_inner_cv(
-            train, self.l2_grid, predict_fold, folds=self.inner_splits, seed=seed
+            train, candidates, predict_fold, folds=self.inner_splits, seed=seed
         )
-        result = self._fit_one(spec, self.l2_grid[best], train)
+        chosen = candidates[best]
+        result = self._fit_one(spec, chosen, train)
         formula = result.formula
         if self.evaluate_gate == "hard":
             formula = formula.with_gate("hard")
         info = {
-            "l2": self.l2_grid[best],
-            "l2_inner_log_loss": dict(zip(map(str, self.l2_grid), losses, strict=True))
+            "l2": chosen.l2,
+            "weight_penalty": chosen.weight_penalty,
+            "directions": chosen.directions,
+            "inner_log_loss": {c.label(): v for c, v in zip(candidates, losses, strict=True)}
             if losses
             else None,
             "fit": result.report.to_dict(),
             "features_without_default_shape": unmatched,
             "formula": formula.to_dict(),
         }
-        return Fitted(lambda table: formula.score_columns(table.columns(), table.n_vetoes), info)
+        return Fitted(
+            lambda table: formula.probability_columns(table.columns(), table.n_vetoes), info
+        )
 
 
 # --- machine-learning references -----------------------------------------------------------
@@ -356,15 +419,21 @@ class SymbolicMethod(Method):
 DEFAULT_METHODS = ("prevalence", "qed", "cns_mpo4", "formula", "logreg", "gbm")
 
 
-def build_methods(names: Sequence[str] = DEFAULT_METHODS) -> list[Method]:
+def build_methods(
+    names: Sequence[str] = DEFAULT_METHODS, formula: Mapping[str, Any] | None = None
+) -> list[Method]:
     """Methods by name: ``prevalence``, ``qed``, ``cns_mpo4``, ``formula``, ``formula-hard``,
-    ``logreg``, ``gbm``, ``symbolic``. Missing optional dependencies fail here, early."""
+    ``logreg``, ``gbm``, ``symbolic``. Missing optional dependencies fail here, early.
+
+    ``formula`` holds ``FormulaMethod`` settings (grid, ``baseline``, ...) used by both formula
+    variants."""
+    options = dict(formula or {})
     factories: dict[str, Callable[[], Method]] = {
         "prevalence": PrevalenceMethod,
         "qed": lambda: ColumnBaseline("qed", "chemistry.qed"),
         "cns_mpo4": lambda: ColumnBaseline("cns_mpo4", "chemistry.cns_mpo4", scale=4.0),
-        "formula": FormulaMethod,
-        "formula-hard": lambda: FormulaMethod(name="formula-hard", evaluate_gate="hard"),
+        "formula": lambda: FormulaMethod(**options),
+        "formula-hard": lambda: FormulaMethod(name="formula-hard", evaluate_gate="hard", **options),
         "logreg": LogisticMethod,
         "gbm": GBMMethod,
         "symbolic": SymbolicMethod,
@@ -382,8 +451,10 @@ def build_methods(names: Sequence[str] = DEFAULT_METHODS) -> list[Method]:
 
 __all__ = [
     "DEFAULT_METHODS",
+    "DEFAULT_L2_GRID",
     "ColumnBaseline",
     "Fitted",
+    "FormulaCandidate",
     "FormulaMethod",
     "GBMMethod",
     "LogisticMethod",

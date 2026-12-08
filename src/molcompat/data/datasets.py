@@ -22,6 +22,7 @@ from molcompat.data.fetch import (
     locate,
     sha256_of,
 )
+from molcompat.data.neuro import NEURO_TARGETS, neuro_loader
 from molcompat.data.preprocess import MergeFn, RawRow, preprocess
 from molcompat.data.records import Label, MoleculeDataset
 from molcompat.runtime import cache_dir
@@ -180,6 +181,8 @@ LOADERS: dict[str, Callable[..., MoleculeDataset]] = {
     "clintox": load_clintox,
     "approved_drugs": load_approved_drugs,
     "metabolites": load_metabolites,
+    # Binding data of one CNS target (see molcompat.data.neuro): neuro_drd2, neuro_5ht2a.
+    **{f"neuro_{key}": neuro_loader(key) for key in NEURO_TARGETS},
 }
 
 

@@ -39,6 +39,7 @@ from molcompat.backends.base import (
     FeatureBackend,
     Item,
     Outcome,
+    Preparation,
 )
 from molcompat.backends.keys import molecule_key
 from molcompat.molecule import Molecule
@@ -207,6 +208,22 @@ class Boltz2Backend(FeatureBackend):
                 False, "`boltz` is not on PATH; install it in its own venv and pass command="
             )
         return Availability(True, "needs weights: Internet or weights_cache=")
+
+    def prepare(self) -> Preparation:
+        """Boltz downloads its weights itself, inside ``boltz predict``, and offers no separate
+        download step to call. Weights supplied through ``weights_cache`` are used as they are;
+        otherwise the first batch downloads them, so ``ready`` is False: start ONE worker, not
+        several (which would all download into the same directory at once)."""
+        if self._runner is not None:
+            return Preparation(True, "a runner was injected")
+        cache = self.weights_cache
+        if cache is not None and cache.is_dir() and any(cache.iterdir()):
+            return Preparation(True, f"weights in {cache}")
+        return Preparation(
+            False,
+            "weights are downloaded by the first `boltz predict`; pass weights_cache= (attach "
+            "the weights as a Kaggle Dataset) to start parallel workers",
+        )
 
     # ----- one batch -------------------------------------------------------------------------
 

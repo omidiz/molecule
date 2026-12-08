@@ -32,190 +32,29 @@ were never run in development). The CPU path is exercised end to end on tiny fix
 import argparse
 import json
 import os
-import subprocess
 import sys
 import time
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict
 from pathlib import Path
-from typing import Any
+
+from molcompat.parallel import (  # noqa: F401  (re-exported: the tests and notebooks use them)
+    BLAS_ENV,
+    CPU_BACKENDS,
+    Plan,
+    Worker,
+    detect_gpus,
+    discover_attached_shards,
+    git_commit,
+    plan_precompute,
+    plan_with_warmup,
+    run_phase,
+    shard,
+    warm_backends,
+)
 
 REPO = Path(__file__).resolve().parents[1]
 DEFAULT_OUT = REPO / "results" / "step4_benchmark"
 ALL_TASKS = ("clintox-tox", "clintox-approved", "approved-withdrawn")
-CPU_BACKENDS = frozenset({"rdkit_strain"})
-BLAS_ENV = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS")
-
-
-# --- hardware --------------------------------------------------------------------------------
-
-
-def detect_gpus(environ: dict[str, str] | None = None) -> int:
-    """GPUs this process may use: ``CUDA_VISIBLE_DEVICES`` if set, else torch, else nvidia-smi."""
-    env = os.environ if environ is None else environ
-    visible = env.get("CUDA_VISIBLE_DEVICES")
-    if visible is not None:
-        return len([v for v in visible.split(",") if v.strip() not in ("", "-1")])
-    try:
-        import torch
-
-        return int(torch.cuda.device_count())
-    except ImportError:
-        pass
-    try:
-        out = subprocess.run(
-            ["nvidia-smi", "-L"], capture_output=True, text=True, timeout=30, check=False
-        )
-    except (OSError, subprocess.TimeoutExpired):
-        return 0
-    return sum(1 for line in out.stdout.splitlines() if line.startswith("GPU "))
-
-
-def shard(items: list, k: int) -> list[list]:
-    """Round-robin ``items`` into ``k`` shards (deterministic; shard j gets items j, j+k, ...)."""
-    if k < 1:
-        raise ValueError("k must be >= 1")
-    return [items[j::k] for j in range(k)]
-
-
-# --- the plan --------------------------------------------------------------------------------
-
-
-@dataclass
-class Worker:
-    label: str
-    cmd: list[str]
-    env: dict[str, str]
-    log: str
-
-
-@dataclass
-class Plan:
-    n_cpu: int
-    n_gpu: int
-    physics: list[str] = field(default_factory=list)  # specs the benchmark will read
-    biology: list[str] = field(default_factory=list)
-    phases: list[list[Worker]] = field(default_factory=list)  # phases run one after another
-    skipped: dict[str, str] = field(default_factory=dict)  # spec -> why it will not run
-    shard_dirs: list[str] = field(default_factory=list)
-
-    def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
-
-
-def _write_molecules(path: Path, smiles: list[str]) -> Path:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("smiles\n" + "".join(f"{s}\n" for s in smiles))
-    return path
-
-
-def plan_precompute(
-    smiles: list[str],
-    specs: list[str],
-    *,
-    n_cpu: int,
-    n_gpu: int,
-    cache_root: Path,
-    listing: dict[str, Any],
-    targets_file: str | None = None,
-    batch_size: int = 64,
-    write: bool = True,
-) -> Plan:
-    """Worker commands that fill the cache for ``specs``, sharded over cores / GPUs.
-
-    ``listing`` maps backend name -> object with ``.scope`` and ``.availability.ok/.detail``
-    (``molcompat.backends.registry.list_backends``). Nothing is run here; with ``write=False``
-    nothing is written either (dry run).
-    """
-    from molcompat.backends.registry import parse_spec
-
-    plan = Plan(n_cpu, n_gpu)
-    cpu_phase: list[Worker] = []
-    gpu_phase: list[Worker] = []
-    for spec in specs:
-        name, _ = parse_spec(spec)
-        info = listing.get(name)
-        if info is None:
-            plan.skipped[spec] = f"unknown backend {name!r}"
-            continue
-        if not info.availability.ok:
-            plan.skipped[spec] = f"not usable here: {info.availability.detail}"
-            continue
-        on_cpu = name in CPU_BACKENDS
-        if not on_cpu and n_gpu < 1:
-            plan.skipped[spec] = "needs a GPU and none is visible"
-            continue
-        if info.scope in ("target", "pair") and not targets_file:
-            plan.skipped[spec] = "needs --targets-file"
-            continue
-        (plan.biology if info.layer == "biology" else plan.physics).append(spec)
-
-        base = cache_root / name
-        target_scope = info.scope == "target"  # target features do not depend on the molecules
-        workers = 1 if target_scope else (n_cpu if on_cpu else n_gpu)
-        parts = shard(smiles, workers) if not target_scope else [[]]
-        existing = sorted(p for p in (base / "shards").glob("shard_*") if p.is_dir())
-        for j, part in enumerate(parts):
-            if not target_scope and not part:
-                continue
-            own = base / "shards" / f"shard_{j:03d}"
-            plan.shard_dirs.append(str(own))
-            molecules = base / "molecules" / f"shard_{j:03d}.csv"
-            if write and part:
-                _write_molecules(molecules, part)
-            others = [str(p) for p in existing if p != own]
-            cmd = [sys.executable, "-m", "molcompat", "features", "precompute", "--backend", spec]
-            cmd += ["--cache-dir", str(own), "--batch-size", str(batch_size)]
-            if part:
-                cmd += ["--molecules", str(molecules)]
-            if info.scope in ("target", "pair"):
-                cmd += ["--targets", str(targets_file)]
-            for other in others:
-                cmd += ["--read-dir", other]
-            cmd += ["--report", str(base / "reports" / f"shard_{j:03d}.json")]
-            env = {name_: "1" for name_ in BLAS_ENV}
-            if not on_cpu:
-                env["CUDA_VISIBLE_DEVICES"] = str(j)
-                threads = str(max(1, n_cpu // max(1, workers)))
-                env.update({name_: threads for name_ in BLAS_ENV})
-            worker = Worker(
-                f"{name}/{'cpu' if on_cpu else 'gpu'}{j}",
-                cmd,
-                env,
-                str(base / "logs" / f"shard_{j:03d}.log"),
-            )
-            (cpu_phase if on_cpu else gpu_phase).append(worker)
-    plan.phases = [phase for phase in (cpu_phase, gpu_phase) if phase]
-    plan.shard_dirs = sorted(set(plan.shard_dirs) | {str(p) for p in _existing_shards(cache_root)})
-    return plan
-
-
-def _existing_shards(cache_root: Path) -> list[Path]:
-    return sorted(p for p in cache_root.glob("*/shards/shard_*") if p.is_dir())
-
-
-def run_phase(workers: list[Worker]) -> None:
-    """Run the workers of one phase concurrently; raise with the log tail if any fails."""
-    running = []
-    for worker in workers:
-        Path(worker.log).parent.mkdir(parents=True, exist_ok=True)
-        handle = open(worker.log, "w")
-        proc = subprocess.Popen(
-            worker.cmd, env={**os.environ, **worker.env}, stdout=handle, stderr=subprocess.STDOUT
-        )
-        running.append((worker, proc, handle))
-        print(f"[start] {worker.label} (pid {proc.pid})", flush=True)
-    failures = []
-    for worker, proc, handle in running:
-        code = proc.wait()
-        handle.close()
-        print(f"[done]  {worker.label} exit {code}", flush=True)
-        if code != 0:
-            tail = Path(worker.log).read_text().splitlines()[-15:]
-            failures.append(
-                f"{worker.label} exited {code}; last log lines:\n  " + "\n  ".join(tail)
-            )
-    if failures:
-        raise RuntimeError("precompute failed:\n" + "\n".join(failures))
 
 
 # --- results ---------------------------------------------------------------------------------
@@ -259,17 +98,9 @@ def write_summary(out: Path, tasks: list[str]) -> Path:
     return path
 
 
-def git_commit() -> str | None:
-    try:
-        done = subprocess.run(
-            ["git", "-C", str(REPO), "rev-parse", "HEAD"], capture_output=True, text=True
-        )
-    except OSError:
-        return None
-    return done.stdout.strip() if done.returncode == 0 else None
-
-
-# --- main ------------------------------------------------------------------------------------
+#: A smoke run only checks the plumbing, so the formula searches a tiny grid instead of the
+#: full one (``FormulaMethod`` defaults) that the real run uses.
+SMOKE_FORMULA_GRID = {"l2_grid": (0.1, 0.01), "weight_penalties": (1.0,), "directions": ("strict",)}
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -284,7 +115,17 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--biology", action="append", default=[], help="biology backend spec")
     p.add_argument("--targets-file", help="JSON targets, for biology backends")
     p.add_argument("--target-name", help="which target of --targets-file")
-    p.add_argument("--metabolites", nargs="?", const="auto", help="add metabolite-likeness")
+    p.add_argument(
+        "--metabolites",
+        nargs="?",
+        const="auto",
+        default="auto",
+        help="Human-GEM metabolite-likeness features: a file, or 'auto' to download it "
+        "(default: auto; identical metabolites are excluded to avoid leakage)",
+    )
+    p.add_argument(
+        "--no-metabolites", action="store_true", help="leave the metabolite features out"
+    )
     p.add_argument("--methods", default="prevalence,qed,cns_mpo4,formula,logreg,gbm")
     p.add_argument("--folds", type=int, default=5)
     p.add_argument("--seed", type=int, default=0)
@@ -293,6 +134,19 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--gpus", type=int, help="GPUs to use (default: detect)")
     p.add_argument("--cache-root", help="feature cache directory (default: <cache dir>/step4)")
     p.add_argument("--batch-size", type=int, default=64, help="precompute batch size per worker")
+    p.add_argument(
+        "--attached-cache",
+        action="append",
+        default=[],
+        metavar="DIR",
+        help="extra directory holding <backend>/shards/shard_* to read (repeatable); caches "
+        "attached under /kaggle/input are found automatically",
+    )
+    p.add_argument(
+        "--no-warm",
+        action="store_true",
+        help="do not pre-fetch model weights in this process before starting the GPU workers",
+    )
     p.add_argument("--min-coverage", type=float, default=0.9)
     p.add_argument("--smoke", action="store_true", help="tiny end-to-end check (few molecules)")
     p.add_argument("--dry-run", action="store_true", help="print the plan and run nothing")
@@ -337,7 +191,7 @@ def main(argv: list[str] | None = None) -> int:
     specs += args.biology
     cache_root = Path(args.cache_root) if args.cache_root else cache_dir() / "step4"
     listing = {item.name: item for item in list_backends()}
-    plan = plan_precompute(
+    plan, warmed = plan_with_warmup(
         smiles,
         specs,
         n_cpu=n_cpu,
@@ -346,13 +200,16 @@ def main(argv: list[str] | None = None) -> int:
         listing=listing,
         targets_file=args.targets_file,
         batch_size=args.batch_size,
-        write=not args.dry_run,
+        dry_run=args.dry_run,
+        extra_attached=args.attached_cache,
+        warm=not args.no_warm,
     )
     summary = {
         "tasks": args.tasks,
         "n_molecules": len(smiles),
         "cpu_workers": n_cpu,
         "gpus": n_gpu,
+        "warm": {spec: asdict(result) for spec, result in warmed.items()},
         "plan": plan.to_dict(),
     }
     print(json.dumps(summary, indent=2))
@@ -374,7 +231,7 @@ def main(argv: list[str] | None = None) -> int:
         cache_only=True,
         target_file=args.targets_file,
         target_name=args.target_name,
-        metabolites=args.metabolites,
+        metabolites=None if args.no_metabolites else args.metabolites,
     )
     methods = [m.strip() for m in args.methods.split(",") if m.strip()]
     for task in args.tasks:
@@ -389,6 +246,7 @@ def main(argv: list[str] | None = None) -> int:
             n_boot=n_boot,
             n_jobs=n_cpu,
             min_coverage=args.min_coverage,
+            formula_options=SMOKE_FORMULA_GRID if args.smoke else None,
         )
         timings[f"train_{task}"] = round(time.time() - t0, 1)
         print(f"[done]  {task}", flush=True)
@@ -398,7 +256,7 @@ def main(argv: list[str] | None = None) -> int:
     (out / "environment.json").write_text(
         json.dumps(
             {
-                "git_commit": git_commit(),
+                "git_commit": git_commit(REPO),
                 "environment": describe_environment(),
                 "cpu_workers": n_cpu,
                 "gpus": n_gpu,

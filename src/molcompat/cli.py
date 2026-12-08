@@ -12,9 +12,15 @@ from molcompat.runtime import describe_environment, output_dir
 
 # Kept in sync with molcompat.data.LOADERS (a test enforces it); listed here so that
 # `molcompat --help` works without RDKit installed.
-DATASET_NAMES = ("clintox", "approved_drugs", "metabolites")
+DATASET_NAMES = ("clintox", "approved_drugs", "metabolites", "neuro_5ht2a", "neuro_drd2")
 # Kept in sync with molcompat.benchmark.tasks.TASKS (a test enforces it), for the same reason.
-TASK_NAMES = ("approved-withdrawn", "clintox-approved", "clintox-tox")
+TASK_NAMES = (
+    "approved-withdrawn",
+    "clintox-approved",
+    "clintox-tox",
+    "neuro-5ht2a",
+    "neuro-drd2",
+)
 
 
 def _prepare(args: argparse.Namespace) -> int:
@@ -157,6 +163,9 @@ def _task_options(args: argparse.Namespace):
         smiles_column=args.smiles_column,
         invert=args.invert,
         limit=args.limit,
+        target_path=args.uniprot_path,
+        active_pchembl=args.active_pchembl,
+        inactive_pchembl=args.inactive_pchembl,
     )
 
 
@@ -183,6 +192,29 @@ def _experiment_dir(args: argparse.Namespace, kind: str) -> Path:
     return output_dir() / kind / (args.task or f"csv-{Path(args.csv).stem}")
 
 
+def _floats(text: str) -> tuple[float, ...]:
+    try:
+        return tuple(float(part) for part in text.split(",") if part.strip())
+    except ValueError as exc:
+        raise ValueError(f"expected a comma list of numbers, got {text!r}") from exc
+
+
+def _formula_options(args: argparse.Namespace) -> dict[str, object]:
+    """The ``FormulaMethod`` settings given on the command line (the rest keep their defaults)."""
+    options: dict[str, object] = {}
+    if args.l2_grid:
+        options["l2_grid"] = tuple(sorted(_floats(args.l2_grid), reverse=True))
+    if args.weight_penalties:
+        options["weight_penalties"] = tuple(sorted(_floats(args.weight_penalties), reverse=True))
+    if args.directions:
+        options["directions"] = (
+            ("strict", "free") if args.directions == "both" else (args.directions,)
+        )
+    if args.identity_link:
+        options["baseline"] = False
+    return options
+
+
 def _train(args: argparse.Namespace) -> int:
     from molcompat.benchmark.pipeline import train
     from molcompat.formula import FormulaSpec
@@ -202,6 +234,7 @@ def _train(args: argparse.Namespace) -> int:
         n_boot=args.n_boot,
         n_jobs=args.jobs,
         min_coverage=args.min_coverage,
+        formula_options=_formula_options(args),
     )
     print((out / "report.md").read_text())
     print("wrote:", *(str(p) for p in outcome.paths), sep="\n  ", file=sys.stderr)
@@ -237,6 +270,20 @@ def _add_task_options(p: argparse.ArgumentParser) -> None:
     p.add_argument("--smiles-column", default="smiles")
     p.add_argument("--invert", action="store_true", help="the --csv label marks the BAD outcome")
     p.add_argument("--limit", type=int, help="only the first N molecules (smoke runs)")
+    p.add_argument(
+        "--uniprot-path", help="UniProt snapshot of a neuro-* task (default: find/fetch)"
+    )
+    p.add_argument(
+        "--active-pchembl",
+        type=float,
+        help="neuro-* tasks: binder if the median pChEMBL is at least this (default: 6.0)",
+    )
+    p.add_argument(
+        "--inactive-pchembl",
+        type=float,
+        help="neuro-* tasks: non-binder if below this; in between = unlabelled "
+        "(default: the same as --active-pchembl, no grey zone)",
+    )
 
 
 def _add_layer_options(p: argparse.ArgumentParser) -> None:
@@ -347,6 +394,27 @@ def main(argv: Sequence[str] | None = None) -> int:
         "symbolic (symbolic needs PySR)",
     )
     train.add_argument("--spec", help="JSON FormulaSpec (default: default shapes per feature)")
+    train.add_argument(
+        "--l2-grid",
+        help="formula shape-penalty strengths the inner CV chooses from, comma list "
+        "(default: 0.1,0.03,0.01,0.003,0.001,0.0003,0.0001)",
+    )
+    train.add_argument(
+        "--weight-penalties",
+        help="how strongly formula weights are pulled to equal, as a multiple of l2, comma list "
+        "(default: 1.0,0.1)",
+    )
+    train.add_argument(
+        "--directions",
+        choices=("strict", "free", "both"),
+        help="strict keeps the up/down priors of the default shapes, free lets every sigmoid "
+        "learn its sign, both lets the inner CV choose (default: both)",
+    )
+    train.add_argument(
+        "--identity-link",
+        action="store_true",
+        help="fit the original model whose score is the probability (no baseline odds)",
+    )
     train.add_argument("--folds", type=int, default=5, help="outer scaffold folds (default: 5)")
     train.add_argument("--seed", type=int, default=0)
     train.add_argument(

@@ -51,7 +51,9 @@ molcompat features precompute --backend rdkit_strain --molecules m.csv   # fill 
 molcompat features inspect       # what a cache holds (providers, counts, config, versions)
 molcompat train --task clintox-tox --folds 5 --jobs -1   # nested scaffold-CV benchmark + final formula
 molcompat evaluate --task clintox-tox --formula formula.json    # score a saved formula vs QED/CNS-MPO4
+molcompat train --task neuro-drd2 --folds 5 --jobs -1    # target-bound task (also neuro-5ht2a)
 python scripts/run_step4_kaggle.py --dry-run   # Kaggle: full Step 4 benchmark (see the workflow above)
+python scripts/run_step5_kaggle.py --dry-run   # Kaggle: Step 5 neuro benchmark + planner replay
 python scripts/kaggle_push_results.py --dry-run   # Kaggle: what would be pushed from results/
 ```
 
@@ -79,19 +81,38 @@ python scripts/kaggle_push_results.py --dry-run   # Kaggle: what would be pushed
   mean -> weighted geometric mean over the layers that have features for that molecule -> times
   the veto-gate factor (`gate.py`). NaN/absent feature = missing; any subset of layers works.
   `spec.py` (`FormulaSpec`, `DEFAULT_SHAPES`: shapes, never thresholds), `fit.py`
-  (`FormulaFitter`: weighted BCE + penalty, analytic gradients, scipy L-BFGS), `symbolic.py`
-  (optional PySR hook; needs Julia; only tested with a fake regressor).
+  (`FormulaFitter`: weighted BCE + penalty, analytic gradients, scipy L-BFGS; default link
+  `P = r*total/(1+r*total)` with fitted `baseline_log_odds` (`baseline=False` = identity link);
+  `weight_penalty` multiple of `l2`, optional free sigmoid directions, bounded widths),
+  `symbolic.py` (optional PySR hook; needs Julia; only tested with a fake regressor). The
+  benchmark's `FormulaMethod` picks `l2`, weight penalty and directions ONLY by the inner CV
+  (CLI: `--l2-grid`, `--weight-penalties`, `--directions`, `--identity-link`).
 - `src/molcompat/benchmark/`: `metrics` (ROC/PR-AUC for both classes, Brier, log loss, ECE, Platt,
   scaffold-cluster bootstrap), `tasks` (`clintox-tox`, `clintox-approved`, `approved-withdrawn`,
-  csv; label 1 = compatible), `table` (`FeatureTable`, `build_table`), `methods` (qed, cns_mpo4,
+  `neuro-drd2` / `neuro-5ht2a` (target-bound: the task carries its UniProt `Target`), csv; label 1 =
+  compatible), `table` (`FeatureTable`, `build_table`), `methods` (qed, cns_mpo4,
   formula, logreg, gbm, symbolic, prevalence), `cv` (nested scaffold CV), `report`, `pipeline`
   (what `molcompat train` / `evaluate` and the Kaggle script call).
-- `scripts/`: Kaggle entry points (`run_step4_kaggle.py`, `kaggle_push_results.py`); they are
-  tested by importing them from `tests/`. `results/<experiment>/`: small tracked outputs.
+- `src/molcompat/optimization.py`: Pareto ranking for maximized objectives (`non_dominated_sort`,
+  `crowding_distance`, `pareto_ranking`, `nsga2_select`) and exact `hypervolume` (+ contributions,
+  improvement); `pareto.py` keeps the plain `non_dominated_mask`.
+- `src/molcompat/planner/`: tiered active-learning planner. `surrogate` (bootstrap ensembles:
+  ridge / extra trees, mean + std), `loop` (`run_planner`, `PlannerConfig`; acquisitions `pareto`,
+  `hvi`, `uncertainty`, `random`; the cheap tier is the Chemistry score, the oracle gives the
+  expensive Physics / Biology scores), `metrics` (`TruthFront`, random / cheap-only baselines,
+  compute-to-reach), `replay` (`run_replay` over precomputed scores, `write_replay`).
+- `src/molcompat/parallel.py`: what the Kaggle scripts share: GPU detection, `plan_precompute`
+  (CPU worker per core, GPU worker per GPU), `discover_attached_shards` (read caches attached
+  under `/kaggle/input`), `warm_backends` (fetch weights once before workers start; backends
+  expose a `prepare()` hook), `plan_with_warmup`, `cache_report`, `run_phase`, `git_commit`.
+- `scripts/`: Kaggle entry points (`run_step4_kaggle.py`, `run_step5_kaggle.py`,
+  `kaggle_push_results.py`); they are tested by importing them from `tests/`. `results/<experiment>/`: small tracked outputs.
 - `src/molcompat/chem/`: RDKit helpers (`standardize`, `scaffold`, `descriptors`, `alerts`,
   `similarity`) plus RDKit-free `cns` (CNS MPO desirability functions).
-- `src/molcompat/data/`: `fetch` (locate/download + SHA-256), `datasets` (loaders: `clintox`,
-  `approved_drugs`, `metabolites`), `preprocess`, `splits` (Murcko scaffold split and
+- `src/molcompat/data/`: `fetch` (locate/download + SHA-256; `get_json` and downloads retry
+  transient 5xx / network errors with exponential backoff), `datasets` (loaders: `clintox`,
+  `approved_drugs`, `metabolites`, `neuro_drd2`, `neuro_5ht2a`), `neuro` (ChEMBL binding data +
+  UniProt sequence / binding site -> labelled dataset and `Target`), `preprocess`, `splits` (Murcko scaffold split and
   `scaffold_kfold`), `records`.
 - `src/molcompat/pareto.py`: `non_dominated_mask`; scorer `.objectives()` produces its input.
 - `src/molcompat/runtime.py`: Kaggle detection, data/output/cache paths, seeding, env report.
@@ -134,6 +155,17 @@ python scripts/kaggle_push_results.py --dry-run   # Kaggle: what would be pushed
   calibration metrics are pooled; intervals are scaffold-cluster bootstraps and methods are
   compared by paired differences. Report fold spread and say when a difference is not supported.
   A formula scored on its own training molecules is in-sample and is flagged as such.
+- Neuro tasks: the binder cut-offs (`active_pchembl`, `inactive_pchembl`) are labelled working
+  defaults, not validated thresholds; every rejected measurement / dropped molecule is counted, and
+  ChEMBL's target-to-UniProt mapping is checked. With ONE target the ESM-2 target features are
+  constant over molecules (the fitter drops them): say so in reports; only per-molecule backends
+  (Boltz-2) vary.
+- Planner results are REPLAYS over precomputed scores of a formula fitted on the pool's own labels
+  (in-sample): they show Pareto recall vs. compute spent, never that the scores predict activity.
+  Planner / acquisition settings are untuned working defaults. Synthetic pools in tests are never
+  results.
+- Heavy scripts take one cache root PER TARGET for target / pair backends (their worker files are
+  named by shard number only); molecule-scope backends share one root across tasks.
 - No hardcoded paths: use `molcompat.runtime.data_dir()` / `output_dir()`.
 - Randomness: call `runtime.set_seed(seed)` and pass the returned `np.random.Generator` around;
   no unseeded global RNG calls in library code.

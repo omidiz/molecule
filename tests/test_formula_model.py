@@ -368,3 +368,80 @@ def test_spec_round_trips_and_validates():
         FeatureSpec("a", "b", "sigmoid", fixed=Gaussian(0.0, 1.0))
     with pytest.raises(ValueError, match="unknown feature-spec keys"):
         FeatureSpec.from_dict({"layer": "a", "feature": "b", "colour": "red"})
+
+
+# --- baseline odds (probability link) ------------------------------------------------------
+
+
+def test_without_a_baseline_the_probability_is_the_total(formula):
+    columns = {"chemistry.qed": np.array([0.2, 0.9]), "physics.strain": np.array([3.0, 1.0])}
+    assert formula.baseline_log_odds is None
+    assert np.array_equal(formula.probability_columns(columns), formula.score_columns(columns))
+
+
+def test_baseline_odds_scale_the_total_monotonically(formula):
+    based = CompatibilityFormula(formula.layers, formula.gate, baseline_log_odds=math.log(4.0))
+    qed = np.linspace(0.05, 0.95, 30)
+    columns = {"chemistry.qed": qed, "physics.strain": np.full(30, 2.0)}
+    total, p = based.score_columns(columns), based.probability_columns(columns)
+    assert np.allclose(p, 4.0 * total / (1.0 + 4.0 * total))  # odds = r * total
+    assert np.all(np.diff(p) * np.diff(total) > 0)  # same ranking
+    assert p.max() < 0.8 + 1e-12  # a total of 1 means r / (1 + r) = 0.8
+    assert np.allclose(based.score_columns(columns), formula.score_columns(columns))  # index kept
+
+
+def test_baseline_respects_missing_rows_and_the_gate(formula):
+    based = CompatibilityFormula(formula.layers, VetoGate("hard"), baseline_log_odds=1.0)
+    columns = {"chemistry.qed": np.array([0.7, 0.7, np.nan])}
+    p = based.probability_columns(columns, [0, 1, 0])
+    assert p[0] > 0 and p[1] == 0.0  # hard veto: odds 0
+    assert math.isnan(p[2])  # nothing usable stays NaN
+
+
+def test_baseline_round_trips_and_old_documents_still_load(formula, tmp_path):
+    based = CompatibilityFormula(formula.layers, formula.gate, baseline_log_odds=1.75)
+    loaded = CompatibilityFormula.load(based.save(tmp_path / "f.json"))
+    assert loaded == based and loaded.baseline_log_odds == 1.75
+    old = formula.to_dict()
+    assert "baseline_log_odds" not in old  # absent when there is no baseline
+    assert CompatibilityFormula.from_dict(old).baseline_log_odds is None
+    with pytest.raises(ValueError, match="baseline_log_odds"):
+        CompatibilityFormula(formula.layers, baseline_log_odds=math.inf)
+
+
+def test_with_gate_keeps_the_baseline(formula):
+    based = CompatibilityFormula(formula.layers, baseline_log_odds=0.5)
+    assert based.with_gate("hard").baseline_log_odds == 0.5
+
+
+# --- feature effects -----------------------------------------------------------------------
+
+
+def test_a_flat_desirability_has_no_effect_however_large_its_weight():
+    formula = CompatibilityFormula(
+        (
+            LayerTerm(
+                "chem",
+                (
+                    FeatureTerm("sharp", Gaussian(0.0, 0.5), 1.0),
+                    FeatureTerm("flat", Gaussian(0.0, 1e6), 50.0),
+                ),
+            ),
+            LayerTerm("phys", (FeatureTerm("only", Sigmoid(0.0, 2.0)),)),
+        )
+    )
+    x = np.random.default_rng(0).normal(size=500)
+    columns = {"chem.sharp": x, "chem.flat": x, "phys.only": x, "other.unused": x}
+    effects = formula.feature_effects(columns)
+    assert set(effects) == set(formula.feature_keys)
+    assert effects["chem.flat"] < 1e-6 < effects["chem.sharp"]
+    assert effects["chem.sharp"] > 0 and effects["phys.only"] > 0
+
+
+def test_effects_use_only_rows_that_have_the_feature_and_absent_features_get_zero(formula):
+    qed = np.array([0.1, 0.9, 0.2, 0.8, np.nan, np.nan])
+    columns = {"chemistry.qed": qed, "physics.strain": np.array([1.0, 2.0, np.nan, 5.0, 3.0, 4.0])}
+    effects = formula.feature_effects(columns)
+    assert effects["chemistry.qed"] > 0 and effects["physics.strain"] > 0
+    assert effects["chemistry.mw"] == 0.0  # no such column
+    assert all(math.isfinite(v) for v in effects.values())

@@ -1,17 +1,35 @@
 """Locate-or-download raw files, with checksums. Stdlib only (works behind Kaggle's proxy)."""
 
 import hashlib
+import http.client
 import json
+import logging
+import random
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TypeVar
 
 from molcompat.runtime import cache_dir, data_dir
 
 USER_AGENT = "molcompat-data-fetch"
 CHEMBL_API = "https://www.ebi.ac.uk/chembl/api/data"
+
+log = logging.getLogger(__name__)
+T = TypeVar("T")
+
+#: Network failures that are worth another try: a server hiccup (any 5xx), rate limiting (429),
+#: a request that timed out (408/425) and every connection-level error. Anything else (404,
+#: 403, a missing local file) will fail the same way again and is raised at once.
+TRANSIENT_STATUS = frozenset({408, 425, 429})
+RETRIES = 5  # retries after the first attempt
+BACKOFF_BASE = 2.0  # seconds; the wait before retry k is about BACKOFF_BASE * 2**k, jittered
+BACKOFF_MAX = 60.0
+_sleep: Callable[[float], None] = time.sleep  # replaced in tests
 
 
 class ChecksumError(RuntimeError):
@@ -67,25 +85,91 @@ def _check(path: Path, expected: str | None) -> None:
         )
 
 
-def _offline_hint(what: str, exc: Exception) -> RuntimeError:
+def _offline_hint(what: str, exc: Exception, attempts: int = 1) -> RuntimeError:
+    tried = f" (after {attempts} attempts)" if attempts > 1 else ""
     return RuntimeError(
-        f"could not download {what}: {exc}. Offline? Put the file in {data_dir()} (on Kaggle: "
-        f"attach it as a Dataset) or in {cache_dir()}, or enable Internet access."
+        f"could not download {what}{tried}: {exc}. Offline? Put the file in {data_dir()} (on "
+        f"Kaggle: attach it as a Dataset) or in {cache_dir()}, or enable Internet access."
     )
 
 
-def download(url: str, dest: Path, *, timeout: float = 120) -> Path:
-    """Download ``url`` to ``dest`` atomically (via a ``.part`` file)."""
+def is_transient(exc: BaseException, url: str) -> bool:
+    """Whether retrying ``url`` after ``exc`` can succeed (see ``TRANSIENT_STATUS``)."""
+    if not url.lower().startswith(("http://", "https://")):
+        return False  # file:// and friends: a failure there is not a hiccup
+    if isinstance(exc, urllib.error.HTTPError):
+        return exc.code >= 500 or exc.code in TRANSIENT_STATUS
+    return isinstance(exc, urllib.error.URLError | OSError | http.client.HTTPException)
+
+
+def _retry_after(exc: BaseException) -> float | None:
+    headers = getattr(exc, "headers", None)
+    value = headers.get("Retry-After") if headers is not None else None
+    try:
+        return max(0.0, float(value)) if value is not None else None
+    except ValueError:  # an HTTP-date: fall back to the backoff
+        return None
+
+
+def with_retries(
+    operation: Callable[[], T],
+    url: str,
+    *,
+    retries: int | None = None,
+    base_delay: float | None = None,
+    max_delay: float | None = None,
+) -> T:
+    """Run ``operation`` (one complete request: open AND read), retrying transient failures.
+
+    The wait before retry ``k`` is ``base_delay * 2**k`` seconds, jittered to 50-100% and capped
+    at ``max_delay``; a server's ``Retry-After`` replaces it (also capped). After the last retry,
+    or at once for a failure that cannot be transient, a ``RuntimeError`` explains how to supply
+    the file offline. The jitter comes from a fixed seed, so a run's waits are reproducible.
+    """
+    retries = RETRIES if retries is None else retries
+    base = BACKOFF_BASE if base_delay is None else base_delay
+    cap = BACKOFF_MAX if max_delay is None else max_delay
+    rng = random.Random(0)
+    attempt = 0
+    while True:
+        try:
+            return operation()
+        except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException) as exc:
+            if attempt >= retries or not is_transient(exc, url):
+                raise _offline_hint(url, exc, attempt + 1) from exc
+            wait = _retry_after(exc)
+            if wait is None:
+                wait = base * 2**attempt * rng.uniform(0.5, 1.0)
+            wait = min(wait, cap)
+            log.warning(
+                "transient failure fetching %s (%s); retry %d/%d in %.1fs",
+                url,
+                exc,
+                attempt + 1,
+                retries,
+                wait,
+            )
+            _sleep(wait)
+            attempt += 1
+
+
+def download(url: str, dest: Path, *, timeout: float = 120, retries: int | None = None) -> Path:
+    """Download ``url`` to ``dest`` atomically (via a ``.part`` file), retrying transient errors
+    (a retry restarts the file from the beginning)."""
     dest.parent.mkdir(parents=True, exist_ok=True)
     part = dest.with_name(dest.name + ".part")
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    try:
+
+    def attempt() -> None:
         with urllib.request.urlopen(request, timeout=timeout) as response, part.open("wb") as out:
             for block in iter(lambda: response.read(1 << 20), b""):
                 out.write(block)
-    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+
+    try:
+        with_retries(attempt, url, retries=retries)
+    except RuntimeError:
         part.unlink(missing_ok=True)
-        raise _offline_hint(url, exc) from exc
+        raise
     part.replace(dest)
     return dest
 
@@ -115,13 +199,16 @@ _CHEMBL_FIELDS = (
 )
 
 
-def _get_json(url: str, timeout: float) -> dict:
+def get_json(url: str, timeout: float, *, retries: int | None = None) -> dict:
+    """GET ``url`` and parse the JSON body; each call retries transient errors on its own, so a
+    server error on one page of a paginated listing does not restart the pages before it."""
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    try:
+
+    def attempt() -> dict:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             return json.load(response)
-    except (urllib.error.URLError, TimeoutError, OSError) as exc:
-        raise _offline_hint(url, exc) from exc
+
+    return with_retries(attempt, url, retries=retries)
 
 
 def _chembl_sort_key(record: dict) -> tuple[int, str]:
@@ -138,7 +225,7 @@ def fetch_chembl_approved(dest: str | Path, *, page_size: int = 1000, timeout: f
     Kaggle Dataset) if you need exactly reproducible results.
     """
     dest = Path(dest)
-    version = _get_json(f"{CHEMBL_API}/status.json", timeout).get("chembl_db_version", "unknown")
+    version = get_json(f"{CHEMBL_API}/status.json", timeout).get("chembl_db_version", "unknown")
     query = urllib.parse.urlencode(
         {"max_phase": 4, "molecule_type": "Small molecule", "only": _CHEMBL_FIELDS}, safe=","
     )
@@ -146,7 +233,7 @@ def fetch_chembl_approved(dest: str | Path, *, page_size: int = 1000, timeout: f
     molecules: list[dict] = []
     expected = None
     while url:
-        page = _get_json(url, timeout)
+        page = get_json(url, timeout)
         expected = page["page_meta"]["total_count"]
         for m in page["molecules"]:
             structures = m.get("molecule_structures") or {}

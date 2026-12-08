@@ -357,3 +357,24 @@ def test_metadata_fingerprint_and_validation():
     for bad in ({"accelerator": "tpu"}, {"devices": 0}, {"diffusion_samples": 0}, {"command": ""}):
         with pytest.raises(ValueError):
             Boltz2Backend(**bad)
+
+
+# --- prepare(): Boltz downloads its weights itself, so parallel workers need them supplied -----
+
+
+def test_prepare_is_not_ready_when_the_first_predict_would_download(monkeypatch, tmp_path):
+    import subprocess
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("prepare must not run boltz")
+
+    monkeypatch.setattr(subprocess, "run", forbidden)
+    for cache in (None, tmp_path / "missing", tmp_path):  # absent, missing, empty directory
+        prepared = Boltz2Backend(weights_cache=cache).prepare()
+        assert prepared.ready is False and "weights_cache=" in prepared.detail
+
+
+def test_prepare_is_ready_with_supplied_weights_or_an_injected_runner(tmp_path):
+    (tmp_path / "boltz2_conf.ckpt").write_bytes(b"x")
+    assert Boltz2Backend(weights_cache=tmp_path).prepare().ready
+    assert Boltz2Backend(runner=lambda inputs, out: None).prepare().ready
