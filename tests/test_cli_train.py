@@ -234,15 +234,38 @@ def test_the_formula_grid_flags_reach_the_inner_cv_and_the_report(clintox, tmp_p
             "l2=0.01",
         }
     formula = CompatibilityFormula.load(out / "formula.json")
-    assert formula.baseline_log_odds is not None  # the baseline link is the default
-    assert "effect" in stdout and "baseline odds r =" in stdout
+    assert formula.baseline_log_odds is None  # the identity link (Step 4 v1) is the default
+    assert "effect" in stdout and "Probability of compatible = total (identity link" in stdout
 
 
-def test_identity_link_flag_fits_the_original_model(clintox, tmp_path, capsys):
-    out = tmp_path / "identity"
-    assert run(capsys, "train", *clintox, *FAST, "--identity-link", "--out", str(out))[0] == 0
-    assert CompatibilityFormula.load(out / "formula.json").baseline_log_odds is None
-    assert "baseline odds" not in (out / "report.md").read_text()
+def test_the_default_link_is_the_identity_one_and_flags_switch_it(clintox, tmp_path, capsys):
+    default = tmp_path / "default"
+    assert run(capsys, "train", *clintox, *FAST, "--out", str(default))[0] == 0
+    # Step 4 v1 model: P = total, no baseline odds (the removed ``--identity-link`` is the default)
+    assert CompatibilityFormula.load(default / "formula.json").baseline_log_odds is None
+    baseline = tmp_path / "baseline"
+    args = ["train", *clintox, *FAST, "--baseline-link", "--out", str(baseline)]
+    assert run(capsys, *args)[0] == 0
+    fitted = CompatibilityFormula.load(baseline / "formula.json")
+    assert fitted.baseline_log_odds is not None and fitted.link_slope == 1.0
+    assert "baseline odds" in (baseline / "report.md").read_text()
+
+
+def test_selection_and_calibration_flags_reach_the_fold_reports(clintox, tmp_path, capsys):
+    out = tmp_path / "sel"
+    args = ["train", *clintox, *FAST, "--selection", "auc", "--out", str(out)]
+    assert run(capsys, *args)[0] == 0
+    folds = json.loads((out / "benchmark.json").read_text())["methods"]["formula"]["fold_info"]
+    # on a 23-molecule fixture some inner folds hold one class only: those fall back to log loss
+    assert {info["selection"] for info in folds} <= {"auc", "log_loss"}
+    assert any(info["selection"] == "auc" for info in folds)
+    assert all(info["calibration"] is None for info in folds)  # calibration is opt-in
+
+    cal = tmp_path / "cal"
+    args = ["train", *clintox, *FAST, "--calibrate", "--out", str(cal)]
+    assert run(capsys, *args)[0] == 0
+    folds = json.loads((cal / "benchmark.json").read_text())["methods"]["formula"]["fold_info"]
+    assert any(info["calibration"] is not None for info in folds)
 
 
 def test_a_bad_grid_is_an_error_not_a_crash(clintox, tmp_path, capsys):

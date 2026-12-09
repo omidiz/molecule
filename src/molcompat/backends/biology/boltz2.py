@@ -24,6 +24,7 @@ ColabFold server; ``msa_dir`` supplies precomputed ``<identifier or name>.a3m`` 
 import hashlib
 import json
 import math
+import os
 import shlex
 import shutil
 import subprocess
@@ -208,6 +209,25 @@ class Boltz2Backend(FeatureBackend):
                 False, "`boltz` is not on PATH; install it in its own venv and pass command="
             )
         return Availability(True, "needs weights: Internet or weights_cache=")
+
+    @classmethod
+    def availability_for(cls, options: Mapping[str, Any]) -> Availability:
+        """With ``command=`` (an isolated venv's ``boltz``) the question is whether THAT
+        executable runs, not whether ``boltz`` is on PATH of the notebook."""
+        command = options.get("command")
+        if command is None:
+            return cls.availability()
+        parts = shlex.split(command) if isinstance(command, str) else [str(p) for p in command]
+        if not parts:
+            return Availability(False, "command= is empty")
+        exe = parts[0]
+        if os.sep in exe or (os.altsep and os.altsep in exe):
+            found = Path(exe).is_file() and os.access(exe, os.X_OK)
+        else:
+            found = shutil.which(exe) is not None
+        if not found:
+            return Availability(False, f"cannot find an executable {exe!r} (command=)")
+        return Availability(True, "uses command=; needs weights: Internet or weights_cache=")
 
     def prepare(self) -> Preparation:
         """Boltz downloads its weights itself, inside ``boltz predict``, and offers no separate

@@ -189,17 +189,40 @@ Tasks: `clintox-tox`, `clintox-approved`, `approved-withdrawn` (ChEMBL approved 
 "failure" label is the withdrawn flag) or your own CSV; label 1 always means compatible. They are
 **proxies**: ClinTox has only about 100 / 40 negatives and a weak chemical signal, and a
 withdrawal has many non-toxicity causes and a drug-age confound. Methods: `prevalence` (base
-rate), `qed`, `cns_mpo4`, `formula`, `formula-hard` (ablation), `logreg`, `gbm`, `symbolic`.
+rate), `qed`, `cns_mpo4`, `formula`, and the ablations `formula-hard` (hard veto),
+`formula-baseline` (the Step 4 v2 link), `formula-no-physics`, `formula-no-metabolites` (the same
+formula without that feature group, compared with `formula` by paired differences), `logreg`,
+`gbm`, `symbolic`.
 
 The fit is a weighted log loss with a shrinkage penalty, and three choices matter for how well the
 interpretable formula can follow the data (all chosen only by the inner CV, never on a test fold):
-the **link** (default: `P = r * total / (1 + r * total)` with a fitted baseline odds `r`, so a flat
-formula means "the base rate"; `--identity-link` gives the original `P = total`), the **weight
-penalty** (`--weight-penalties`, a multiple of `l2`: how strongly layer-internal weights are pulled
-towards equal, so a few strong features may dominate) and the **directions** (`--directions
-strict|free|both`: whether a sigmoid keeps the up/down prior of its default shape or learns its
-sign). Widths are bounded so an unused Gaussian cannot become flat and dilute the layer;
-`--l2-grid` sets the shape-penalty grid. The report lists each fitted feature's effect.
+the **link** (default: the identity link `P = total`, the original Step 4 v1 model;
+`--baseline-link` gives `P = r * total / (1 + r * total)` with a fitted baseline odds `r`, the
+Step 4 v2 model), the **weight penalty** (`--weight-penalties`, a multiple of `l2`: how strongly
+layer-internal weights are pulled towards equal, so a few strong features may dominate) and the
+**directions** (`--directions strict|free|both`: whether a sigmoid keeps the up/down prior of its
+default shape or learns its sign). Widths are bounded so an unused Gaussian cannot become flat and
+dilute the layer; `--l2-grid` sets the shape-penalty grid. The report lists each fitted feature's
+effect.
+
+*Why the default went back to the identity link (Step 4 v2 regression).* Step 4 v2 lost 0.05-0.06
+ROC-AUC on the three rare-class tasks. The cause was the combination of the baseline link and the
+log-loss selection over a 28-candidate grid: with a free offset a flat formula and an informative
+one have almost the same log loss (both predict the base rate), differences are a few thousandths
+of a nat, and the minimum is mostly noise (and often over-regularized). Now the identity link makes
+log loss informative again, the grid brackets the value v1 always chose, and the Step 4 v1
+setting is an *incumbent*: another candidate replaces it only if its per-row out-of-fold log-loss
+advantage exceeds two standard errors (`--selection`, `--no-anchor`). A monotone Platt map
+`sigmoid(a + k*log total)` fitted on the inner out-of-fold predictions is available as `--calibrate`
+(it cannot change the ranking); it is off by default because on synthetic fixtures it made log loss
+and ECE worse under the identity link. Everything uses training rows only.
+On synthetic rare-class fixtures (never real results) the fixed method ranks like v1 (ROC-AUC
+within 0.01, and identical whenever it keeps the incumbent) and 0.03-0.07 ROC-AUC better than v2
+in the weak-signal regimes; it does **not** beat v1 there. In a strong-signal regime (ROC-AUC
+about 0.88) v2's baseline link was better (about +0.017 ROC-AUC, lower log loss) and the fixed
+method only matched v1. The real effect is measured by re-running Step 4 on Kaggle (the
+ablation methods `formula-baseline`, `formula-no-physics`, `formula-no-metabolites` are in the
+default method list).
 Human-GEM metabolite-likeness features (`chemistry.metabolite_*`, identical metabolites excluded)
 are part of the Chemistry layer of every benchmark unless `--no-metabolites` is given.
 
@@ -284,6 +307,25 @@ environment, never on a command line, in `.git/config` or in any output. If you 
 token in the URL, run `git remote set-url origin https://github.com/omidiz/molecule.git` first.
 `.gitignore` tracks those lightweight formats under `results/` and ignores weights, datasets and caches.
 
+**One command, everything tracked** (`scripts/kaggle_run.py`): it checks the setup (imports, GPUs,
+token), runs the stages in order, exports the new feature rows and dataset snapshots into the
+repository's `artifacts/` and pushes `results/` + `artifacts/` (files over 25 MB are skipped with a
+warning; weights, logs and raw Boltz MSA / CIF are never tracked):
+
+```python
+!cd molecule && python scripts/kaggle_run.py --stage all --dry-run   # the plan for every stage
+!cd molecule && python scripts/kaggle_run.py --stage step4           # or step5, step6, all
+```
+
+`artifacts/cache/<backend>/shards/shard_<step>/...` holds compact feature caches (`rdkit_strain`,
+`mace`, `esm2`, scalar `boltz2` features; immutable per-step files, only new rows are exported) and
+`artifacts/snapshots/` the compact dataset snapshots (ClinTox, ChEMBL approved drugs, DRD2 / 5-HT2A
+activities, UniProt). Every runner reads them (and `/kaggle/input/datasets/<user>/<slug>/`
+attachments) before computing anything and copies the snapshots into the working cache before the
+loaders run, so a fresh notebook neither recomputes features nor re-downloads from ChEMBL (whose
+fetching also resumes and retries on transient errors). Stages exit 0 (ok), 1 (a stage failed),
+2 (setup failed) or 3 (push failed); a `--smoke` run is never exported or pushed.
+
 **Step 5** (`scripts/run_step5_kaggle.py`) does the same for the neuroscience tasks and then
 replays the planner: it precomputes Physics once for the union of the molecules and Biology per
 target (each in its own cache root), trains `neuro-drd2` / `neuro-5ht2a` from the cache, replays the
@@ -299,6 +341,29 @@ core) and writes `results/step5_planner/` (per task: benchmark files, `planner.j
 !cd molecule && python scripts/kaggle_push_results.py
 ```
 
+**Step 6** (`scripts/run_step6_boltz2_kaggle.py`) makes the Biology objective vary per molecule:
+Boltz-2 is far too slow for a pool, so it runs on a bounded subset (default 120 molecules per
+target, `--n-molecules`) of `neuro-drd2` / `neuro-5ht2a`: the top of the cheap (Chemistry +
+Physics) Pareto ranking under the Step 5 formula plus 25% random controls, chosen without looking
+at labels. Boltz-2 runs in an isolated virtualenv (`--boltz-cmd /path/to/boltz`, or
+`--boltz-venv DIR` / `--auto-venv` to create `/tmp/boltz_venv`; the notebook's numpy>=2 /
+mace-torch stack is never touched), only the compact scalar features reach the tracked cache, and
+the planner is replayed with three real objectives. Results: `results/step6_boltz2/<task>/`
+(`selection.csv`, `boltz2_features.csv`, `boltz2_signal.csv`, `objectives.csv`, the benchmark files,
+`planner.*`, `pareto_front.csv`). The subset is a *biased* sample, so its benchmark numbers are not
+estimates for the pool and the planner replay is in-sample; the Boltz-2 / GPU path itself has only
+been exercised through a fake `boltz` executable.
+
+**Publication artifacts** (`scripts/build_paper_artifacts.py`, offline, reads the tracked
+`results/`): `results/paper/` gets the master benchmark table over all five tasks (95% scaffold
+bootstrap intervals), the formula-version table (v1 / v2 / v3) and the paired feature-group
+ablation table (no Physics, no metabolites, baseline link, hard veto), each as Markdown and
+LaTeX; SVG + PDF figures of the planner efficiency curves (Pareto recall and hypervolume ratio vs.
+compute fraction) and of the 2D / 3D Pareto fronts with the top candidates highlighted
+(`top_candidates_*.md`); and an `index.md` that lists the sources and the caveats (in-sample
+replays, constant Step 5 Biology objective, biased Step 6 subset). A table or figure whose input
+is missing is skipped and listed. `pip install -e ".[paper]"` for matplotlib.
+
 Reliability on Kaggle: ChEMBL / UniProt / dataset downloads retry transient HTTP 5xx and network
 errors with exponential backoff (a mid-pagination 500 no longer kills a run); model weights (MACE,
 ESM-2, Boltz-2) are fetched once in the main process before the GPU workers start, so the two T4
@@ -309,6 +374,8 @@ read automatically, so nothing already computed is computed again (`--attached-c
 more; `--dry-run` shows how much is reused). Heavy runs belong on Kaggle: verification here is
 offline `pytest` on tiny fixtures.
 
-Not verified in this repository: the MACE, ESM-2 and Boltz-2 paths of the Kaggle script (their
-plan is unit-tested; the models were never run here), the real ChEMBL / UniProt downloads,
-and any full-size real-data run or planner replay (only synthetic pools and tiny fixtures).
+Not verified in this repository: the MACE, ESM-2 and Boltz-2 paths of the Kaggle scripts (their
+plan is unit-tested and Boltz-2 is exercised through a fake `boltz` executable; the models were
+never run here), the real ChEMBL / UniProt downloads, the isolated-venv installation of `boltz`,
+and any full-size real-data run or planner replay (only synthetic pools and tiny fixtures). The
+formula-selection fix was verified on synthetic fixtures only.

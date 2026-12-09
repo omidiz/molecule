@@ -277,12 +277,20 @@ def format_formula(formula: CompatibilityFormula, columns: Mapping[str, Any] | N
     )
     if formula.baseline_log_odds is not None:
         odds = math.exp(formula.baseline_log_odds)
+        if formula.link_slope == 1.0:
+            link = f"r*total / (1 + r*total) with baseline odds r = {odds:.3g}"
+        else:
+            link = (
+                f"sigmoid(a + k*log(total)) with a = {formula.baseline_log_odds:.3g} and the "
+                f"calibrated slope k = {formula.link_slope:.3g}"
+            )
         lines += [
             "",
-            "Probability of compatible = r*total / (1 + r*total) with baseline odds "
-            f"r = {odds:.3g} (a molecule whose total is 1 has probability "
+            f"Probability of compatible = {link} (a molecule whose total is 1 has probability "
             f"{odds / (1 + odds):.3f}).",
         ]
+    else:
+        lines += ["", "Probability of compatible = total (identity link: no baseline odds)."]
     lines.append("")
     rows = []
     for layer in formula.layers:

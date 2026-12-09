@@ -626,3 +626,25 @@ def test_a_sample_with_a_single_class_is_refused(activities_path, uniprot_path):
     )
     with pytest.raises(ValueError, match="only one class"):
         TaskOptions(**{**vars(one_class), "sample": 10}).load()
+
+
+def test_explicit_molecules_restrict_the_pool_in_pool_order(activities_path, uniprot_path):
+    def options(**kw):
+        return TaskOptions(
+            task="neuro-drd2", path=str(activities_path), target_path=str(uniprot_path), **kw
+        )
+
+    full = options().load()
+    pos = [i for i, y in enumerate(full.y) if y == 1.0][:5]
+    neg = [i for i, y in enumerate(full.y) if y == 0.0][:5]
+    chosen = [full.molecules[i].smiles for i in [*neg[::-1], *pos[::-1]]]  # any order
+    small = options(molecules=tuple(chosen)).load()
+    assert [m.smiles for m in small.molecules] == [
+        full.molecules[i].smiles for i in sorted([*pos, *neg])
+    ]
+    assert small.notes["restricted_to"] == 10 and small.target == full.target
+    assert sorted(small.y) == [0.0] * 5 + [1.0] * 5
+    with pytest.raises(ValueError, match="not in the task"):
+        options(molecules=(chosen[0], "C1CC1C1CC1C1CC1")).load()
+    with pytest.raises(ValueError, match="only one class"):
+        options(molecules=tuple(full.molecules[i].smiles for i in pos)).load()

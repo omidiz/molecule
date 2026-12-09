@@ -48,6 +48,7 @@ from pathlib import Path
 
 import numpy as np
 
+from molcompat.artifacts import add_workspace_arguments, setup_runner
 from molcompat.parallel import (
     BLAS_ENV,
     cache_report,
@@ -175,6 +176,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--no-warm", action="store_true", help="do not pre-fetch model weights first")
     p.add_argument("--min-coverage", type=float, default=0.9)
+    add_workspace_arguments(p)
     p.add_argument("--smoke", action="store_true", help="tiny end-to-end check (few molecules)")
     p.add_argument("--dry-run", action="store_true", help="print the plan and run nothing")
     return p
@@ -294,6 +296,7 @@ def front_rows(table, objectives: np.ndarray, names: list[str], result: dict) ->
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     started = time.time()
+    workspace = setup_runner(args)  # live logs; tracked snapshots into the cache dir
     n_cpu = args.jobs or os.cpu_count() or 1
     n_gpu = args.gpus if args.gpus is not None else detect_gpus()
     for name in BLAS_ENV:  # parallelism is across processes: keep each one's BLAS single-threaded
@@ -343,7 +346,7 @@ def main(argv: list[str] | None = None) -> int:
         listing=listing,
         batch_size=args.precompute_batch,
         dry_run=args.dry_run,
-        extra_attached=args.attached_cache,
+        extra_attached=[*workspace.attached, *args.attached_cache],
         warm=not args.no_warm,
     )
     # Physics once, for the molecules of every task. Biology per task, each in its OWN cache root:
@@ -397,6 +400,7 @@ def main(argv: list[str] | None = None) -> int:
         },
         "cpu_workers": n_cpu,
         "gpus": n_gpu,
+        "workspace": workspace.to_dict(),
         "attached_shards": attached,
         "cache_use": cache_use,
         "warm": {

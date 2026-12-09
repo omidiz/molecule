@@ -1,0 +1,45 @@
+# Publication artifacts
+
+Built by `scripts/build_paper_artifacts.py` from the tracked `results/`; nothing here is recomputed or invented, and a missing input skips its table or figure (listed below).
+
+## Sources
+
+- clintox-tox: `results/step4_v2_benchmark/clintox-tox/benchmark.json`
+- clintox-approved: `results/step4_v2_benchmark/clintox-approved/benchmark.json`
+- approved-withdrawn: `results/step4_v2_benchmark/approved-withdrawn/benchmark.json`
+- neuro-drd2: `results/step5_planner/neuro-drd2/benchmark.json`
+- neuro-5ht2a: `results/step5_planner/neuro-5ht2a/benchmark.json`
+
+## Caveats that go with the figures
+
+- Replay over precomputed scores of a formula fitted on the pool's own labels (in-sample): it shows how fast the planner recovers the Pareto front for a given amount of expensive evaluation, not that the scores predict activity.
+- Step 5 pools: one target per task, so the ESM-2 Biology objective is the same for every molecule and carries no ranking information; Boltz-2 (Step 6) is what varies per molecule.
+- neuro-drd2: constant objective(s) biology.
+- neuro-5ht2a: constant objective(s) biology.
+
+## Files
+
+- `ablation_groups.md`
+- `ablation_versions.md`
+- `ablation_versions.tex`
+- `fig_pareto2d_step5_planner_neuro-5ht2a.pdf`
+- `fig_pareto2d_step5_planner_neuro-5ht2a.svg`
+- `fig_pareto2d_step5_planner_neuro-drd2.pdf`
+- `fig_pareto2d_step5_planner_neuro-drd2.svg`
+- `fig_planner_efficiency_step5_planner.pdf`
+- `fig_planner_efficiency_step5_planner.svg`
+- `master_benchmark.csv`
+- `master_benchmark.md`
+- `master_benchmark.tex`
+- `tasks.md`
+- `tasks.tex`
+- `top_candidates_step5_planner_neuro-5ht2a.csv`
+- `top_candidates_step5_planner_neuro-5ht2a.md`
+- `top_candidates_step5_planner_neuro-drd2.csv`
+- `top_candidates_step5_planner_neuro-drd2.md`
+
+## Skipped
+
+- ablation_groups: no rows yet: No ablation variant has been run yet: add formula-no-physics and formula-no-metabolites (and formula-baseline) to the Step 4 --methods.
+- pareto/step5_planner/neuro-5ht2a/3d: needs three varying objectives, found 2 (chemistry, physics)
+- pareto/step5_planner/neuro-drd2/3d: needs three varying objectives, found 2 (chemistry, physics)

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "molcompat"
-version = "0.5.0"
+version = "0.6.0"
 description = "Three-layer (Physics / Chemistry / Biology) molecular compatibility scoring and multi-objective Pareto optimization."
 readme = "README.md"
 # Kaggle images ship Python 3.11/3.12. Do not use syntax newer than 3.11.
@@ -17,7 +17,17 @@ dependencies = ["numpy>=1.26"]
 [project.optional-dependencies]
 # RDKit, pyarrow, ASE and PyYAML are in dev so the chemistry, parquet-cache, ASE-glue and
 # Boltz-YAML tests run (never silently skipped). None needs a GPU or model weights.
-dev = ["pytest>=8", "ruff>=0.6", "rdkit", "pyarrow", "ase", "pyyaml", "scipy", "scikit-learn"]
+dev = [
+    "pytest>=8",
+    "ruff>=0.6",
+    "rdkit",
+    "pyarrow",
+    "ase",
+    "pyyaml",
+    "scipy",
+    "scikit-learn",
+    "matplotlib",
+]
 chem = ["rdkit"]
 # Formula fitting (scipy L-BFGS) and the logistic-regression / gradient-boosting references.
 # Kaggle images already ship both. Scoring with a fitted formula needs only numpy.
@@ -25,6 +35,8 @@ fit = ["scipy"]
 ml = ["scikit-learn"]
 # Optional equation discovery. PySR also needs a Julia runtime; not tested against a real PySR.
 symbolic = ["pysr"]
+# Publication figures (scripts/build_paper_artifacts.py); the tables need nothing extra.
+paper = ["matplotlib"]
 # Optional compute backends. Kaggle GPU images already ship torch/transformers/pyarrow; install
 # `mace-torch` there as needed. Do NOT `pip install boltz` into a notebook env: it pins numpy<2 and
 # scipy==1.13.1. Give it its own virtualenv (see molcompat.backends.biology.boltz2).

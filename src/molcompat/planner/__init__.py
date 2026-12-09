@@ -25,6 +25,7 @@ from molcompat.planner.replay import (
     run_replay,
     write_replay,
 )
+from molcompat.planner.select import Selection, select_subset
 from molcompat.planner.surrogate import (
     BootstrapEnsemble,
     Preprocessor,
@@ -42,6 +43,7 @@ __all__ = [
     "ReplayConfig",
     "RidgeLearner",
     "RoundRecord",
+    "Selection",
     "TreeLearner",
     "TruthFront",
     "cheap_baseline",
@@ -56,5 +58,6 @@ __all__ = [
     "run_planner",
     "run_replay",
     "select_batch",
+    "select_subset",
     "write_replay",
 ]

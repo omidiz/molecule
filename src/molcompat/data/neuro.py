@@ -35,7 +35,7 @@ from statistics import median
 from typing import Any
 
 from molcompat.chem.standardize import StandardizeConfig
-from molcompat.data.fetch import CHEMBL_API, get_json, locate, sha256_of
+from molcompat.data.fetch import CHEMBL_API, fetch_pages, get_json, locate, sha256_of
 from molcompat.data.preprocess import MergeFn, RawRow, preprocess
 from molcompat.data.records import MoleculeDataset
 from molcompat.runtime import cache_dir
@@ -171,24 +171,22 @@ def fetch_chembl_activities(
             "pchembl_value__isnull": "false",
             "standard_type__in": ",".join(ACTIVITY_TYPES),
             "assay_type": "B",
-            "order_by": "activity_id",
+            "order_by": "activity_id",  # offsets need a stable order
             "only": ACTIVITY_FIELDS,
-            "limit": page_size,
-            "offset": 0,
         },
         safe=",",
     )
-    url: str | None = f"{CHEMBL_API}/activity.json?{query}"
-    records: list[dict] = []
-    expected = None
-    while url:
-        page = get_json(url, timeout)
-        expected = page["page_meta"]["total_count"]
-        records.extend(_compact_activity(r) for r in page["activities"])
-        nxt = page["page_meta"].get("next")
-        url = f"https://www.ebi.ac.uk{nxt}" if nxt else None
-    if expected is not None and len(records) != expected:
-        raise RuntimeError(f"ChEMBL returned {len(records)} activities, expected {expected}")
+    records = fetch_pages(
+        get_json,
+        lambda offset, limit: f"{CHEMBL_API}/activity.json?{query}&limit={limit}&offset={offset}",
+        "activities",
+        _compact_activity,
+        noun="activities",
+        signature=f"{version}|{query}",
+        page_size=page_size,
+        timeout=timeout,
+        checkpoint=dest.with_name(dest.name + ".progress"),
+    )
     records.sort(
         key=lambda r: (
             _chembl_number(r["molecule_chembl_id"]),

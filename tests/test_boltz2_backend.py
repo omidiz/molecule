@@ -378,3 +378,29 @@ def test_prepare_is_ready_with_supplied_weights_or_an_injected_runner(tmp_path):
     (tmp_path / "boltz2_conf.ckpt").write_bytes(b"x")
     assert Boltz2Backend(weights_cache=tmp_path).prepare().ready
     assert Boltz2Backend(runner=lambda inputs, out: None).prepare().ready
+
+
+# ----- availability follows the spec's command, not PATH --------------------------------------
+
+
+def test_availability_for_checks_the_configured_executable(tmp_path, monkeypatch):
+    monkeypatch.setattr(boltz2.shutil, "which", lambda name: None)  # nothing on PATH
+    assert not Boltz2Backend.availability().ok
+    assert not Boltz2Backend.availability_for({}).ok  # no command=: same as availability()
+    exe = tmp_path / "venv" / "bin" / "boltz"
+    exe.parent.mkdir(parents=True)
+    assert "cannot find" in Boltz2Backend.availability_for({"command": str(exe)}).detail
+    exe.write_text("#!/bin/sh\n")
+    exe.chmod(0o644)  # present but not executable
+    assert not Boltz2Backend.availability_for({"command": str(exe)}).ok
+    exe.chmod(0o755)
+    ok = Boltz2Backend.availability_for({"command": f"{exe} --some-flag"})
+    assert ok.ok  # an isolated venv's boltz is usable though it is not on PATH
+    assert Boltz2Backend.availability_for({"command": [str(exe)]}).ok
+    assert not Boltz2Backend.availability_for({"command": ""}).ok
+
+
+def test_availability_for_resolves_a_bare_command_on_path(monkeypatch):
+    monkeypatch.setattr(boltz2.shutil, "which", lambda name: "/usr/bin/x" if name == "x" else None)
+    assert Boltz2Backend.availability_for({"command": "x predict"}).ok
+    assert not Boltz2Backend.availability_for({"command": "y"}).ok

@@ -69,7 +69,28 @@ htmlcov/
 !/results/**/*.png
 !/results/**/*.svg
 !/results/**/*.txt
+!/results/**/*.pdf
+!/results/**/*.tex
+/results/_smoke/
 /results/**/kaggle.json
 /results/**/*token*
 /results/**/*secret*
 /results/**/.env
+
+# --- artifacts/: the TRACKED compact cache (see molcompat.artifacts) ---------------------------
+# Exported scalar feature rows (jsonl + manifest) and the dataset snapshots the loaders look for.
+# Nothing else under artifacts/ is tracked: weights, logs and raw model outputs stay out of git.
+/artifacts/**
+!/artifacts/
+!/artifacts/**/
+!/artifacts/README.md
+!/artifacts/cache/**/manifest.json
+!/artifacts/cache/**/part-*.jsonl
+!/artifacts/snapshots/*.json
+!/artifacts/snapshots/*.csv
+!/artifacts/snapshots/*.tsv
+!/artifacts/snapshots/*.csv.gz
+/artifacts/**/*token*
+/artifacts/**/*secret*
+/artifacts/**/.env
+/artifacts/**/kaggle.json

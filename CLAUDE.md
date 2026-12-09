@@ -31,9 +31,12 @@ To save Claude Code usage and limits, the scope of local verification is deliber
 3. Results come back through git: lightweight outputs under `results/<experiment>/` (JSON
    metrics, learned formula weights, summary CSVs, plots, markdown reports) are tracked; raw
    datasets, model weights and large caches stay ignored (`.gitignore` allowlists only json, csv,
-   md, png, svg, txt under `results/`). `scripts/kaggle_push_results.py` commits and pushes
-   `results/` with `GITHUB_TOKEN` from the environment or Kaggle Secrets (never printed, never in
-   argv or `.git/config`, never committed).
+   md, png, svg, txt, pdf, tex under `results/`). `scripts/kaggle_push_results.py` commits and
+   pushes `results/` plus the exported compact caches under `artifacts/` with `GITHUB_TOKEN` from
+   the environment or Kaggle Secrets (never printed, never in argv or `.git/config`, never
+   committed). It skips (with a warning) any file over 25 MB and refuses anything that is not a
+   whitelisted lightweight format. `scripts/kaggle_run.py --stage step4|step5|step6|all` is the
+   one entry point on Kaggle: setup checks, the stage runners, cache export, push.
 4. Say plainly in reports what was NOT run here (the real-data and GPU paths) and what was
    verified only on fixtures. Never present fixture numbers as results.
 
@@ -54,7 +57,10 @@ molcompat evaluate --task clintox-tox --formula formula.json    # score a saved 
 molcompat train --task neuro-drd2 --folds 5 --jobs -1    # target-bound task (also neuro-5ht2a)
 python scripts/run_step4_kaggle.py --dry-run   # Kaggle: full Step 4 benchmark (see the workflow above)
 python scripts/run_step5_kaggle.py --dry-run   # Kaggle: Step 5 neuro benchmark + planner replay
-python scripts/kaggle_push_results.py --dry-run   # Kaggle: what would be pushed from results/
+python scripts/run_step6_boltz2_kaggle.py --dry-run   # Kaggle: Boltz-2 on a bounded subset, 3-objective replay
+python scripts/kaggle_run.py --stage all --dry-run   # Kaggle: setup + every stage + export + push, one command
+python scripts/kaggle_push_results.py --dry-run   # Kaggle: what would be pushed from results/ + artifacts/
+python scripts/build_paper_artifacts.py       # tables (md/tex) + figures (svg/pdf) from results/ -> results/paper/
 ```
 
 ## Layout
@@ -81,12 +87,24 @@ python scripts/kaggle_push_results.py --dry-run   # Kaggle: what would be pushed
   mean -> weighted geometric mean over the layers that have features for that molecule -> times
   the veto-gate factor (`gate.py`). NaN/absent feature = missing; any subset of layers works.
   `spec.py` (`FormulaSpec`, `DEFAULT_SHAPES`: shapes, never thresholds), `fit.py`
-  (`FormulaFitter`: weighted BCE + penalty, analytic gradients, scipy L-BFGS; default link
-  `P = r*total/(1+r*total)` with fitted `baseline_log_odds` (`baseline=False` = identity link);
-  `weight_penalty` multiple of `l2`, optional free sigmoid directions, bounded widths),
-  `symbolic.py` (optional PySR hook; needs Julia; only tested with a fake regressor). The
-  benchmark's `FormulaMethod` picks `l2`, weight penalty and directions ONLY by the inner CV
-  (CLI: `--l2-grid`, `--weight-penalties`, `--directions`, `--identity-link`).
+  (`FormulaFitter`: weighted BCE + penalty, analytic gradients, scipy L-BFGS; `baseline=True`
+  fits the link `P = r*total/(1+r*total)` with `baseline_log_odds`, `baseline=False` the identity
+  link `P = total`; `weight_penalty` multiple of `l2`, optional free sigmoid directions, bounded
+  widths), `symbolic.py` (optional PySR hook; needs Julia; only tested with a fake regressor).
+  The benchmark's `FormulaMethod` (default: identity link, Step 4 v1) picks `l2`, weight penalty
+  and directions ONLY by the inner CV: log loss under the identity link, with the v1 setting
+  (`ANCHOR`: l2 1e-3, penalty 1, strict) as an incumbent that a candidate must beat by two
+  standard errors (`anchor_z`) of its per-row out-of-fold advantage (`select_candidate(anchor=...)`),
+  mean inner-fold AUC under the baseline link. A monotone Platt calibration
+  `P = sigmoid(a + k*log total)` (`CompatibilityFormula.with_link`, `link_slope`) on the inner
+  out-of-fold predictions is OPT-IN (`calibrate=True`): on synthetic fixtures it worsened log loss
+  and ECE under the identity link.
+  Why: Step 4 v2 (baseline link, log-loss selection over 28 candidates) lost 0.05 ROC-AUC on the
+  rare-class tasks; with a free offset flat and informative formulas have the same log loss, so
+  the minimum was noise. CLI: `--l2-grid`, `--weight-penalties`, `--directions`,
+  `--baseline-link` (the v2 link), `--selection auto|auc|log_loss`, `--calibrate`, `--no-anchor`; methods
+  `formula-baseline`, `formula-no-physics`, `formula-no-metabolites` (ablations, paired against
+  `formula`).
 - `src/molcompat/benchmark/`: `metrics` (ROC/PR-AUC for both classes, Brier, log loss, ECE, Platt,
   scaffold-cluster bootstrap), `tasks` (`clintox-tox`, `clintox-approved`, `approved-withdrawn`,
   `neuro-drd2` / `neuro-5ht2a` (target-bound: the task carries its UniProt `Target`), csv; label 1 =
@@ -105,8 +123,26 @@ python scripts/kaggle_push_results.py --dry-run   # Kaggle: what would be pushed
   (CPU worker per core, GPU worker per GPU), `discover_attached_shards` (read caches attached
   under `/kaggle/input`), `warm_backends` (fetch weights once before workers start; backends
   expose a `prepare()` hook), `plan_with_warmup`, `cache_report`, `run_phase`, `git_commit`.
-- `scripts/`: Kaggle entry points (`run_step4_kaggle.py`, `run_step5_kaggle.py`,
-  `kaggle_push_results.py`); they are tested by importing them from `tests/`. `results/<experiment>/`: small tracked outputs.
+- `src/molcompat/artifacts.py`: the tracked GitOps cache. `export_cache` writes only the NEW rows of
+  the compact backends (`rdkit_strain`, `mace`, `esm2`, scalar `boltz2` features) as immutable
+  per-step files `artifacts/cache/<backend>/shards/shard_<step>/<provider>@<fp>/part-*.jsonl`;
+  `export_snapshots` / `stage_snapshots` copy the compact dataset snapshots (`artifacts/snapshots/`:
+  clintox, ChEMBL approved drugs, DRD2 / 5-HT2A activities, UniProt JSON) into the working cache
+  before the loaders run; `setup_runner` is what every runner calls first (reads the repo
+  caches and `/kaggle/input/datasets/<user>/<slug>/` attachments). Weights, logs and raw Boltz
+  MSA / CIF are never tracked. `MOLCOMPAT_ARTIFACTS_DIR` redirects the directory; `tests/conftest.py`
+  points it at an empty one so committed Kaggle caches never change a test.
+- `src/molcompat/planner/select.py`: `select_subset` (NSGA-II top of the cheap ranking + seeded
+  random controls, label-blind) for Step 6. `src/molcompat/backends/biology/boltz_env.py`:
+  `ensure_boltz_env` / `resolve_boltz_command` (Boltz-2 in an isolated venv, never the notebook's).
+- `src/molcompat/reporting/`: `tables` (master benchmark table, version and ablation tables; md +
+  LaTeX from one structure), `figures` (planner efficiency, 2D / 3D Pareto plots; deterministic
+  svg / pdf), `paper.build_paper` (what `scripts/build_paper_artifacts.py` calls). Reads tracked
+  `results/` only; nothing is recomputed.
+- `scripts/`: Kaggle entry points (`kaggle_run.py`, `run_step4_kaggle.py`, `run_step5_kaggle.py`,
+  `run_step6_boltz2_kaggle.py`, `kaggle_push_results.py`) and `build_paper_artifacts.py`; they are
+  tested by importing them from `tests/`. `results/<experiment>/`: small tracked outputs;
+  `results/paper/`: the publication tables and figures.
 - `src/molcompat/chem/`: RDKit helpers (`standardize`, `scaffold`, `descriptors`, `alerts`,
   `similarity`) plus RDKit-free `cns` (CNS MPO desirability functions).
 - `src/molcompat/data/`: `fetch` (locate/download + SHA-256; `get_json` and downloads retry
@@ -164,6 +200,16 @@ python scripts/kaggle_push_results.py --dry-run   # Kaggle: what would be pushed
   (in-sample): they show Pareto recall vs. compute spent, never that the scores predict activity.
   Planner / acquisition settings are untuned working defaults. Synthetic pools in tests are never
   results.
+- Step 6 (`results/step6_boltz2/`): Boltz-2 runs on a bounded subset (default 120 per target: the
+  top of the cheap Pareto ranking plus 25% random controls, chosen without labels). The subset is a
+  BIASED sample, so its benchmark numbers are not estimates for the pool (never in the master
+  table) and its replay is in-sample. Boltz-2 runs only through an isolated `boltz` executable
+  (`--boltz-cmd`, `--boltz-venv` / `--auto-venv`); its raw affinity value is never rescaled. Only
+  compact scalar features enter the tracked cache. Tests use a fake `boltz` script: the real
+  Boltz-2 / GPU path is verified only on Kaggle.
+- Paper artifacts (`results/paper/`): built from tracked results, never invented. Bold in the
+  master table is the best point estimate, not a significance claim; the ablation table uses the
+  paired intervals. Version differences (v1 / v2 / v3) come from separate runs and are not paired.
 - Heavy scripts take one cache root PER TARGET for target / pair backends (their worker files are
   named by shard number only); molecule-scope backends share one root across tasks.
 - No hardcoded paths: use `molcompat.runtime.data_dir()` / `output_dir()`.

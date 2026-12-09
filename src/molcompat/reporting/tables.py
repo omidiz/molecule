@@ -1,0 +1,467 @@
+"""Tables from the tracked benchmark results: the master benchmark table, the ablation tables.
+
+Everything here reads ``benchmark.json`` files (written by ``molcompat train``); it never
+recomputes a metric. Output is Markdown and LaTeX (booktabs) from one structure, so the two
+cannot disagree."""
+
+import csv
+import json
+import math
+import re
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+#: ``(key in benchmark.json, label, "max" | "min": which direction is better)``
+METRICS = (
+    ("roc_auc", "ROC-AUC", "max"),
+    ("pr_auc", "PR-AUC (compatible)", "max"),
+    ("pr_auc_neg", "PR-AUC (incompatible)", "max"),
+    ("brier", "Brier", "min"),
+    ("log_loss", "Log loss", "min"),
+    ("ece", "ECE", "min"),
+)
+ABLATION_METRICS = ("roc_auc", "pr_auc_neg", "brier", "log_loss", "ece")
+TASK_ORDER = ("clintox-tox", "clintox-approved", "approved-withdrawn", "neuro-drd2", "neuro-5ht2a")
+TASK_LABELS = {
+    "clintox-tox": "ClinTox (toxicity)",
+    "clintox-approved": "ClinTox (FDA approval)",
+    "approved-withdrawn": "Approved vs withdrawn",
+    "neuro-drd2": "DRD2 binders",
+    "neuro-5ht2a": "5-HT2A binders",
+}
+METHOD_ORDER = (
+    "prevalence",
+    "qed",
+    "cns_mpo4",
+    "formula",
+    "formula-hard",
+    "formula-baseline",
+    "formula-no-physics",
+    "formula-no-metabolites",
+    "logreg",
+    "gbm",
+    "symbolic",
+)
+METHOD_LABELS = {
+    "prevalence": "Base rate",
+    "qed": "QED",
+    "cns_mpo4": "CNS MPO4",
+    "formula": "Formula",
+    "formula-hard": "Formula, hard veto",
+    "formula-baseline": "Formula, baseline link",
+    "formula-no-physics": "Formula without Physics",
+    "formula-no-metabolites": "Formula without metabolites",
+    "logreg": "Logistic regression",
+    "gbm": "Gradient boosting",
+    "symbolic": "Symbolic regression",
+}
+ABLATIONS = ("formula-no-physics", "formula-no-metabolites", "formula-baseline", "formula-hard")
+VERSION_LABELS = {
+    1: "v1: identity link, one setting",
+    2: "v2: baseline link, log-loss grid",
+    3: "v3: identity link, inner-CV grid, calibrated",
+}
+#: Experiments whose benchmark is on a hand-picked subset: never in the master table.
+BIASED_EXPERIMENTS = ("step6_boltz2",)
+_STEP4 = re.compile(r"^step4(?:_v(\d+))?_benchmark$")
+
+
+# --- reading the results -------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Run:
+    """One task's ``benchmark.json`` from one experiment directory."""
+
+    experiment: str
+    task: str
+    directory: Path
+    data: dict[str, Any]
+
+    @property
+    def step4_version(self) -> int | None:
+        match = _STEP4.match(self.experiment)
+        return None if match is None else int(match.group(1) or 1)
+
+    def estimate(self, method: str, metric: str) -> tuple[float, float, float] | None:
+        """``(value, low, high)`` or None when the method or metric is not in this run."""
+        entry = self.data.get("methods", {}).get(method)
+        if not entry or metric not in entry.get("estimate", {}):
+            return None
+        low, high = entry.get("estimate_ci", {}).get(metric, (math.nan, math.nan))
+        return float(entry["estimate"][metric]), float(low), float(high)
+
+    @property
+    def methods(self) -> list[str]:
+        known = [m for m in METHOD_ORDER if m in self.data.get("methods", {})]
+        return known + sorted(set(self.data.get("methods", {})) - set(known))
+
+
+def discover(results: str | Path) -> tuple[list[Run], list[str]]:
+    """Every ``<results>/<experiment>/<task>/benchmark.json``, and what could not be read."""
+    root = Path(results)
+    runs: list[Run] = []
+    problems: list[str] = []
+    for path in sorted(root.glob("*/*/benchmark.json")):
+        experiment, task = path.parent.parent.name, path.parent.name
+        if experiment.startswith(("_", "paper")):
+            continue
+        try:
+            data = json.loads(path.read_text())
+            if not isinstance(data, dict) or "methods" not in data:
+                raise ValueError("no 'methods' entry")
+        except (OSError, ValueError) as exc:
+            problems.append(f"{path}: {exc}")
+            continue
+        runs.append(Run(experiment, task, path.parent, data))
+    return runs, problems
+
+
+def primary_runs(runs: Iterable[Run]) -> dict[str, Run]:
+    """The run that represents each task: the newest Step 4 version for the three Step 4 tasks,
+    the Step 5 pool for the neuro tasks. Subset benchmarks (Step 6) never represent a task."""
+    chosen: dict[str, Run] = {}
+    for run in runs:
+        if run.experiment in BIASED_EXPERIMENTS:
+            continue
+        held = chosen.get(run.task)
+        if held is None or _rank(run) > _rank(held):
+            chosen[run.task] = run
+    return chosen
+
+
+def _rank(run: Run) -> tuple[int, int, str]:
+    if run.step4_version is not None:
+        return (2, run.step4_version, run.experiment)
+    return (1, 1 if run.experiment == "step5_planner" else 0, run.experiment)
+
+
+def ordered_tasks(tasks: Iterable[str]) -> list[str]:
+    known = [t for t in TASK_ORDER if t in set(tasks)]
+    return known + sorted(set(tasks) - set(known))
+
+
+# --- cells and tables ----------------------------------------------------------------------
+
+_TEX = {
+    "\\": r"\textbackslash{}",
+    "&": r"\&",
+    "%": r"\%",
+    "$": r"\$",
+    "#": r"\#",
+    "_": r"\_",
+    "{": r"\{",
+    "}": r"\}",
+    "~": r"\textasciitilde{}",
+    "^": r"\textasciicircum{}",
+    "Δ": r"$\Delta$",
+    "≥": r"$\geq$",
+}
+
+
+def tex_escape(text: str) -> str:
+    return "".join(_TEX.get(ch, ch) for ch in text)
+
+
+@dataclass(frozen=True)
+class Cell:
+    """One table cell: Markdown text and its LaTeX counterpart."""
+
+    md: str
+    tex: str
+
+    @classmethod
+    def text(cls, text: str) -> "Cell":
+        return cls(text, tex_escape(text))
+
+    @classmethod
+    def number(
+        cls, value: float, low: float | None = None, high: float | None = None, bold: bool = False
+    ) -> "Cell":
+        if not math.isfinite(value):
+            return cls("n/a", "n/a")
+        main = f"{value:.3f}"
+        md, tex = (f"**{main}**", rf"\textbf{{{main}}}") if bold else (main, main)
+        if low is not None and high is not None and math.isfinite(low) and math.isfinite(high):
+            md += f" [{low:.3f}, {high:.3f}]"
+            tex += rf" {{\scriptsize [{low:.3f}, {high:.3f}]}}"
+        return cls(md, tex)
+
+
+EMPTY = Cell("", "")
+
+
+@dataclass
+class Table:
+    """A table in both output formats. ``rules`` are row indexes after which a rule is drawn."""
+
+    name: str
+    title: str
+    header: list[str]
+    rows: list[list[Cell]]
+    notes: list[str] = field(default_factory=list)
+    rules: set[int] = field(default_factory=set)
+
+    def markdown(self) -> str:
+        lines = [f"### {self.title}", ""]
+        if self.rows:
+            lines.append("| " + " | ".join(self.header) + " |")
+            lines.append("|" + "|".join(["---"] * len(self.header)) + "|")
+            lines += ["| " + " | ".join(c.md for c in row) + " |" for row in self.rows]
+        lines += ["", *[f"- {note}" for note in self.notes]]
+        return "\n".join(lines) + "\n"
+
+    def latex(self) -> str:
+        n = len(self.header)
+        text_columns = sum(1 for i in range(n) if all(not _numeric(r[i]) for r in self.rows))
+        align = "l" * text_columns + "r" * (n - text_columns)
+        lines = [
+            r"\begin{table}[tbp]",
+            r"\centering",
+            r"\small",
+            rf"\caption{{{tex_escape(self.title)}. {tex_escape(' '.join(self.notes))}}}",
+            rf"\label{{tab:{self.name}}}",
+            rf"\begin{{tabular}}{{{align}}}",
+            r"\toprule",
+            " & ".join(tex_escape(h) for h in self.header) + r" \\",
+            r"\midrule",
+        ]
+        for i, row in enumerate(self.rows):
+            lines.append(" & ".join(c.tex for c in row) + r" \\")
+            if i in self.rules and i != len(self.rows) - 1:
+                lines.append(r"\midrule")
+        lines += [r"\bottomrule", r"\end{tabular}", r"\end{table}"]
+        return "\n".join(lines) + "\n"
+
+
+def _numeric(cell: Cell) -> bool:
+    return bool(re.match(r"^(\*\*)?[-+]?\d", cell.md)) or cell.md == "n/a"
+
+
+# --- the master benchmark table ------------------------------------------------------------
+
+
+def _best(values: dict[str, float], direction: str) -> set[str]:
+    finite = {k: v for k, v in values.items() if math.isfinite(v)}
+    if not finite:
+        return set()
+    target = max(finite.values()) if direction == "max" else min(finite.values())
+    return {k for k, v in finite.items() if round(v, 3) == round(target, 3)}
+
+
+def master_table(chosen: dict[str, Run]) -> Table:
+    """Every method on every task: the estimate with its 95% scaffold-cluster bootstrap interval."""
+    header = ["Task", "Method", *[label for _, label, _ in METRICS]]
+    rows: list[list[Cell]] = []
+    rules: set[int] = set()
+    for task in ordered_tasks(chosen):
+        run = chosen[task]
+        best = {
+            key: _best(
+                {m: (run.estimate(m, key) or (math.nan,))[0] for m in run.methods}, direction
+            )
+            for key, _, direction in METRICS
+        }
+        for i, method in enumerate(run.methods):
+            cells = [Cell.text(TASK_LABELS.get(task, task) if i == 0 else ""), label_cell(method)]
+            for key, _, _ in METRICS:
+                est = run.estimate(method, key)
+                cells.append(
+                    Cell.number(*est, bold=method in best[key]) if est else Cell("n/a", "n/a")
+                )
+            rows.append(cells)
+        rules.add(len(rows) - 1)
+    return Table(
+        "master_benchmark",
+        "Benchmark of every method on every task",
+        header,
+        rows,
+        [
+            "Ranking metrics (ROC-AUC, both PR-AUCs) are the mean over scaffold folds; Brier, log "
+            "loss and ECE are pooled over the out-of-fold predictions. Brackets: 95% "
+            "scaffold-cluster bootstrap interval.",
+            "Bold marks the best point estimate per task and metric (higher is better for the "
+            "AUCs, lower for Brier, log loss and ECE). It is not a significance claim: compare "
+            "methods through the paired intervals in the ablation table and in each task's "
+            "report.",
+            "Labels are proxies (trial toxicity, approval, withdrawal, ChEMBL binder cut-offs), so "
+            "a good score is not evidence that a molecule is compatible with a target.",
+        ],
+        rules,
+    )
+
+
+def label_cell(method: str) -> Cell:
+    return Cell.text(METHOD_LABELS.get(method, method))
+
+
+def tasks_table(chosen: dict[str, Run]) -> Table:
+    rows = []
+    for task in ordered_tasks(chosen):
+        run = chosen[task]
+        d = run.data
+        version = run.step4_version
+        rows.append(
+            [
+                Cell.text(TASK_LABELS.get(task, task)),
+                Cell.text(str(d.get("n_samples", "?"))),
+                Cell.text(str(d.get("n_incompatible", "?"))),
+                Cell.text(str(d.get("n_scaffolds", "?"))),
+                Cell.text(f"{d.get('n_splits', '?')} / seed {d.get('seed', '?')}"),
+                Cell.text(run.experiment + (f" (v{version})" if version else "")),
+            ]
+        )
+    return Table(
+        "tasks",
+        "Tasks and the run each table row comes from",
+        ["Task", "Molecules", "Incompatible", "Scaffolds", "Folds", "Source run"],
+        rows,
+        ["Source runs are directories under results/."],
+    )
+
+
+def master_csv(chosen: dict[str, Run], path: Path) -> Path:
+    with path.open("w", newline="") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(["task", "experiment", "method", "metric", "estimate", "ci_low", "ci_high"])
+        for task in ordered_tasks(chosen):
+            run = chosen[task]
+            for method in run.methods:
+                for key, _, _ in METRICS:
+                    est = run.estimate(method, key)
+                    if est:
+                        writer.writerow(
+                            [task, run.experiment, method, key, *[f"{v:.6g}" for v in est]]
+                        )
+    return path
+
+
+# --- ablations -----------------------------------------------------------------------------
+
+
+def step4_versions(runs: Iterable[Run]) -> dict[str, dict[int, Run]]:
+    """``{task: {version: run}}`` over the Step 4 experiments."""
+    out: dict[str, dict[int, Run]] = {}
+    for run in runs:
+        if run.step4_version is not None:
+            out.setdefault(run.task, {})[run.step4_version] = run
+    return out
+
+
+def version_table(runs: Sequence[Run]) -> Table | None:
+    """The formula of every Step 4 version side by side (separate runs on the same scaffold
+    folds: their intervals are not paired)."""
+    versions = step4_versions(runs)
+    if not versions:
+        return None
+    header = [
+        "Task",
+        "Formula version",
+        *[lab for key, lab, _ in METRICS if key in ABLATION_METRICS],
+    ]
+    rows: list[list[Cell]] = []
+    rules: set[int] = set()
+    for task in ordered_tasks(versions):
+        by_version = versions[task]
+        best = {
+            key: _best(
+                {
+                    str(v): (r.estimate("formula", key) or (math.nan,))[0]
+                    for v, r in by_version.items()
+                },
+                direction,
+            )
+            for key, _, direction in METRICS
+            if key in ABLATION_METRICS
+        }
+        for i, (version, run) in enumerate(sorted(by_version.items())):
+            cells = [
+                Cell.text(TASK_LABELS.get(task, task) if i == 0 else ""),
+                Cell.text(VERSION_LABELS.get(version, f"v{version}")),
+            ]
+            for key in ABLATION_METRICS:
+                est = run.estimate("formula", key)
+                cells.append(
+                    Cell.number(*est, bold=str(version) in best[key]) if est else Cell("n/a", "n/a")
+                )
+            rows.append(cells)
+        rules.add(len(rows) - 1)
+    return Table(
+        "ablation_versions",
+        "The formula across Step 4 versions",
+        header,
+        rows,
+        [
+            "Each version is a separate run on the same scaffold folds, so these intervals are not "
+            "paired and a difference between versions is supported only when the intervals are "
+            "clearly apart.",
+            "v1 to v2 changed the probability link and the hyperparameter selection together and "
+            "added the metabolite features, so that step does not isolate any one of them; the "
+            "feature-group ablations below do.",
+        ],
+        rules,
+    )
+
+
+def paired_cell(entry: dict[str, float], flip: bool = True) -> Cell:
+    """``method - reference`` with its paired interval; ``*`` when the interval excludes 0.
+    ``benchmark.json`` stores reference minus method, so the sign is flipped here."""
+    sign = -1.0 if flip else 1.0
+    diff = sign * entry["diff"] + 0.0  # + 0.0: no "-0.000" for an exact zero
+    low, high = sorted((sign * entry["low"] + 0.0, sign * entry["high"] + 0.0))
+    if not all(math.isfinite(v) for v in (diff, low, high)):
+        return Cell("n/a", "n/a")
+    star = " *" if low > 0 or high < 0 else ""
+    return Cell(
+        f"{diff:+.3f} [{low:+.3f}, {high:+.3f}]{star}",
+        rf"{diff:+.3f} {{\scriptsize [{low:+.3f}, {high:+.3f}]}}{star.replace('*', '$^*$')}",
+    )
+
+
+def ablation_table(runs: Sequence[Run]) -> Table | None:
+    """Switching one thing off inside the newest Step 4 run, judged by paired differences."""
+    versions = step4_versions(runs)
+    header = ["Task", "Variant", "ROC-AUC", "Δ ROC-AUC", "Δ PR-AUC (incompatible)", "Δ Log loss"]
+    rows: list[list[Cell]] = []
+    rules: set[int] = set()
+    for task in ordered_tasks(versions):
+        run = versions[task][max(versions[task])]
+        if run.data.get("reference") != "formula":
+            continue
+        paired = run.data.get("paired_vs_reference", {})
+        first = True
+        for method in ABLATIONS:
+            if method not in paired:
+                continue
+            est = run.estimate(method, "roc_auc")
+            rows.append(
+                [
+                    Cell.text(TASK_LABELS.get(task, task) if first else ""),
+                    label_cell(method),
+                    Cell.number(*est) if est else Cell("n/a", "n/a"),
+                    *[
+                        paired_cell(paired[method][m])
+                        for m in ("roc_auc", "pr_auc_neg", "log_loss")
+                    ],
+                ]
+            )
+            first = False
+        if not first:
+            rules.add(len(rows) - 1)
+    notes = [
+        "Each variant is the formula with one thing changed, fitted on the same folds as the full "
+        "formula, so the differences are paired (variant minus full formula, 95% scaffold-cluster "
+        "bootstrap interval). * marks an interval that excludes 0.",
+        "A negative ROC-AUC difference means the full formula ranks better, i.e. what was removed "
+        "helped; for log loss a positive difference means the same.",
+    ]
+    if not rows:
+        notes.insert(
+            0,
+            "No ablation variant has been run yet: add formula-no-physics and "
+            "formula-no-metabolites (and formula-baseline) to the Step 4 --methods.",
+        )
+        return Table("ablation_groups", "Feature-group and link ablations", header, [], notes)
+    return Table("ablation_groups", "Feature-group and link ablations", header, rows, notes, rules)

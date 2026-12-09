@@ -1,0 +1,275 @@
+"""Build the publication artifacts from the tracked ``results/``.
+
+``build_paper(results, out)`` reads every ``<experiment>/<task>/benchmark.json`` and
+``planner.json`` that the Kaggle runs pushed, and writes under ``out`` (default
+``results/paper/``):
+
+* ``master_benchmark.{md,tex,csv}``: every method on every task with 95% scaffold-cluster
+  bootstrap intervals; ``tasks.{md,tex}`` says which run each row comes from;
+* ``ablation_versions.{md,tex}``: the formula across Step 4 versions; ``ablation_groups.{md,tex}``:
+  paired ablations (no Physics, no metabolites, baseline link, hard veto);
+* ``fig_planner_efficiency_<experiment>.{svg,pdf}``: Pareto recall and hypervolume ratio against
+  the fraction of the pool evaluated by the expensive tier;
+* ``fig_pareto2d_<experiment>_<task>.{svg,pdf}`` and ``fig_pareto3d_...{svg,pdf,png}``: the Pareto
+  front with the top candidates highlighted, and ``top_candidates_<experiment>_<task>.{md,csv}``;
+* ``index.md``: what was built from which runs, and the caveats that belong with every figure.
+
+Nothing is recomputed and nothing is invented: a table or figure whose input is missing is
+skipped and listed in ``index.md`` with the reason."""
+
+import csv
+import json
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from molcompat.reporting import figures, tables
+
+PLANNER_NOTE = (
+    "Replay over precomputed scores of a formula fitted on the pool's own labels (in-sample): it "
+    "shows how fast the planner recovers the Pareto front for a given amount of expensive "
+    "evaluation, not that the scores predict activity."
+)
+CAVEATS = {
+    "step5_planner": (
+        "Step 5 pools: one target per task, so the ESM-2 Biology objective is the same for every "
+        "molecule and carries no ranking information; Boltz-2 (Step 6) is what varies per molecule."
+    ),
+    "step6_boltz2": (
+        "Step 6 subsets: the top of the cheap Pareto ranking plus random controls, so a BIASED "
+        "sample, with Boltz-2 run on that subset only. Benchmark numbers on it are not estimates "
+        "for the pool and are left out of the master table."
+    ),
+}
+
+
+@dataclass
+class PaperReport:
+    """What a build wrote, and what it left out (``skipped``: item -> reason)."""
+
+    out: Path
+    written: list[Path] = field(default_factory=list)
+    skipped: dict[str, str] = field(default_factory=dict)
+    problems: list[str] = field(default_factory=list)
+
+    def to_dict(self) -> dict:
+        return {
+            "out": str(self.out),
+            "written": [str(p) for p in self.written],
+            "skipped": self.skipped,
+            "problems": self.problems,
+        }
+
+
+def _write(report: PaperReport, path: Path, text: str) -> Path:
+    path.write_text(text)
+    report.written.append(path)
+    return path
+
+
+def _table(report: PaperReport, out: Path, table: tables.Table | None, why: str) -> None:
+    if table is None:
+        report.skipped[why.split(":")[0]] = why
+        return
+    _write(report, out / f"{table.name}.md", table.markdown())
+    if table.rows:  # an empty table has nothing to typeset
+        _write(report, out / f"{table.name}.tex", table.latex())
+    else:
+        report.skipped[table.name] = "no rows yet: " + table.notes[0]
+
+
+def build_tables(runs: list[tables.Run], out: Path, report: PaperReport) -> dict[str, tables.Run]:
+    chosen = tables.primary_runs(runs)
+    if not chosen:
+        report.skipped["master_benchmark"] = "no benchmark.json found under results/"
+        return chosen
+    _table(report, out, tables.master_table(chosen), "master_benchmark")
+    _table(report, out, tables.tasks_table(chosen), "tasks")
+    report.written.append(tables.master_csv(chosen, out / "master_benchmark.csv"))
+    _table(
+        report,
+        out,
+        tables.version_table(runs),
+        "ablation_versions: no Step 4 results (step4_benchmark, step4_v2_benchmark, ...)",
+    )
+    _table(
+        report,
+        out,
+        tables.ablation_table(runs),
+        "ablation_groups: no Step 4 results",
+    )
+    return chosen
+
+
+def _planner_dirs(results: Path) -> dict[str, list[Path]]:
+    found: dict[str, list[Path]] = {}
+    for path in sorted(results.glob("*/*/planner.json")):
+        experiment = path.parent.parent.name
+        if experiment.startswith(("_", "paper")):
+            continue
+        found.setdefault(experiment, []).append(path.parent)
+    return found
+
+
+def build_figures(
+    results: Path, out: Path, report: PaperReport, top: int, dpi: int
+) -> dict[str, list[str]]:
+    """Returns ``{experiment: [caveat, ...]}`` for the index."""
+    caveats: dict[str, list[str]] = {}
+    for experiment, directories in _planner_dirs(results).items():
+        runs = []
+        for directory in directories:
+            try:
+                runs.append(figures.load_planner(directory / "planner.json", directory.name))
+            except (ValueError, OSError, KeyError) as exc:
+                report.problems.append(f"{directory / 'planner.json'}: {exc}")
+        if not runs:
+            continue
+        order = tables.ordered_tasks([run.label for run in runs])
+        runs.sort(key=lambda r: order.index(r.label))
+        notes = [CAVEATS[experiment]] if experiment in CAVEATS else []
+        for run in runs:
+            constant = run.data.get("constant_objectives") or []
+            if constant:
+                notes.append(f"{run.label}: constant objective(s) {', '.join(constant)}.")
+        caveats[experiment] = notes
+        written = figures.planner_figure(
+            runs,
+            out / f"fig_planner_efficiency_{experiment}",
+            f"Planner efficiency ({experiment})",
+            PLANNER_NOTE,
+            dpi,
+        )
+        report.written.extend(written)
+        for directory in directories:
+            _pareto(results, out, report, experiment, directory, top, dpi)
+    return caveats
+
+
+def _pareto(
+    results: Path,
+    out: Path,
+    report: PaperReport,
+    experiment: str,
+    directory: Path,
+    top: int,
+    dpi: int,
+) -> None:
+    task = directory.name
+    key = f"pareto/{experiment}/{task}"
+    objectives = json.loads((directory / "planner.json").read_text()).get("objectives", [])
+    cands = figures.load_candidates(directory, objectives)
+    if cands is None:
+        report.skipped[key] = "no pareto_front.csv / objectives.csv"
+        return
+    title = f"Pareto front: {task} ({experiment})"
+    stem = f"{experiment}_{task}"
+    two = figures.pareto_figure_2d(cands, out / f"fig_pareto2d_{stem}", title, top, dpi)
+    if two:
+        report.written.extend(two)
+    else:
+        report.skipped[key + "/2d"] = "fewer than two objectives vary"
+    three = figures.pareto_figure_3d(cands, out / f"fig_pareto3d_{stem}", title, top, dpi)
+    if three:
+        report.written.extend(three)
+    else:
+        varying = [cands.names[j] for j in cands.varying]
+        report.skipped[key + "/3d"] = (
+            f"needs three varying objectives, found {len(varying)} ({', '.join(varying) or 'none'})"
+        )
+    _top_table(report, out, stem, cands, top)
+
+
+def _top_table(
+    report: PaperReport, out: Path, stem: str, cands: figures.Candidates, top: int
+) -> None:
+    best = cands.top(top)
+    if not best:
+        return
+    extra = list(cands.extra)
+    header = ["rank", "smiles", "label", *cands.names, *extra]
+    rows = [
+        [
+            rank,
+            cands.smiles[i],
+            cands.labels[i],
+            *[f"{cands.values[i, j]:.3f}" for j in range(len(cands.names))],
+            *[cands.extra[k][i] for k in extra],
+        ]
+        for rank, i in enumerate(best, start=1)
+    ]
+    path = out / f"top_candidates_{stem}.csv"
+    with path.open("w", newline="") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(header)
+        writer.writerows(rows)
+    report.written.append(path)
+    lines = [
+        f"### Top {len(best)} Pareto-front candidates: {stem}",
+        "",
+        "| " + " | ".join(header) + " |",
+        "|" + "|".join(["---"] * len(header)) + "|",
+        *["| " + " | ".join(str(c) for c in row) + " |" for row in rows],
+        "",
+        "- Ranked by the equal-weight mean of the objectives that vary, among front members: a "
+        "presentation order, not a validated ranking.",
+        "- label 1 = the dataset's compatible class (for the neuro tasks, a binder at the working "
+        "pChEMBL cut-off).",
+    ]
+    _write(report, out / f"top_candidates_{stem}.md", "\n".join(lines) + "\n")
+
+
+def write_index(
+    report: PaperReport, chosen: dict[str, tables.Run], caveats: dict[str, list[str]]
+) -> Path:
+    lines = [
+        "# Publication artifacts",
+        "",
+        "Built by `scripts/build_paper_artifacts.py` from the tracked `results/`; nothing here is "
+        "recomputed or invented, and a missing input skips its table or figure (listed below).",
+        "",
+        "## Sources",
+        "",
+    ]
+    for task in tables.ordered_tasks(chosen):
+        run = chosen[task]
+        lines.append(f"- {task}: `results/{run.experiment}/{task}/benchmark.json`")
+    lines += ["", "## Caveats that go with the figures", "", f"- {PLANNER_NOTE}"]
+    for notes in (caveats[name] for name in sorted(caveats)):
+        lines += [f"- {n}" for n in notes]
+    lines += ["", "## Files", ""]
+    lines += [f"- `{p.name}`" for p in sorted(report.written) if p.name != "index.md"]
+    if report.skipped:
+        lines += ["", "## Skipped", ""]
+        lines += [f"- {key}: {why}" for key, why in sorted(report.skipped.items())]
+    if report.problems:
+        lines += ["", "## Unreadable inputs", ""]
+        lines += [f"- {p}" for p in report.problems]
+    return _write(report, report.out / "index.md", "\n".join(lines) + "\n")
+
+
+def build_paper(
+    results: str | Path,
+    out: str | Path | None = None,
+    *,
+    top: int = 8,
+    dpi: int = 300,
+    make_figures: bool = True,
+) -> PaperReport:
+    """Write the tables (and figures) for the tracked results under ``results``."""
+    results = Path(results)
+    out = Path(out) if out is not None else results / "paper"
+    if top < 1:
+        raise ValueError("top must be at least 1")
+    if not results.is_dir():
+        raise FileNotFoundError(f"no results directory at {results}")
+    out.mkdir(parents=True, exist_ok=True)
+    report = PaperReport(out)
+    runs, report.problems = tables.discover(results)
+    chosen = build_tables(runs, out, report)
+    caveats: dict[str, list[str]] = {}
+    if make_figures:
+        caveats = build_figures(results, out, report, top, dpi)
+    else:
+        report.skipped["figures"] = "switched off (--no-figures)"
+    write_index(report, chosen, caveats)
+    return report

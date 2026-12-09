@@ -259,12 +259,20 @@ def qed_spec():
     return FormulaSpec((FeatureSpec("chemistry", "qed", "sigmoid", "up"),), gate="off")
 
 
-def test_the_default_l2_grid_is_strongest_first_and_reaches_well_below_the_old_edge():
-    from molcompat.benchmark.methods import DEFAULT_L2_GRID
+def test_the_default_l2_grid_brackets_the_value_step4_chose_and_has_no_flat_end():
+    from molcompat.benchmark.methods import DEFAULT_L2_GRID, LEGACY_L2_GRID
 
     assert list(DEFAULT_L2_GRID) == sorted(DEFAULT_L2_GRID, reverse=True)  # ties -> regularized
-    # Step 4 chose the old grid's smallest value (0.001) on clintox-tox: the grid ended too high
-    assert min(DEFAULT_L2_GRID) <= 1e-4 and max(DEFAULT_L2_GRID) >= 0.1
+    # Step 4 v1 always chose 0.001 (the old grid's smallest value): the grid must reach below it.
+    assert min(DEFAULT_L2_GRID) <= 1e-4 < 1e-3 < max(DEFAULT_L2_GRID)
+    # The old expectation (``max(grid) >= 0.1``) was wrong: a strength of 0.01 already flattens
+    # every feature, and in the Step 4 v2 run the inner CV picked 0.1 in 3 of 10 clintox folds
+    # (fold ROC-AUC 0.53-0.56) on log-loss differences of a few thousandths of a nat. No default
+    # candidate is flatter than 0.01; the v2 grid stays available to reproduce that run.
+    assert max(DEFAULT_L2_GRID) <= 0.01
+    assert LEGACY_L2_GRID == (0.1, 0.03, 0.01, 0.003, 0.001, 0.0003, 0.0001)
+    n_default = len(FormulaMethod().candidates(qed_spec()))
+    assert n_default == len(DEFAULT_L2_GRID) * 2 * 2  # x weight penalties x directions: 20, not 28
 
 
 def test_candidates_are_ordered_most_regularized_first_and_skip_a_pointless_relaxation(make_table):
@@ -313,36 +321,48 @@ def test_formula_method_predicts_the_formula_probability_and_reports_every_candi
     train, test = split(make_table(n=400, signal=2.0))
     fitted = FormulaMethod(**FAST).fit(train, 0)
     formula = CompatibilityFormula.from_dict(fitted.info["formula"])
-    assert formula.baseline_log_odds is not None  # the baseline link is the default
     expected = formula.probability_columns(test.columns(), test.n_vetoes)
     assert np.allclose(fitted.predict(test), expected, equal_nan=True)
-    assert fitted.info["fit"]["baseline_log_odds"] == pytest.approx(formula.baseline_log_odds)
-    legacy = FormulaMethod(baseline=False, **FAST).fit(train, 0)
-    assert CompatibilityFormula.from_dict(legacy.info["formula"]).baseline_log_odds is None
+    # The default is the identity link (Step 4 v1: P = total), not recalibrated. An earlier
+    # version of this test expected the baseline link to be the default (Step 4 v2), the link
+    # that lost ~0.05 ROC-AUC on the rare-class tasks.
+    assert fitted.info["fit"]["baseline_log_odds"] is None and fitted.info["calibration"] is None
+    assert formula.baseline_log_odds is None and formula.link_slope == 1.0
+    # opt-in recalibration: ``fit`` reports the raw fit, the formula carries sigmoid(a + b*log t)
+    cal = FormulaMethod(calibrate=True, **FAST).fit(train, 0)
+    calibration = cal.info["calibration"]
+    assert calibration is not None and calibration["beta"] > 0
+    cal_formula = CompatibilityFormula.from_dict(cal.info["formula"])
+    assert cal_formula.baseline_log_odds == pytest.approx(calibration["alpha"])
+    assert cal_formula.link_slope == pytest.approx(calibration["beta"])
+    baseline = FormulaMethod(baseline=True, calibrate=False, **FAST).fit(train, 0)
+    assert baseline.info["fit"]["baseline_log_odds"] is not None
+    on_baseline = CompatibilityFormula.from_dict(baseline.info["formula"])
+    assert on_baseline.baseline_log_odds == pytest.approx(baseline.info["fit"]["baseline_log_odds"])
+    assert on_baseline.link_slope == 1.0
 
 
-def test_evaluate_judges_a_baseline_formula_by_its_probability_not_its_index(make_table):
-    """Regression: `evaluate` used the formula's total as the probability, so a formula fitted
-    with baseline odds (whose total is only an index) was calibrated on the wrong scale."""
+def test_evaluate_judges_a_calibrated_formula_by_its_probability_not_its_index(make_table):
+    """Regression: `evaluate` used the formula's total as the probability, so a formula whose link
+    is not the identity (baseline odds, or a calibrated slope) was judged on the wrong scale."""
+    from molcompat.benchmark.metrics import brier_score
     from molcompat.benchmark.pipeline import evaluate
 
     train, test = split(make_table(n=500, signal=2.0, n_groups=120))
-    method = FormulaMethod(**FAST).fit(train, 0)
+    method = FormulaMethod(calibrate=True, **FAST).fit(train, 0)
     formula = CompatibilityFormula.from_dict(method.info["formula"])
-    assert formula.baseline_log_odds is not None
+    assert formula.baseline_log_odds is not None  # calibrated: P is not the total
     result = evaluate(formula, test, n_boot=5, seed=0)
-    pooled = FormulaMethod(**FAST).fit(train, 0).predict(test)
-    from molcompat.benchmark.metrics import brier_score
-
+    pooled = FormulaMethod(calibrate=True, **FAST).fit(train, 0).predict(test)
     assert result["metrics"]["formula"]["brier"]["value"] == pytest.approx(
         brier_score(test.y, np.nan_to_num(pooled, nan=float(test.y.mean())))
     )
-    legacy = CompatibilityFormula.from_dict(
-        FormulaMethod(baseline=False, **FAST).fit(train, 0).info["formula"]
-    )
+    # a formula with the identity link IS its total (the original model): judged as before
+    identity = CompatibilityFormula.from_dict(FormulaMethod(**FAST).fit(train, 0).info["formula"])
+    assert identity.baseline_log_odds is None
     index = np.nan_to_num(
-        legacy.score_columns(test.columns(), test.n_vetoes), nan=float(test.y.mean())
+        identity.score_columns(test.columns(), test.n_vetoes), nan=float(test.y.mean())
     )
-    assert evaluate(legacy, test, n_boot=5, seed=0)["metrics"]["formula"]["brier"][
+    assert evaluate(identity, test, n_boot=5, seed=0)["metrics"]["formula"]["brier"][
         "value"
     ] == pytest.approx(brier_score(test.y, index))

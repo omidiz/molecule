@@ -210,8 +210,14 @@ def _formula_options(args: argparse.Namespace) -> dict[str, object]:
         options["directions"] = (
             ("strict", "free") if args.directions == "both" else (args.directions,)
         )
-    if args.identity_link:
-        options["baseline"] = False
+    if args.baseline_link:
+        options["baseline"] = True
+    if args.selection:
+        options["selection"] = args.selection
+    if args.calibrate:
+        options["calibrate"] = True
+    if args.no_anchor:
+        options["anchor"] = False
     return options
 
 
@@ -390,14 +396,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     train.add_argument(
         "--methods",
         default="prevalence,qed,cns_mpo4,formula,logreg,gbm",
-        help="comma list of: prevalence, qed, cns_mpo4, formula, formula-hard, logreg, gbm, "
-        "symbolic (symbolic needs PySR)",
+        help="comma list of: prevalence, qed, cns_mpo4, formula, formula-hard, formula-baseline, "
+        "formula-no-physics, formula-no-metabolites, logreg, gbm, symbolic (symbolic needs PySR)",
     )
     train.add_argument("--spec", help="JSON FormulaSpec (default: default shapes per feature)")
     train.add_argument(
         "--l2-grid",
         help="formula shape-penalty strengths the inner CV chooses from, comma list "
-        "(default: 0.1,0.03,0.01,0.003,0.001,0.0003,0.0001)",
+        "(default: 0.01,0.003,0.001,0.0003,0.0001; Step 4 v2 used 0.1,0.03,... via "
+        "LEGACY_L2_GRID)",
     )
     train.add_argument(
         "--weight-penalties",
@@ -411,9 +418,28 @@ def main(argv: Sequence[str] | None = None) -> int:
         "learn its sign, both lets the inner CV choose (default: both)",
     )
     train.add_argument(
-        "--identity-link",
+        "--baseline-link",
         action="store_true",
-        help="fit the original model whose score is the probability (no baseline odds)",
+        help="fit baseline odds (P = r*total / (1 + r*total)), the Step 4 v2 link; the default "
+        "is the original model whose score is the probability",
+    )
+    train.add_argument(
+        "--selection",
+        choices=("auto", "auc", "log_loss"),
+        help="what the inner CV ranks formula candidates by: auto = log loss for the identity "
+        "link, ROC-AUC for the baseline link (default: auto)",
+    )
+    train.add_argument(
+        "--calibrate",
+        action="store_true",
+        help="recalibrate the formula's probabilities by a monotone Platt map fitted on the inner "
+        "CV (off by default: it did not help the identity link on synthetic tables)",
+    )
+    train.add_argument(
+        "--no-anchor",
+        action="store_true",
+        help="pick the lowest inner-CV log loss outright instead of keeping the Step 4 v1 setting "
+        "unless another candidate clearly beats it",
     )
     train.add_argument("--folds", type=int, default=5, help="outer scaffold folds (default: 5)")
     train.add_argument("--seed", type=int, default=0)

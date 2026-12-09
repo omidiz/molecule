@@ -155,6 +155,13 @@ class FeatureBackend(ABC):
         """Cheap check that the optional dependencies are importable (no model is loaded)."""
         return Availability(True)
 
+    @classmethod
+    def availability_for(cls, options: Mapping[str, Any]) -> Availability:
+        """``availability`` for the backend as a spec configures it (``options`` are the parsed
+        ``key=value`` pairs). A backend that can be pointed at its own executable or weights
+        overrides this; by default the options make no difference."""
+        return cls.availability()
+
     def prepare(self) -> Preparation:
         """Fetch whatever this backend downloads (model weights), in THIS process.
 

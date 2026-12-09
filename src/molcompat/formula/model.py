@@ -7,6 +7,7 @@ For one candidate, with the features each layer produced::
     D        = prod_layer s_layer ** (w_l / sum w)         ... across the layers that are available
     total    = D * gate(n_vetoes)                          soft penalty, hard veto, or none
     P(compatible) = r*total / (1 + r*total)                optional link, r = exp(baseline_log_odds)
+    P(compatible) = sigmoid(a + k*log(total))              the same link with a calibrated slope k
 
 "Available" is decided per candidate: a feature that is missing (NaN, or absent from the input)
 is skipped and the remaining weights are renormalized; a layer with no usable feature is skipped
@@ -20,6 +21,10 @@ log of the baseline odds ``r`` of compatibility when every desirability is 1, he
 when nothing discriminates); ``probability_columns`` then maps the total monotonically to
 ``r*total / (1 + r*total)``. Without it (``None``, the original model and every formula saved
 before it existed) the total itself is read as the probability.
+
+``link_slope`` (default 1, which is exactly the link above) lets a calibration step stretch or
+compress that link, ``P = sigmoid(a + k*log(total))`` with ``a = baseline_log_odds``: a monotone
+map for ``k > 0``, so it changes probabilities (log loss, Brier, ECE) and never the ranking.
 
 Computation is in log space throughout, so a single hopeless feature gives a tiny score instead
 of an underflow, and the fit (see ``molcompat.formula.fit``) can use exact gradients.
@@ -116,10 +121,19 @@ class CompatibilityFormula:
     gate: VetoGate = field(default_factory=VetoGate)
     meta: Mapping[str, Any] = field(default_factory=dict)
     baseline_log_odds: float | None = None
+    link_slope: float = 1.0
 
     def __post_init__(self) -> None:
         if self.baseline_log_odds is not None and not math.isfinite(self.baseline_log_odds):
             raise ValueError(f"baseline_log_odds must be finite, got {self.baseline_log_odds!r}")
+        if not (math.isfinite(self.link_slope) and self.link_slope > 0):
+            raise ValueError(
+                f"link_slope must be a positive finite number, got {self.link_slope!r}"
+            )
+        if self.link_slope != 1.0 and self.baseline_log_odds is None:
+            raise ValueError(
+                "a link_slope other than 1 needs baseline_log_odds (the link's offset)"
+            )
         object.__setattr__(self, "layers", tuple(self.layers))
         if not self.layers:
             raise ValueError("a formula needs at least one layer")
@@ -220,8 +234,18 @@ class CompatibilityFormula:
         total = self.score_columns(columns, n_vetoes)
         if self.baseline_log_odds is None:
             return total
+        if self.link_slope != 1.0:
+            with np.errstate(divide="ignore"):  # total == 0 gives probability 0
+                logit = self.baseline_log_odds + self.link_slope * np.log(total)
+            return 1.0 / (1.0 + np.exp(-logit))
         scaled = math.exp(self.baseline_log_odds) * total
         return scaled / (1.0 + scaled)
+
+    def with_link(
+        self, baseline_log_odds: float, link_slope: float = 1.0
+    ) -> "CompatibilityFormula":
+        """The same formula (same totals, same ranking) with another probability link."""
+        return replace(self, baseline_log_odds=baseline_log_odds, link_slope=link_slope)
 
     def feature_effects(self, columns: Mapping[str, Any]) -> dict[str, float]:
         """How much each feature moves the score over these candidates.
@@ -365,6 +389,7 @@ class CompatibilityFormula:
                 if self.baseline_log_odds is None
                 else {"baseline_log_odds": self.baseline_log_odds}
             ),
+            **({} if self.link_slope == 1.0 else {"link_slope": self.link_slope}),
             "meta": dict(self.meta),
         }
 
@@ -395,6 +420,7 @@ class CompatibilityFormula:
                 VetoGate.from_dict(data["gate"]),
                 data.get("meta", {}),
                 data.get("baseline_log_odds"),
+                data.get("link_slope", 1.0),
             )
         except KeyError as exc:
             raise ValueError(f"formula document is missing {exc}") from exc

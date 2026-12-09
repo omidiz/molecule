@@ -154,7 +154,8 @@ def test_a_conflicting_rebase_is_aborted_and_reported(repos, tmp_path):
     [
         ("results/e/model.bin", "x", {}, "not a lightweight results format"),
         ("results/e/archive.zip", "x", {}, "not a lightweight results format"),
-        ("results/e/data.json", "x" * 2000, {"max_file_bytes": 1000}, "exceeds"),
+        ("artifacts/cache/rdkit_strain/weights.pt", "x", {}, "not a compact artifact format"),
+        ("artifacts/snapshots/kaggle.json", "{}", {}, "looks like a secret"),
         ("results/e/token_list.csv", "a,b\n", {}, "looks like a secret"),
     ],
 )
@@ -187,6 +188,90 @@ def test_a_file_that_contains_the_token_is_refused(repos, monkeypatch):
     write(work, "results/e/log.txt", f"header {encoded}\n")
     with pytest.raises(push.PushError, match="contains the GitHub token"):
         push.push_results(work)
+
+
+@pytest.mark.parametrize(
+    "rel, ok",
+    [
+        ("results/paper/table.tex", True),
+        ("results/paper/fig.pdf", True),
+        ("results/e/model.bin", False),
+        ("artifacts/cache/mace/shards/shard_a/p@1/part-1.jsonl", True),
+        ("artifacts/cache/mace/shards/shard_a/p@1/part-1.parquet", False),
+        ("artifacts/snapshots/clintox.csv.gz", True),
+        ("artifacts/cache/mace/weights.pt", False),
+        ("artifacts/snapshots/x.tex", False),
+    ],
+)
+def test_format_rules_per_folder(rel, ok):
+    assert (push.format_problem(rel, "artifacts") is None) is ok
+
+
+def test_an_oversize_file_is_skipped_with_a_warning_and_the_rest_is_pushed(repos):
+    # Until the owner asked for it the old rule aborted the whole push on one big file; now a file
+    # above the per-file limit is left out (loudly) so one huge shard cannot block the results.
+    remote, work = repos
+    write(work, "results/e/ok.json")
+    write(work, "results/e/big.json", "x" * 2000)
+    write(work, "artifacts/cache/rdkit_strain/shards/shard_a/p@1/part-0.jsonl", "y" * 2000)
+    lines: list[str] = []
+    out = push.push_results(work, max_file_bytes=1000, log=lines.append)
+    assert out["pushed"]
+    on_remote = remote_files(remote)
+    assert "results/e/ok.json" in on_remote
+    assert "results/e/big.json" not in on_remote
+    assert not any(f.startswith("artifacts/") for f in on_remote)
+    assert set(out["skipped"]) == {
+        "results/e/big.json",
+        "artifacts/cache/rdkit_strain/shards/shard_a/p@1/part-0.jsonl",
+    }
+    warnings = [line for line in lines if line.startswith("warning: skipped")]
+    assert len(warnings) == 2 and all("exceeds" in w for w in warnings)
+
+
+def test_when_every_changed_file_is_oversize_nothing_is_committed(repos):
+    remote, work = repos
+    write(work, "results/e/big.json", "x" * 2000)
+    before = sh(work, "rev-parse", "HEAD")
+    out = push.push_results(work, max_file_bytes=1000, log=lambda *_: None)
+    assert not out["committed"] and not out["pushed"]
+    assert sh(work, "rev-parse", "HEAD") == before
+
+
+def test_results_and_the_compact_cache_are_pushed_together(repos):
+    remote, work = repos
+    write(work, "results/e/benchmark.json")
+    shard = "artifacts/cache/mace/shards/shard_step4/prov@abc/part-1.jsonl"
+    write(work, shard, '{"key": "CCO", "features": {"mace.energy": 1.0}}\n')
+    write(work, "artifacts/snapshots/clintox.csv", "smiles,CT_TOX\nCCO,0\n")
+    write(work, "artifacts/cache/mace/shards/shard_step4/prov@abc/manifest.json")
+    out = push.push_results(work, log=lambda *_: None)
+    assert out["pushed"]
+    on_remote = remote_files(remote)
+    assert {"results/e/benchmark.json", shard, "artifacts/snapshots/clintox.csv"} <= on_remote
+    assert sh(remote, "log", "-1", "--format=%s", "work").endswith("UTC)")
+    assert "artifacts" in sh(remote, "log", "-1", "--format=%s", "work")
+
+
+def test_artifacts_can_be_left_out(repos):
+    remote, work = repos
+    write(work, "results/e/a.json")
+    write(work, "artifacts/snapshots/clintox.csv", "smiles\nCCO\n")
+    out = push.push_results(work, artifacts=None, log=lambda *_: None)
+    assert out["pushed"]
+    assert remote_files(remote) >= {"results/e/a.json"}
+    assert "artifacts/snapshots/clintox.csv" not in remote_files(remote)
+
+
+def test_a_deleted_tracked_file_is_pushed_as_a_deletion(repos):
+    remote, work = repos
+    write(work, "results/e/a.json")
+    write(work, "results/e/b.json")
+    push.push_results(work, log=lambda *_: None)
+    (work / "results/e/b.json").unlink()
+    out = push.push_results(work, log=lambda *_: None)
+    assert out["pushed"]
+    assert "results/e/b.json" not in remote_files(remote)
 
 
 def test_the_total_size_is_limited(repos):

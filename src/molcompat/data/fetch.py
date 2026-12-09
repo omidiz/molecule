@@ -29,6 +29,13 @@ TRANSIENT_STATUS = frozenset({408, 425, 429})
 RETRIES = 5  # retries after the first attempt
 BACKOFF_BASE = 2.0  # seconds; the wait before retry k is about BACKOFF_BASE * 2**k, jittered
 BACKOFF_MAX = 60.0
+#: A persistent server-error storm (ChEMBL answering HTTP 500 for minutes) outlasts the per-request
+#: retries above, so a paginated listing retries a failed page in OUTER rounds with a much longer
+#: wait (about OUTER_BACKOFF_BASE * 2**k seconds, capped), asking for smaller pages as it goes.
+OUTER_RETRIES = 6
+OUTER_BACKOFF_BASE = 30.0
+OUTER_BACKOFF_MAX = 600.0
+MIN_PAGE_SIZE = 50
 _sleep: Callable[[float], None] = time.sleep  # replaced in tests
 
 
@@ -55,10 +62,13 @@ def sha256_of(path: str | Path) -> str:
 
 def search_dirs() -> list[Path]:
     """Where raw files may already be: the cache, the data dir, and the data dir's sub-folders
-    (on Kaggle each attached dataset is a sub-folder of /kaggle/input)."""
+    (on Kaggle each attached dataset is a sub-folder of /kaggle/input, or of
+    /kaggle/input/datasets/<owner>/ in the newer layout)."""
     roots = [cache_dir(), data_dir()]
     try:
         roots.extend(sorted(p for p in data_dir().iterdir() if p.is_dir()))
+        # the newer Kaggle layout: /kaggle/input/datasets/<owner>/<slug>/
+        roots.extend(sorted(p for p in data_dir().glob("datasets/*/*") if p.is_dir()))
     except OSError:
         pass
     unique: list[Path] = []
@@ -211,6 +221,125 @@ def get_json(url: str, timeout: float, *, retries: int | None = None) -> dict:
     return with_retries(attempt, url, retries=retries)
 
 
+def _read_progress(path: Path, signature: str) -> tuple[list[dict], int | None]:
+    """The records an interrupted paginated fetch already holds (``([], None)`` if none, or if
+    the file is for another query). A damaged tail is dropped; whole pages before it are kept."""
+    try:
+        lines = path.read_text().splitlines()
+    except OSError:
+        return [], None
+    try:
+        header = json.loads(lines[0]) if lines else {}
+    except ValueError:
+        header = {}
+    if header.get("signature") != signature:
+        path.unlink(missing_ok=True)
+        return [], None
+    records: list[dict] = []
+    total: int | None = None
+    for line in lines[1:]:
+        try:
+            page = json.loads(line)
+        except ValueError:
+            break  # a write cut short: the pages before it are good
+        if page.get("offset") != len(records):
+            break
+        records.extend(page["records"])
+        total = page.get("total", total)
+    return records, total
+
+
+def fetch_pages(
+    get: Callable[[str, float], dict],
+    url_for: Callable[[int, int], str],
+    items_key: str,
+    compact: Callable[[dict], dict],
+    *,
+    noun: str,
+    signature: str,
+    page_size: int = 1000,
+    timeout: float = 120,
+    checkpoint: Path | None = None,
+    outer_retries: int | None = None,
+    outer_base: float | None = None,
+    outer_max: float | None = None,
+    min_page_size: int | None = None,
+) -> list[dict]:
+    """All ``compact``-ed records of an offset-paginated ChEMBL listing, resumable and patient.
+
+    ``url_for(offset, limit)`` builds a page URL (the listing must have a stable order, or
+    offsets shift); ``get`` fetches one URL and already retries transient errors by itself.
+    When a page still fails after that, the failure is a server storm: the listing waits (longer
+    each round, ``outer_base * 2**k`` seconds up to ``outer_max``), halves the page size (down to
+    ``min_page_size``; it grows back after three clean pages) and asks for the same offset again,
+    up to ``outer_retries`` rounds. Failures that cannot be transient (404, 403) are raised at once.
+
+    With a ``checkpoint`` file every page is appended as it arrives, so a run that dies (or gives
+    up) is resumed from the next offset by calling again with the same ``signature`` (the query
+    and the ChEMBL release); the file is removed when the listing is complete and checked.
+    """
+    rounds = OUTER_RETRIES if outer_retries is None else outer_retries
+    base = OUTER_BACKOFF_BASE if outer_base is None else outer_base
+    cap = OUTER_BACKOFF_MAX if outer_max is None else outer_max
+    floor = min(page_size, MIN_PAGE_SIZE if min_page_size is None else min_page_size)
+    records: list[dict] = []
+    expected: int | None = None
+    if checkpoint is not None:
+        records, expected = _read_progress(checkpoint, signature)
+        if records:
+            log.info("resuming %s at offset %d of %s", noun, len(records), expected)
+        elif not checkpoint.exists():
+            checkpoint.parent.mkdir(parents=True, exist_ok=True)
+            checkpoint.write_text(json.dumps({"signature": signature}) + "\n")
+    rng = random.Random(0)
+    size = page_size
+    storms = clean = 0
+    finished = expected is not None and len(records) >= expected
+    while not finished:
+        offset = len(records)
+        url = url_for(offset, size)
+        try:
+            page = get(url, timeout)
+        except RuntimeError as exc:
+            cause = exc.__cause__
+            if cause is None or not is_transient(cause, url) or storms >= rounds:
+                kept = f"; {len(records)} {noun} are saved in {checkpoint}" if records else ""
+                raise RuntimeError(f"{exc}{kept} (call again to resume)") from exc.__cause__
+            storms += 1
+            clean = 0
+            size = max(floor, size // 2)
+            wait = min(base * 2 ** (storms - 1) * rng.uniform(0.5, 1.0), cap)
+            log.warning(
+                "%s still failing at offset %d after its retries; round %d/%d: waiting %.0fs, "
+                "page size now %d",
+                noun, offset, storms, rounds, wait, size,
+            )  # fmt: skip
+            _sleep(wait)
+            continue
+        storms = 0
+        clean += 1
+        if clean >= 3 and size < page_size:
+            size, clean = min(page_size, size * 2), 0
+        expected = page["page_meta"]["total_count"]
+        new = [compact(item) for item in page[items_key]]
+        if checkpoint is not None and new:
+            with checkpoint.open("a") as handle:
+                handle.write(
+                    json.dumps({"offset": offset, "total": expected, "records": new}) + "\n"
+                )
+        records.extend(new)
+        finished = page["page_meta"].get("next") is None
+        if not new and not finished:
+            raise RuntimeError(f"ChEMBL returned an empty page at offset {offset} of {expected}")
+    if expected is not None and len(records) != expected:
+        if checkpoint is not None:
+            checkpoint.unlink(missing_ok=True)  # inconsistent: do not resume from it
+        raise RuntimeError(f"ChEMBL returned {len(records)} {noun}, expected {expected}")
+    if checkpoint is not None:
+        checkpoint.unlink(missing_ok=True)
+    return records
+
+
 def _chembl_sort_key(record: dict) -> tuple[int, str]:
     chembl_id = record["molecule_chembl_id"]
     digits = chembl_id.removeprefix("CHEMBL")
@@ -227,31 +356,38 @@ def fetch_chembl_approved(dest: str | Path, *, page_size: int = 1000, timeout: f
     dest = Path(dest)
     version = get_json(f"{CHEMBL_API}/status.json", timeout).get("chembl_db_version", "unknown")
     query = urllib.parse.urlencode(
-        {"max_phase": 4, "molecule_type": "Small molecule", "only": _CHEMBL_FIELDS}, safe=","
+        {
+            "max_phase": 4,
+            "molecule_type": "Small molecule",
+            "order_by": "molecule_chembl_id",  # offsets need a stable order
+            "only": _CHEMBL_FIELDS,
+        },
+        safe=",",
     )
-    url: str | None = f"{CHEMBL_API}/molecule.json?{query}&limit={page_size}&offset=0"
-    molecules: list[dict] = []
-    expected = None
-    while url:
-        page = get_json(url, timeout)
-        expected = page["page_meta"]["total_count"]
-        for m in page["molecules"]:
-            structures = m.get("molecule_structures") or {}
-            molecules.append(
-                {
-                    "molecule_chembl_id": m["molecule_chembl_id"],
-                    "pref_name": m.get("pref_name"),
-                    "max_phase": m.get("max_phase"),
-                    "first_approval": m.get("first_approval"),
-                    "withdrawn_flag": m.get("withdrawn_flag"),
-                    "natural_product": m.get("natural_product"),
-                    "canonical_smiles": structures.get("canonical_smiles"),
-                }
-            )
-        nxt = page["page_meta"].get("next")
-        url = f"https://www.ebi.ac.uk{nxt}" if nxt else None
-    if expected is not None and len(molecules) != expected:
-        raise RuntimeError(f"ChEMBL returned {len(molecules)} molecules, expected {expected}")
+
+    def compact(m: dict) -> dict:
+        structures = m.get("molecule_structures") or {}
+        return {
+            "molecule_chembl_id": m["molecule_chembl_id"],
+            "pref_name": m.get("pref_name"),
+            "max_phase": m.get("max_phase"),
+            "first_approval": m.get("first_approval"),
+            "withdrawn_flag": m.get("withdrawn_flag"),
+            "natural_product": m.get("natural_product"),
+            "canonical_smiles": structures.get("canonical_smiles"),
+        }
+
+    molecules = fetch_pages(
+        get_json,
+        lambda offset, limit: f"{CHEMBL_API}/molecule.json?{query}&limit={limit}&offset={offset}",
+        "molecules",
+        compact,
+        noun="molecules",
+        signature=f"{version}|{query}",
+        page_size=page_size,
+        timeout=timeout,
+        checkpoint=dest.with_name(dest.name + ".progress"),
+    )
     molecules.sort(key=_chembl_sort_key)
     payload = {
         "chembl_db_version": version,

@@ -37,6 +37,7 @@ import time
 from dataclasses import asdict
 from pathlib import Path
 
+from molcompat.artifacts import add_workspace_arguments, setup_runner
 from molcompat.parallel import (  # noqa: F401  (re-exported: the tests and notebooks use them)
     BLAS_ENV,
     CPU_BACKENDS,
@@ -126,7 +127,15 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--no-metabolites", action="store_true", help="leave the metabolite features out"
     )
-    p.add_argument("--methods", default="prevalence,qed,cns_mpo4,formula,logreg,gbm")
+    p.add_argument(
+        "--methods",
+        default=(
+            "prevalence,qed,cns_mpo4,formula,formula-no-physics,formula-no-metabolites,"
+            "formula-baseline,logreg,gbm"
+        ),
+        help="the formula ablations (no Physics, no metabolites, the v2 baseline link) are "
+        "compared with `formula` by paired differences; results/paper/ tabulates them",
+    )
     p.add_argument("--folds", type=int, default=5)
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--n-boot", type=int, default=1000)
@@ -148,6 +157,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="do not pre-fetch model weights in this process before starting the GPU workers",
     )
     p.add_argument("--min-coverage", type=float, default=0.9)
+    add_workspace_arguments(p)
     p.add_argument("--smoke", action="store_true", help="tiny end-to-end check (few molecules)")
     p.add_argument("--dry-run", action="store_true", help="print the plan and run nothing")
     return p
@@ -156,6 +166,7 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     started = time.time()
+    workspace = setup_runner(args)  # live logs; tracked snapshots into the cache dir
     n_cpu = args.jobs or os.cpu_count() or 1
     n_gpu = args.gpus if args.gpus is not None else detect_gpus()
     # Parallelism is across processes, so keep each one's BLAS single-threaded; children inherit.
@@ -201,7 +212,7 @@ def main(argv: list[str] | None = None) -> int:
         targets_file=args.targets_file,
         batch_size=args.batch_size,
         dry_run=args.dry_run,
-        extra_attached=args.attached_cache,
+        extra_attached=[*workspace.attached, *args.attached_cache],
         warm=not args.no_warm,
     )
     summary = {
@@ -209,6 +220,7 @@ def main(argv: list[str] | None = None) -> int:
         "n_molecules": len(smiles),
         "cpu_workers": n_cpu,
         "gpus": n_gpu,
+        "workspace": workspace.to_dict(),
         "warm": {spec: asdict(result) for spec, result in warmed.items()},
         "plan": plan.to_dict(),
     }

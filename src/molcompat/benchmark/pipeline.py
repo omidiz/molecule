@@ -54,6 +54,7 @@ class TaskOptions:
     limit: int | None = None  # keep only the first N molecules (smoke runs)
     sample: int | None = None  # keep a seeded random subset of N molecules (after ``limit``)
     sample_seed: int = 0
+    molecules: tuple[str, ...] | None = None  # keep exactly these SMILES (after ``sample``)
     # Target-bound tasks (neuro-*): the UniProt record file and the pChEMBL label thresholds.
     target_path: str | None = None
     active_pchembl: float | None = None
@@ -89,7 +90,24 @@ class TaskOptions:
             )
         if self.sample is not None:
             data = self._sampled(data)
+        if self.molecules is not None:
+            data = self._restricted(data)
         return data
+
+    def _restricted(self, data: TaskData) -> TaskData:
+        """Only the molecules named in ``molecules`` (pool order kept); every name must exist."""
+        assert self.molecules is not None
+        wanted = set(self.molecules)
+        present = {m.smiles for m in data.molecules}
+        if absent := wanted - present:
+            example = sorted(absent)[0]
+            raise ValueError(
+                f"{len(absent)} requested molecule(s) are not in the task, e.g. {example!r}"
+            )
+        keep = np.array([i for i, m in enumerate(data.molecules) if m.smiles in wanted])
+        if len(set(data.y[keep])) < 2:
+            raise ValueError("the requested molecules contain only one class")
+        return _keep(data, keep, {"restricted_to": len(keep)})
 
     def _sampled(self, data: TaskData) -> TaskData:
         """A seeded random subset of ``sample`` molecules, in the original order (bounds the cost

@@ -10,6 +10,13 @@ from molcompat.backends.base import BackendError, Item, Outcome
 TEST_DATA = Path(__file__).parent / "data"
 
 
+@pytest.fixture(autouse=True)
+def _empty_tracked_cache(tmp_path_factory, monkeypatch):
+    """The runners read the repository's tracked cache (``artifacts/``) first. Tests must not
+    depend on what a Kaggle run has committed there, so they see an empty one."""
+    monkeypatch.setenv("MOLCOMPAT_ARTIFACTS_DIR", str(tmp_path_factory.mktemp("no-artifacts")))
+
+
 @pytest.fixture
 def make_layer():
     """Factory for toy layers so tests never depend on real science.

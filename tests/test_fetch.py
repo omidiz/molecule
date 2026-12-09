@@ -359,3 +359,189 @@ def test_a_server_error_in_the_middle_of_the_chembl_pagination_does_not_restart_
     ]
     assert len(calls) == 4 and calls[2] == calls[3] and "offset=2" in calls[2]
     assert len(sleeps) == 1
+
+
+# --- a persistent server-error storm: outer rounds, smaller pages, a resumable checkpoint ------
+
+PAGES_URL = "https://www.ebi.ac.uk/chembl/api/data/thing.json"
+
+
+def storm_error():
+    """What `get_json` raises once its own retries are used up on HTTP 500."""
+    exc = RuntimeError("could not download (after 6 attempts): HTTP Error 500")
+    exc.__cause__ = http_error(500)
+    return exc
+
+
+class FakeListing:
+    """An offset-paginated listing of ``n`` items whose requests can be scripted to fail."""
+
+    def __init__(self, n=10, failures=()):
+        self.n = n
+        self.failures = list(failures)  # one entry per request: None (serve) or an exception
+        self.requests: list[tuple[int, int]] = []
+
+    def url_for(self, offset, limit):
+        return f"{PAGES_URL}?limit={limit}&offset={offset}"
+
+    def get(self, url, timeout):
+        query = dict(part.split("=") for part in url.split("?")[1].split("&"))
+        offset, limit = int(query["offset"]), int(query["limit"])
+        self.requests.append((offset, limit))
+        step = self.failures.pop(0) if self.failures else None
+        if step is not None:
+            raise step
+        end = min(self.n, offset + limit)
+        return {
+            "page_meta": {"total_count": self.n, "next": "more" if end < self.n else None},
+            "things": [{"id": i} for i in range(offset, end)],
+        }
+
+    def run(self, **kwargs):
+        options = {"noun": "things", "signature": "sig", "page_size": 4, "timeout": 1}
+        options.update(kwargs)
+        return F.fetch_pages(self.get, self.url_for, "things", lambda r: {"id": r["id"]}, **options)
+
+
+@pytest.fixture
+def waits(monkeypatch):
+    waited: list[float] = []
+    monkeypatch.setattr(F, "_sleep", waited.append)
+    return waited
+
+
+def test_pages_are_collected_in_order_and_the_checkpoint_is_removed(tmp_path, waits):
+    listing = FakeListing(10)
+    progress = tmp_path / "x.progress"
+    records = listing.run(checkpoint=progress)
+    assert [r["id"] for r in records] == list(range(10))
+    assert listing.requests == [(0, 4), (4, 4), (8, 4)] and waits == []
+    assert not progress.exists()
+
+
+def test_a_storm_waits_in_long_outer_rounds_and_asks_for_smaller_pages(waits):
+    listing = FakeListing(10, failures=[None, storm_error(), storm_error(), storm_error()])
+    records = listing.run(page_size=8, min_page_size=2, outer_base=30, outer_max=600)
+    assert [r["id"] for r in records] == list(range(10))
+    # the page at offset 8 failed three times: the size halves each round, and each wait is
+    # longer than the last (a jittered 30, 60, 120 seconds), far beyond the per-request retries
+    assert [limit for _, limit in listing.requests[1:5]] == [8, 4, 2, 2]
+    assert len(waits) == 3 and 15 <= waits[0] <= 30 and waits[1] > waits[0] and waits[2] > waits[1]
+    assert max(waits) <= 600
+
+
+def test_outer_waits_are_capped(waits):
+    listing = FakeListing(3, failures=[storm_error()] * 5)
+    listing.run(page_size=4, outer_retries=5, outer_base=100, outer_max=150)
+    assert len(waits) == 5 and max(waits) <= 150
+
+
+def test_the_page_size_grows_back_after_clean_pages(waits):
+    listing = FakeListing(40, failures=[storm_error()])
+    listing.run(page_size=8, min_page_size=2)
+    sizes = [limit for _, limit in listing.requests]
+    assert sizes[:4] == [8, 4, 4, 4] and sizes[4] == 8  # grown back after three clean pages
+
+
+def test_a_storm_that_does_not_end_gives_up_and_a_rerun_resumes_at_its_offset(tmp_path, waits):
+    progress = tmp_path / "x.progress"
+    storm = FakeListing(10, failures=[None, None] + [storm_error()] * 10)
+    with pytest.raises(RuntimeError, match=r"8 things are saved .*call again to resume"):
+        storm.run(checkpoint=progress, outer_retries=2)
+    assert progress.exists() and len(waits) == 2
+
+    calm = FakeListing(10)  # the server recovered: only the missing part is requested
+    records = calm.run(checkpoint=progress)
+    assert [r["id"] for r in records] == list(range(10))
+    assert calm.requests == [(8, 4)] and not progress.exists()
+
+
+def test_errors_that_cannot_be_transient_are_not_retried(waits):
+    bad = RuntimeError("could not download: HTTP Error 404")
+    bad.__cause__ = http_error(404)
+    with pytest.raises(RuntimeError, match="404"):
+        FakeListing(10, failures=[bad]).run()
+    assert waits == []
+    no_cause = RuntimeError("something else")
+    with pytest.raises(RuntimeError, match="something else"):
+        FakeListing(10, failures=[no_cause]).run()
+
+
+def test_a_checkpoint_of_another_query_or_release_is_discarded(tmp_path):
+    progress = tmp_path / "x.progress"
+    first = FakeListing(10, failures=[None, storm_error()])
+    with pytest.raises(RuntimeError):
+        first.run(checkpoint=progress, outer_retries=0, signature="ChEMBL_36|query")
+    fresh = FakeListing(10)
+    fresh.run(checkpoint=progress, signature="ChEMBL_37|query")
+    assert fresh.requests[0] == (0, 4)  # started over: the old pages were not trusted
+
+
+def test_a_damaged_checkpoint_tail_is_ignored(tmp_path):
+    progress = tmp_path / "x.progress"
+    header = json.dumps({"signature": "sig"})
+    page = json.dumps({"offset": 0, "total": 10, "records": [{"id": i} for i in range(4)]})
+    progress.write_text(f'{header}\n{page}\n{{"offset": 4, "total": 10, "reco')  # cut mid-write
+    listing = FakeListing(10)
+    records = listing.run(checkpoint=progress)
+    assert [r["id"] for r in records] == list(range(10)) and listing.requests[0] == (4, 4)
+    skipped = tmp_path / "y.progress"
+    skipped.write_text(f"{header}\n{json.dumps({'offset': 99, 'records': [{'id': 7}]})}\n")
+    assert FakeListing(10).run(checkpoint=skipped)[0]["id"] == 0  # a page out of place: dropped
+
+
+def test_a_short_listing_is_refused_and_its_checkpoint_removed(tmp_path):
+    progress = tmp_path / "x.progress"
+    listing = FakeListing(10)
+    listing.n = 10
+    original = listing.get
+
+    def lying_total(url, timeout):
+        page = original(url, timeout)
+        page["page_meta"]["total_count"] = 99
+        return page
+
+    listing.get = lying_total
+    with pytest.raises(RuntimeError, match="returned 10 things, expected 99"):
+        listing.run(checkpoint=progress)
+    assert not progress.exists()
+
+
+def test_an_empty_page_in_the_middle_is_an_error(waits):
+    listing = FakeListing(10)
+    original = listing.get
+
+    def empty(url, timeout):
+        page = original(url, timeout)
+        page["things"] = []
+        page["page_meta"]["next"] = "more"
+        return page
+
+    listing.get = empty
+    with pytest.raises(RuntimeError, match="empty page at offset 0"):
+        listing.run()
+
+
+def test_the_approved_snapshot_survives_a_server_storm_and_resumes(tmp_path, monkeypatch, waits):
+    """End to end through `fetch_chembl_approved`: the second page 500s past its per-request
+    retries once; the snapshot still completes, with a longer wait and a smaller page."""
+    urls: list[str] = []
+    fake_chembl(monkeypatch, urls=urls)
+    real = F.get_json
+    state = {"failed": False}
+
+    def flaky(url, timeout):
+        if "offset=2" in url and not state["failed"]:
+            state["failed"] = True
+            raise storm_error()
+        return real(url, timeout)
+
+    monkeypatch.setattr(F, "get_json", flaky)
+    path = F.fetch_chembl_approved(tmp_path / "snap.json", page_size=4)
+    assert [m["molecule_chembl_id"] for m in json.loads(path.read_text())["molecules"]] == [
+        "CHEMBL1",
+        "CHEMBL2",
+        "CHEMBL10",
+    ]
+    assert len(waits) == 1 and waits[0] >= 15
+    assert not list(tmp_path.glob("*.progress"))

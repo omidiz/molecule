@@ -81,10 +81,10 @@ def discover_attached_shards(
     """Feature-cache shard directories already present on this machine, read-only.
 
     Looks for ``<backend>/shards/shard_*`` below every dataset folder of the input directory
-    (``/kaggle/input/<dataset>/``, so ``/kaggle/input/molcompat-step4-cache/cache/...`` is found
-    wherever the cache sits in it), below any ``roots`` given, and below the paths in
-    ``$MOLCOMPAT_ATTACHED_CACHES``. Empty shards are ignored. The result is sorted and has no
-    duplicates; nothing is written.
+    (``/kaggle/input/<dataset>/`` or the newer ``/kaggle/input/datasets/<owner>/<slug>/``, so
+    ``.../molcompat-step4-cache/cache/...`` is found wherever the cache sits in it), below any
+    ``roots`` given, and below the paths in ``$MOLCOMPAT_ATTACHED_CACHES``. Empty shards are
+    ignored. The result is sorted and has no duplicates; nothing is written.
     """
     from molcompat.runtime import data_dir
 
@@ -93,6 +93,8 @@ def discover_attached_shards(
     bases += [Path(p) for p in env.get(ATTACHED_ENV, "").split(os.pathsep) if p]
     try:
         bases += [p for p in sorted(data_dir().iterdir()) if p.is_dir()]
+        # the newer Kaggle layout: /kaggle/input/datasets/<owner>/<slug>/...
+        bases += [p for p in sorted(data_dir().glob("datasets/*/*")) if p.is_dir()]
     except OSError:
         pass  # no input directory here (a laptop): nothing is attached
     found: set[Path] = set()
@@ -136,18 +138,36 @@ def _write_molecules(path: Path, smiles: list[str]) -> Path:
     return path
 
 
+def _configured_availability(name: str, options: Mapping[str, Any]):
+    """The registered backend's answer for this spec's options, or None when it has none: the
+    class is unknown here, the spec sets no options, or it does not override ``availability_for``
+    (so the listing's verdict stands)."""
+    from molcompat.backends.base import FeatureBackend
+    from molcompat.backends.registry import BACKENDS
+
+    cls = BACKENDS.get(name)
+    if cls is None or not options:
+        return None
+    if cls.availability_for.__func__ is FeatureBackend.availability_for.__func__:
+        return None
+    return cls.availability_for(options)
+
+
 def unusable_reason(
     spec: str, listing: Mapping[str, Any], n_gpu: int, targets_file: str | None
 ) -> str | None:
     """Why ``spec`` cannot run here, or None when it can."""
     from molcompat.backends.registry import parse_spec
 
-    name, _ = parse_spec(spec)
+    name, options = parse_spec(spec)
     info = listing.get(name)
     if info is None:
         return f"unknown backend {name!r}"
     if not info.availability.ok:
-        return f"not usable here: {info.availability.detail}"
+        # a spec may point at its own executable (Boltz-2 in an isolated venv, ``command=``)
+        configured = _configured_availability(name, options)
+        if configured is None or not configured.ok:
+            return f"not usable here: {(configured or info.availability).detail}"
     if name not in CPU_BACKENDS and n_gpu < 1:
         return "needs a GPU and none is visible"
     if info.scope in ("target", "pair") and not targets_file:

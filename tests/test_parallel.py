@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from molcompat import Molecule
+from molcompat import Molecule, parallel
 from molcompat.backends import FeatureCache, Preparation, Record
 from molcompat.backends.base import BackendUnavailable
 from molcompat.backends.precompute import count_pending
@@ -344,3 +344,28 @@ def test_the_cache_report_counts_what_attached_shards_already_hold(make_backend,
     assert built == ["mace", "mace"]
     no_gpu = cache_report(["mace"], **{**kwargs, "n_gpu": 0})
     assert no_gpu == {}  # cannot run here: the plan reports that, not the cache report
+
+
+# --- a spec can point at its own executable ----------------------------------------------------
+
+
+def test_a_spec_command_makes_an_off_path_backend_usable(tmp_path, monkeypatch):
+    """Boltz-2 lives in its own venv, so ``boltz`` is not on PATH; the spec's ``command=``
+    decides, and a spec without it (or with a bad one) is still reported as unusable."""
+    from molcompat.backends.biology import boltz2
+
+    monkeypatch.setattr(boltz2.shutil, "which", lambda name: None)
+    exe = tmp_path / "boltz_venv" / "bin" / "boltz"
+    exe.parent.mkdir(parents=True)
+    exe.write_text("#!/bin/sh\n")
+    exe.chmod(0o755)
+    off_path = listing(boltz2=Listing("biology", "pair", Availability(False, "not on PATH")))
+    reason = parallel.unusable_reason
+    assert "not usable here: not on PATH" in reason("boltz2", off_path, 1, "t.json")
+    assert reason(f"boltz2:command={exe}", off_path, 1, "t.json") is None
+    assert "needs a GPU" in reason(f"boltz2:command={exe}", off_path, 0, "t.json")
+    bad = reason(f"boltz2:command={tmp_path}/nope/boltz", off_path, 1, "t.json")
+    assert bad is not None and "cannot find an executable" in bad
+    # backends without a configurable executable keep the listing's verdict
+    mace_off = listing(mace=Listing("physics", "molecule", Availability(False, "no mace")))
+    assert "no mace" in reason("mace:model=medium", mace_off, 1, None)
