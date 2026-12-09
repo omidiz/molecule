@@ -1,0 +1,36 @@
+{
+  "marker": "molcompat-feature-cache",
+  "schema": 1,
+  "key_version": 1,
+  "name": "mace",
+  "fingerprint": "dea5bc57ebeb",
+  "layer": "physics",
+  "scope": "molecule",
+  "feature_names": [
+    "mace_n_conformers",
+    "mace_strain_median_kcal",
+    "mace_strain_max_kcal",
+    "mace_mmff_gap_kcal"
+  ],
+  "config": {
+    "model": "medium",
+    "dtype": "float64",
+    "relax_steps": 0,
+    "fmax": 0.05,
+    "conformers": {
+      "algorithm": 1,
+      "n_confs": 30,
+      "seed": 42,
+      "prune_rms": 0.5,
+      "max_iters": 2000,
+      "mmff_variant": "MMFF94",
+      "unspecified_stereo": "pin"
+    }
+  },
+  "versions": {
+    "rdkit": "2026.09.3",
+    "mace-torch": "0.3.17",
+    "torch": "2.11.0+cu130",
+    "ase": "3.30.0"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "marker": "molcompat-feature-cache",
+  "schema": 1,
+  "key_version": 1,
+  "name": "esm2",
+  "fingerprint": "0f4ab3b6aed4",
+  "layer": "biology",
+  "scope": "target",
+  "feature_names": [
+    "esm2_length",
+    "esm2_has_pocket",
+    "esm2_pocket_n",
+    "esm2_wt_logprob_mean",
+    "esm2_entropy_mean",
+    "esm2_pocket_wt_logprob_mean",
+    "esm2_pocket_entropy_mean"
+  ],
+  "config": {
+    "model": "facebook/esm2_t33_650M_UR50D",
+    "revision": null,
+    "dtype": "float32",
+    "max_window": 1022,
+    "stride": 511
+  },
+  "versions": {
+    "transformers": "5.20.2",
+    "torch": "2.11.0+cu130"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "marker": "molcompat-feature-cache",
+  "schema": 1,
+  "key_version": 1,
+  "name": "rdkit_strain",
+  "fingerprint": "c591d05eab5f",
+  "layer": "physics",
+  "scope": "molecule",
+  "feature_names": [
+    "rdkit_strain_n_conformers",
+    "rdkit_strain_converged_fraction",
+    "rdkit_strain_median_kcal",
+    "rdkit_strain_max_kcal",
+    "rdkit_strain_rgyr_angstrom",
+    "rdkit_strain_npr1",
+    "rdkit_strain_npr2",
+    "rdkit_strain_pbf_angstrom",
+    "rdkit_strain_n_unspecified_stereo"
+  ],
+  "config": {
+    "algorithm": 1,
+    "n_confs": 30,
+    "seed": 42,
+    "prune_rms": 0.5,
+    "max_iters": 2000,
+    "mmff_variant": "MMFF94",
+    "unspecified_stereo": "pin"
+  },
+  "versions": {
+    "rdkit": "2026.09.3"
+  }
+}

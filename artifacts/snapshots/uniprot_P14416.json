@@ -1,0 +1,74 @@
+{
+"accession": "P14416",
+"binding_sites": [
+{
+"end": 114,
+"evidence": [
+"PDB:8TZQ",
+"PDB:8U02",
+"PubMed:39103320"
+],
+"ligand": "dopamine",
+"ligand_id": "ChEBI:CHEBI:59905",
+"modifiers": [
+"EXACT",
+"EXACT"
+],
+"start": 114
+},
+{
+"end": 193,
+"evidence": [
+"PDB:8TZQ",
+"PDB:8U02",
+"PubMed:39103320"
+],
+"ligand": "dopamine",
+"ligand_id": "ChEBI:CHEBI:59905",
+"modifiers": [
+"EXACT",
+"EXACT"
+],
+"start": 193
+},
+{
+"end": 197,
+"evidence": [
+"PDB:8TZQ",
+"PDB:8U02",
+"PubMed:39103320"
+],
+"ligand": "dopamine",
+"ligand_id": "ChEBI:CHEBI:59905",
+"modifiers": [
+"EXACT",
+"EXACT"
+],
+"start": 197
+},
+{
+"end": 393,
+"evidence": [
+"PDB:8TZQ",
+"PDB:8U02",
+"PubMed:39103320"
+],
+"ligand": "dopamine",
+"ligand_id": "ChEBI:CHEBI:59905",
+"modifiers": [
+"EXACT",
+"EXACT"
+],
+"start": 393
+}
+],
+"entry_name": "DRD2_HUMAN",
+"entry_version": 255,
+"gene": "DRD2",
+"organism": "Homo sapiens",
+"protein": "Dopamine receptor D2",
+"sequence": "MDPLNLSWYDDDLERQNWSRPFNGSDGKADRPHYNYYATLLTLLIAVIVFGNVLVCMAVSREKALQTTTNYLIVSLAVADLLVATLVMPWVVYLEVVGEWKFSRIHCDIFVTLDVMMCTASILNLCAISIDRYTAVAMPMLYNTRYSSKRRVTVMISIVWVLSFTISCPLLFGLNNADQNECIIANPAFVVYSSIVSFYVPFIVTLLVYIKIYIVLRRRRKRVNTKRSSRAFRAHLRAPLKGNCTHPEDMKLCTVIMKSNGSFPVNRRRVEAARRAQELEMEMLSSTSPPERTRYSPIPPSHHQLTLPDPSHHGLHSTPDSPAKPEKNGHAKDHPKIAKIFEIQTMPNGKTRTSLKTMSRRKLSQQKEKKATQMLAIVLGVFIICWLPFFITHILNIHCDCNIPPVLYSAFTWLGYVNSAVNPIIYTTFNIEFRKAFLKILHC",
+"sequence_length": 443,
+"sequence_version": 2,
+"taxon_id": 9606
+}
