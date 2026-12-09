@@ -1,0 +1,63 @@
+{
+  "arguments": {
+    "approved_path": null,
+    "artifacts": "/kaggle/working/molecule/artifacts",
+    "attached_cache": [],
+    "batch_size": 64,
+    "biology": [],
+    "cache_root": null,
+    "clintox_path": null,
+    "dry_run": false,
+    "folds": 5,
+    "gpus": null,
+    "jobs": null,
+    "mace": "mace:model=medium",
+    "metabolites": "auto",
+    "methods": "prevalence,qed,cns_mpo4,formula,formula-no-physics,formula-no-metabolites,formula-baseline,logreg,gbm",
+    "min_coverage": 0.9,
+    "n_boot": 1000,
+    "no_mace": false,
+    "no_metabolites": false,
+    "no_repo_cache": false,
+    "no_warm": false,
+    "out": "results/step4_v3_benchmark",
+    "physics": null,
+    "seed": 0,
+    "smoke": false,
+    "target_name": null,
+    "targets_file": null,
+    "tasks": [
+      "clintox-tox",
+      "clintox-approved",
+      "approved-withdrawn"
+    ]
+  },
+  "cpu_workers": 4,
+  "environment": {
+    "cache_dir": "/kaggle/working/cache",
+    "cuda_available": true,
+    "cuda_devices": [
+      "Tesla T4",
+      "Tesla T4"
+    ],
+    "data_dir": "/kaggle/input",
+    "numpy": "2.1.3",
+    "on_kaggle": true,
+    "output_dir": "/kaggle/working",
+    "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+    "python": "3.13.16",
+    "rdkit": "2026.09.3",
+    "torch": "2.11.0+cu130"
+  },
+  "git_commit": "885df154e69a79a2e2015c65fd905e5614642b47",
+  "gpus": 2,
+  "skipped": {},
+  "timings_seconds": {
+    "precompute_phase_0": 2.7,
+    "precompute_phase_1": 2.7,
+    "total": 1103.1,
+    "train_approved-withdrawn": 467.7,
+    "train_clintox-approved": 268.4,
+    "train_clintox-tox": 342.7
+  }
+}

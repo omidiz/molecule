@@ -4,9 +4,9 @@ Built by `scripts/build_paper_artifacts.py` from the tracked `results/`; nothing
 
 ## Sources
 
-- clintox-tox: `results/step4_v2_benchmark/clintox-tox/benchmark.json`
-- clintox-approved: `results/step4_v2_benchmark/clintox-approved/benchmark.json`
-- approved-withdrawn: `results/step4_v2_benchmark/approved-withdrawn/benchmark.json`
+- clintox-tox: `results/step4_v3_benchmark/clintox-tox/benchmark.json`
+- clintox-approved: `results/step4_v3_benchmark/clintox-approved/benchmark.json`
+- approved-withdrawn: `results/step4_v3_benchmark/approved-withdrawn/benchmark.json`
 - neuro-drd2: `results/step5_planner/neuro-drd2/benchmark.json`
 - neuro-5ht2a: `results/step5_planner/neuro-5ht2a/benchmark.json`
 
@@ -20,6 +20,7 @@ Built by `scripts/build_paper_artifacts.py` from the tracked `results/`; nothing
 ## Files
 
 - `ablation_groups.md`
+- `ablation_groups.tex`
 - `ablation_versions.md`
 - `ablation_versions.tex`
 - `fig_pareto2d_step5_planner_neuro-5ht2a.pdf`
@@ -40,6 +41,5 @@ Built by `scripts/build_paper_artifacts.py` from the tracked `results/`; nothing
 
 ## Skipped
 
-- ablation_groups: no rows yet: No ablation variant has been run yet: add formula-no-physics and formula-no-metabolites (and formula-baseline) to the Step 4 --methods.
 - pareto/step5_planner/neuro-5ht2a/3d: needs three varying objectives, found 2 (chemistry, physics)
 - pareto/step5_planner/neuro-drd2/3d: needs three varying objectives, found 2 (chemistry, physics)
