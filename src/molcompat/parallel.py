@@ -9,8 +9,9 @@ package so the scripts stay thin and the logic is unit-tested.
   never share a writer). A worker also READS every other shard directory, so a re-run skips work
   anything already holds.
 * ``discover_attached_shards`` finds feature caches attached to the notebook as Kaggle Datasets
-  (``/kaggle/input/<dataset>/.../<backend>/shards/shard_*``), so cached MACE / RDKit features are
-  never recomputed; they are read-only inputs.
+  or as another notebook's output (``/kaggle/input/{datasets,notebooks}/<user>/<slug>/.../
+  <backend>/shards/shard_*``), so cached MACE / RDKit features are never recomputed; they are
+  read-only inputs.
 * ``warm_backends`` fetches model weights ONCE in the calling process before GPU workers start,
   but only for backends that still have molecules to compute. Two workers that both find the
   weights missing download the same file at once and corrupt or race on it; a backend that
@@ -22,16 +23,18 @@ import subprocess
 import sys
 import tempfile
 from collections.abc import Callable, Collection, Mapping, Sequence
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
 from molcompat.backends.base import BackendUnavailable
+from molcompat.runtime import ATTACHED_ENV, attached_roots  # noqa: F401 (ATTACHED_ENV re-exported)
 
 CPU_BACKENDS = frozenset({"rdkit_strain"})
 BLAS_ENV = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS")
-ATTACHED_ENV = "MOLCOMPAT_ATTACHED_CACHES"  # extra cache roots, separated like PATH
-SHARD_DEPTH = 4  # how far below a dataset folder to look for <backend>/shards/shard_*
+#: how far below an attached input to look for ``<backend>/shards/shard_*``: Step 5's biology
+#: caches sit at ``<mount>/cache/step5/biology/<task>/<backend>/shards/shard_*`` (5 folders down)
+SHARD_DEPTH = 7
 
 
 # --- hardware --------------------------------------------------------------------------------
@@ -80,23 +83,15 @@ def discover_attached_shards(
 ) -> list[Path]:
     """Feature-cache shard directories already present on this machine, read-only.
 
-    Looks for ``<backend>/shards/shard_*`` below every dataset folder of the input directory
-    (``/kaggle/input/<dataset>/`` or the newer ``/kaggle/input/datasets/<owner>/<slug>/``, so
-    ``.../molcompat-step4-cache/cache/...`` is found wherever the cache sits in it), below any
-    ``roots`` given, and below the paths in ``$MOLCOMPAT_ATTACHED_CACHES``. Empty shards are
-    ignored. The result is sorted and has no duplicates; nothing is written.
+    Looks for ``<backend>/shards/shard_*`` below every attached input (``molcompat.runtime.
+    attached_roots``: ``/kaggle/input/<dataset>/``, a Dataset at ``/kaggle/input/datasets/<user>/
+    <slug>/``, another notebook's output at ``/kaggle/input/notebooks/<user>/<slug>/``, and the
+    paths in ``$MOLCOMPAT_ATTACHED_CACHES``), so ``.../cache/step4/...`` is found wherever the cache
+    sits in it, and below any ``roots`` given. Empty shards are ignored. The result is sorted and
+    has no duplicates; nothing is written.
     """
-    from molcompat.runtime import data_dir
-
-    env = os.environ if environ is None else environ
     bases: list[Path] = [Path(r) for r in roots or ()]
-    bases += [Path(p) for p in env.get(ATTACHED_ENV, "").split(os.pathsep) if p]
-    try:
-        bases += [p for p in sorted(data_dir().iterdir()) if p.is_dir()]
-        # the newer Kaggle layout: /kaggle/input/datasets/<owner>/<slug>/...
-        bases += [p for p in sorted(data_dir().glob("datasets/*/*")) if p.is_dir()]
-    except OSError:
-        pass  # no input directory here (a laptop): nothing is attached
+    bases += attached_roots(environ)
     found: set[Path] = set()
     for base in bases:
         for depth in range(SHARD_DEPTH):
@@ -130,6 +125,14 @@ class Plan:
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
+
+    def without_backends(self, names: Collection[str]) -> "Plan":
+        """The plan without the workers of the backends ``names`` (nothing is left for them to
+        compute, so starting them would only import torch / RDKit to find that out). The specs,
+        shards to read and everything else stay, so the layers still read what the caches hold."""
+        drop = set(names)
+        kept = [[w for w in phase if w.label.split("/")[0] not in drop] for phase in self.phases]
+        return replace(self, phases=[phase for phase in kept if phase])
 
 
 def _write_molecules(path: Path, smiles: list[str]) -> Path:

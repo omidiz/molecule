@@ -369,3 +369,23 @@ def test_a_spec_command_makes_an_off_path_backend_usable(tmp_path, monkeypatch):
     # backends without a configurable executable keep the listing's verdict
     mace_off = listing(mace=Listing("physics", "molecule", Availability(False, "no mace")))
     assert "no mace" in reason("mace:model=medium", mace_off, 1, None)
+
+
+def test_a_plan_can_drop_the_workers_of_backends_with_nothing_left_to_compute(tmp_path):
+    plan = plan_precompute(
+        ["CCO", "CCN", "CCC", "CCCC"],
+        ["rdkit_strain", "mace"],
+        n_cpu=2,
+        n_gpu=2,
+        cache_root=tmp_path,
+        listing=listing(),
+        write=False,
+    )
+    labels = [w.label for phase in plan.phases for w in phase]
+    assert labels == ["rdkit_strain/cpu0", "rdkit_strain/cpu1", "mace/gpu0", "mace/gpu1"]
+    only_mace = plan.without_backends({"rdkit_strain"})
+    assert [w.label for phase in only_mace.phases for w in phase] == ["mace/gpu0", "mace/gpu1"]
+    assert only_mace.physics == plan.physics and only_mace.shard_dirs == plan.shard_dirs
+    assert plan.without_backends({"rdkit_strain", "mace"}).phases == []  # no empty phases kept
+    assert plan.without_backends(()).phases == plan.phases and len(plan.phases) == 2
+    assert len([w for phase in plan.phases for w in phase]) == 4  # the original is untouched

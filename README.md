@@ -345,10 +345,15 @@ core) and writes `results/step5_planner/` (per task: benchmark files, `planner.j
 Boltz-2 is far too slow for a pool, so it runs on a bounded subset (default 120 molecules per
 target, `--n-molecules`) of `neuro-drd2` / `neuro-5ht2a`: the top of the cheap (Chemistry +
 Physics) Pareto ranking under the Step 5 formula plus 25% random controls, chosen without looking
-at labels. Boltz-2 runs in an isolated virtualenv (`--boltz-cmd /path/to/boltz`, or
-`--boltz-venv DIR` / `--auto-venv` to create `/tmp/boltz_venv`; the notebook's numpy>=2 /
-mace-torch stack is never touched), only the compact scalar features reach the tracked cache, and
-the planner is replayed with three real objectives. Results: `results/step6_boltz2/<task>/`
+at labels (`--max-molecules 1000` is the pool whose Physics Step 5 cached; nothing is computed for
+the pool, Physics is only read from the caches, and `rdkit_strain` / MACE run for the subset
+only). Boltz-2 runs in an isolated virtualenv (`--boltz-cmd /path/to/boltz`, or
+`--boltz-venv DIR` / `--auto-venv` to create `/tmp/boltz_venv`; on Kaggle's Python 3.13 that is a
+Python 3.12 venv built with `uv`; the notebook's numpy>=2 / mace-torch stack is never touched). On a
+T4, `--no_kernels` is added when this boltz lists it (`--boltz-kernels auto|on|off`).
+`--boltz-msa-server` asks the public MSA server ONCE per target (the sequences leave the machine)
+and reuses that MSA for every ligand; `--boltz-msa-dir` keeps it for later runs. Only the compact
+scalar features reach the tracked cache, and the planner is replayed with three real objectives. Results: `results/step6_boltz2/<task>/`
 (`selection.csv`, `boltz2_features.csv`, `boltz2_signal.csv`, `objectives.csv`, the benchmark files,
 `planner.*`, `pareto_front.csv`). The subset is a *biased* sample, so its benchmark numbers are not
 estimates for the pool and the planner replay is in-sample; the Boltz-2 / GPU path itself has only
@@ -364,6 +369,19 @@ compute fraction) and of the 2D / 3D Pareto fronts with the top candidates highl
 replays, constant Step 5 Biology objective, biased Step 6 subset). A table or figure whose input
 is missing is skipped and listed. `pip install -e ".[paper]"` for matplotlib.
 
+Everything on Kaggle goes through one entry point, which also rebuilds `results/paper/` and pushes:
+
+```python
+!cd molecule && python scripts/kaggle_run.py --stage step6 --step6-args "--max-molecules 1000 --auto-venv --boltz-msa-server"
+!cd molecule && python scripts/kaggle_run.py --stage migrate --dry-run   # what attached caches would move into artifacts/
+!cd molecule && python scripts/kaggle_run.py --stage migrate             # ...then do it, once; the attachments can go
+```
+
+Notebook outputs attached to a notebook (`/kaggle/input/notebooks/<user>/<slug>/cache/step4`, `.../step5`,
+and the snapshot JSON / CSV files directly under `.../cache/`) are read like Datasets
+(`/kaggle/input/datasets/<user>/<slug>/`); a stage run exports their rows and snapshots into
+`artifacts/` too (`--no-export-attached` to skip), so one run retires the attachments for good.
+
 Reliability on Kaggle: ChEMBL / UniProt / dataset downloads retry transient HTTP 5xx and network
 errors with exponential backoff (a mid-pagination 500 no longer kills a run); model weights (MACE,
 ESM-2, Boltz-2) are fetched once in the main process before the GPU workers start, so the two T4
@@ -376,6 +394,7 @@ offline `pytest` on tiny fixtures.
 
 Not verified in this repository: the MACE, ESM-2 and Boltz-2 paths of the Kaggle scripts (their
 plan is unit-tested and Boltz-2 is exercised through a fake `boltz` executable; the models were
-never run here), the real ChEMBL / UniProt downloads, the isolated-venv installation of `boltz`,
-and any full-size real-data run or planner replay (only synthetic pools and tiny fixtures). The
+never run here), the real ChEMBL / UniProt downloads, the isolated-venv installation of `boltz` (the `uv` route to Python 3.12 included), the `--no_kernels`
+decision on a real T4, the MSA-server reuse against a real boltz, the Kaggle `/kaggle/input` mounts
+themselves (faked with temporary directories), and any full-size real-data run or planner replay (only synthetic pools and tiny fixtures). The
 formula-selection fix was verified on synthetic fixtures only.

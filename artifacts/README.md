@@ -13,3 +13,8 @@ The repository's tracked, compact cache (written by `molcompat.artifacts`, norma
 Model weights, logs and raw model outputs (Boltz-2 MSAs, CIFs) are never exported, and no file
 above 25 MB is written or pushed. The Kaggle scripts read this folder like an attached dataset, so
 a fresh notebook computes only what the repository does not hold yet.
+
+Migrating attachments: `python scripts/kaggle_run.py --stage migrate` (add `--dry-run` to list it)
+copies what this folder lacks from the attached Datasets (`/kaggle/input/datasets/<user>/<slug>/`)
+and notebook outputs (`/kaggle/input/notebooks/<user>/<slug>/cache/...`) into `cache/<backend>/shards/shard_attached/`
+and `snapshots/`, with the 25 MB per-file guard; a normal stage run does the same after it finishes.

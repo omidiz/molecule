@@ -5,6 +5,7 @@ import os
 import platform
 import random
 import sys
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -15,6 +16,11 @@ KAGGLE_WORKING = Path("/kaggle/working")
 DATA_DIR_ENV = "MOLCOMPAT_DATA_DIR"
 OUTPUT_DIR_ENV = "MOLCOMPAT_OUTPUT_DIR"
 CACHE_DIR_ENV = "MOLCOMPAT_CACHE_DIR"
+ATTACHED_ENV = "MOLCOMPAT_ATTACHED_CACHES"  # extra cache roots, separated like PATH
+#: The newer Kaggle layout mounts every attachment two levels down: a Dataset at
+#: ``/kaggle/input/datasets/<user>/<slug>/`` and another notebook's output at
+#: ``/kaggle/input/notebooks/<user>/<slug>/`` (its ``/kaggle/working``: ``cache/step4``, ...).
+KAGGLE_MOUNT_KINDS = ("datasets", "notebooks")
 
 
 def is_kaggle() -> bool:
@@ -26,6 +32,33 @@ def data_dir() -> Path:
     if override := os.environ.get(DATA_DIR_ENV):
         return Path(override)
     return KAGGLE_INPUT if is_kaggle() else Path.cwd() / "data"
+
+
+def attached_roots(environ: Mapping[str, str] | None = None) -> list[Path]:
+    """Every attached input to look for earlier caches and dataset snapshots in.
+
+    The directories named by ``$MOLCOMPAT_ATTACHED_CACHES`` (separated like ``PATH``), each
+    sub-folder of the input directory (the older layout, ``/kaggle/input/<slug>/``), and the
+    two-level mounts of the newer one: ``<input>/datasets/<user>/<slug>/`` (a Dataset) and
+    ``<input>/notebooks/<user>/<slug>/`` (another notebook's output). Existing directories only,
+    sorted, without duplicates; nothing is read or written.
+    """
+    env = os.environ if environ is None else environ
+    roots = [Path(p) for p in env.get(ATTACHED_ENV, "").split(os.pathsep) if p]
+    base = data_dir()
+    try:
+        roots += [
+            p for p in sorted(base.iterdir()) if p.is_dir() and p.name not in KAGGLE_MOUNT_KINDS
+        ]
+        for kind in KAGGLE_MOUNT_KINDS:
+            roots += [p for p in sorted(base.glob(f"{kind}/*/*")) if p.is_dir()]
+    except OSError:
+        pass  # no input directory here (a laptop): nothing is attached
+    unique: list[Path] = []
+    for root in roots:
+        if root not in unique:
+            unique.append(root)
+    return unique
 
 
 def output_dir() -> Path:

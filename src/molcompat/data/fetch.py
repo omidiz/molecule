@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TypeVar
 
-from molcompat.runtime import cache_dir, data_dir
+from molcompat.runtime import attached_roots, cache_dir, data_dir
 
 USER_AGENT = "molcompat-data-fetch"
 CHEMBL_API = "https://www.ebi.ac.uk/chembl/api/data"
@@ -60,20 +60,24 @@ def sha256_of(path: str | Path) -> str:
     return digest.hexdigest()
 
 
+#: Where, inside an attached input, a run's dataset snapshots may sit: its root (a Dataset made of
+#: the files), ``cache/`` (another notebook's ``/kaggle/working/cache``, where the loaders wrote
+#: their downloads) and the layouts of this repository's own ``artifacts/``.
+MOUNT_SNAPSHOT_SUBDIRS = ("", "cache", "snapshots", "artifacts/snapshots")
+
+
 def search_dirs() -> list[Path]:
-    """Where raw files may already be: the cache, the data dir, and the data dir's sub-folders
-    (on Kaggle each attached dataset is a sub-folder of /kaggle/input, or of
-    /kaggle/input/datasets/<owner>/ in the newer layout)."""
+    """Where raw files may already be: the cache, the data dir, and every attached input
+    (``molcompat.runtime.attached_roots``: ``/kaggle/input/<slug>/``, a Dataset at
+    ``/kaggle/input/datasets/<user>/<slug>/``, another notebook's output at
+    ``/kaggle/input/notebooks/<user>/<slug>/``, ``$MOLCOMPAT_ATTACHED_CACHES``) together with the
+    folders of each where snapshots sit (``MOUNT_SNAPSHOT_SUBDIRS``). Existing folders only."""
     roots = [cache_dir(), data_dir()]
-    try:
-        roots.extend(sorted(p for p in data_dir().iterdir() if p.is_dir()))
-        # the newer Kaggle layout: /kaggle/input/datasets/<owner>/<slug>/
-        roots.extend(sorted(p for p in data_dir().glob("datasets/*/*") if p.is_dir()))
-    except OSError:
-        pass
+    for mount in attached_roots():
+        roots += [mount / sub if sub else mount for sub in MOUNT_SNAPSHOT_SUBDIRS]
     unique: list[Path] = []
     for root in roots:
-        if root not in unique:
+        if root not in unique and (root in (cache_dir(), data_dir()) or root.is_dir()):
             unique.append(root)
     return unique
 

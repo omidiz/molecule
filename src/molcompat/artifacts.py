@@ -13,8 +13,9 @@ exports exactly that, and nothing else, into ``artifacts/`` in the checkout:
 
 * **Only compact things.** Backends outside ``EXPORT_BACKENDS`` are left out; a record is a map of
   numbers (or a short error string). Model weights, logs and a backend's raw outputs (Boltz-2
-  MSAs, CIFs, ...) never reach a feature cache, so they cannot reach git; snapshot files are
-  looked up by the exact names the loaders use, never by pattern.
+  MSAs, CIFs, ...) never reach a feature cache, so they cannot reach git; snapshots are only the
+  data families the loaders read (``SNAPSHOT_FAMILIES``: ClinTox, Human-GEM, ChEMBL, UniProt) in a
+  plain data format (``SNAPSHOT_SUFFIXES``).
 * **Immutable, per step.** An export writes NEW part files labelled with the step and never
   touches an existing file; it only writes the records the tracked cache does not hold yet (so
   re-exporting is a no-op, and ``.git`` grows by the new rows only). A snapshot whose content
@@ -24,6 +25,13 @@ exports exactly that, and nothing else, into ``artifacts/`` in the checkout:
   like a Kaggle Dataset attached to the notebook: nothing recomputes what it already holds.
 * **Size guard.** No written or copied file exceeds ``max_file_bytes`` (25 MB by default):
   oversized snapshots are skipped with a warning, and feature rows are split over several parts.
+
+**Migrating attachments.** What an earlier notebook left in ``/kaggle/working`` shows up in the next
+one as ``/kaggle/input/notebooks/<user>/<slug>/`` (``cache/step4``, ``cache/step5``, the
+snapshots directly under ``cache/``), a Dataset as ``/kaggle/input/datasets/<user>/<slug>/``.
+``attached_cache_dirs`` finds the feature shards of every such attachment and ``export_cache`` /
+``export_snapshots`` move what the tracked cache lacks into ``artifacts/`` (rows under the step
+label ``attached``), so one run is enough to retire the attachments.
 
 ``prepare_workspace`` is what the Kaggle scripts call first: it copies the tracked snapshots into
 the writable cache directory (where the dataset loaders find them, so nothing is downloaded that
@@ -50,6 +58,13 @@ ARTIFACTS_DIR = "artifacts"
 CACHE_SUBDIR = "cache"
 SNAPSHOT_SUBDIR = "snapshots"
 MAX_FILE_BYTES = 25 * 1024 * 1024
+#: The step label of rows migrated from attached inputs (``shard_attached``).
+ATTACHED_STEP = "attached"
+#: The dataset snapshot families the loaders read: file-name prefixes (ClinTox, Human-GEM
+#: metabolites, ChEMBL approved drugs, ChEMBL activities per target, UniProt records) ...
+SNAPSHOT_FAMILIES = ("clintox", "human_gem", "chembl_approved", "chembl_chembl", "uniprot_")
+#: ... in a plain data format; partial downloads (``.part``) and dotfiles never match.
+SNAPSHOT_SUFFIXES = (".json", ".json.gz", ".csv", ".csv.gz", ".tsv", ".tsv.gz")
 #: Backends whose feature rows are small and worth tracking. Anything else in a cache is left out.
 EXPORT_BACKENDS = ("rdkit_strain", "mace", "esm2", "boltz2")
 MAX_ERROR_CHARS = 500
@@ -89,6 +104,22 @@ def working_cache_dirs(root: str | Path, *, exclude: Sequence[str | Path] = ()) 
         if path.is_dir() and not any(resolved.is_relative_to(s) for s in skipped):
             found.append(path)
     return found
+
+
+def attached_cache_dirs(artifacts: str | Path, *, exclude: Sequence[str | Path] = ()) -> list[Path]:
+    """The feature-cache shard directories attached to this machine (``/kaggle/input/datasets/
+    <user>/<slug>/``, ``/kaggle/input/notebooks/<user>/<slug>/``, ``$MOLCOMPAT_ATTACHED_CACHES``;
+    see ``molcompat.parallel.discover_attached_shards``), without the tracked cache itself and
+    anything inside ``exclude`` (the run's own working cache): what a run can migrate into
+    ``artifacts/``."""
+    from molcompat.parallel import discover_attached_shards
+
+    skipped = [Path(e).resolve() for e in (tracked_cache_root(artifacts), *exclude)]
+    return [
+        p
+        for p in discover_attached_shards()
+        if not any(p.resolve().is_relative_to(s) for s in skipped)
+    ]
 
 
 def tracked_snapshot_dir(artifacts: str | Path) -> Path:
@@ -147,6 +178,7 @@ def export_cache(
     step: str,
     backends: Iterable[str] | None = EXPORT_BACKENDS,
     max_file_bytes: int = MAX_FILE_BYTES,
+    dry_run: bool = False,
     emit: _Log = print,
 ) -> ExportReport:
     """Write the records of the feature caches under ``sources`` that the tracked cache lacks.
@@ -155,7 +187,8 @@ def export_cache(
     ``FeatureCache(read_roots=...)`` understands). New rows go to
     ``<artifacts>/cache/<backend>/shards/shard_<step>/<provider>/part-*.jsonl``, split so that no
     part exceeds ``max_file_bytes``. A cached failure never replaces tracked features. ``backends``
-    limits the export (``None``: every provider found).
+    limits the export (``None``: every provider found). ``dry_run`` only counts: the report says
+    what would be written and nothing is.
     """
     step = _check_step(step)
     if max_file_bytes < 1024:
@@ -189,7 +222,7 @@ def export_cache(
                 "tracked": len(known),
                 "total": len(items),
             }
-            if not fresh:
+            if not fresh or dry_run:
                 continue
             directory = artifacts / CACHE_SUBDIR / info.name / "shards" / f"shard_{step}"
             writer = writers.setdefault(
@@ -205,7 +238,9 @@ def export_cache(
                 writer.put(info, molecule, target, record)
                 size += row
             report.written += _flush(writer, max_file_bytes, emit)
-    if report.written:
+    if dry_run:
+        emit(f"would export {report.n_new} feature row(s) under {tracked_cache_root(artifacts)}")
+    elif report.written:
         emit(
             f"exported {report.n_new} feature row(s) in {len(report.written)} file(s) "
             f"under {tracked_cache_root(artifacts)} (step {step})"
@@ -284,28 +319,67 @@ class SnapshotReport:
         }
 
 
+def is_snapshot_file(path: Path) -> bool:
+    """A regular file of a snapshot family in a plain data format (``SNAPSHOT_FAMILIES`` /
+    ``SNAPSHOT_SUFFIXES``)."""
+    name = path.name
+    return (
+        name.startswith(SNAPSHOT_FAMILIES)
+        and name.endswith(SNAPSHOT_SUFFIXES)
+        and not name.startswith(".")
+        and path.is_file()
+    )
+
+
+def find_snapshots(
+    sources: Sequence[str | Path], names: Iterable[str] | None = None
+) -> dict[str, Path]:
+    """``{file name: path}`` of the dataset snapshots in ``sources`` (the first directory that
+    has a name wins). With ``names`` only those exact names are looked up; without, every file of
+    a snapshot family (``is_snapshot_file``: ``clintox.csv.gz``, ``human_gem_*``,
+    ``chembl_approved*``, ``chembl_chembl217*`` / ``chembl_chembl224*``, ``uniprot_*.json``)."""
+    dirs = [Path(s) for s in sources]
+    found: dict[str, Path] = {}
+    if names is not None:
+        for name in names:
+            path = _first_existing(dirs, name)
+            if path is not None:
+                found[name] = path
+        return found
+    for directory in dirs:
+        try:
+            candidates = sorted(directory.iterdir())
+        except OSError:  # a source that is not a directory (yet)
+            continue
+        for path in candidates:
+            if path.name not in found and is_snapshot_file(path):
+                found[path.name] = path
+    return found
+
+
 def export_snapshots(
     sources: Sequence[str | Path],
     artifacts: str | Path,
     *,
     names: Iterable[str] | None = None,
     max_file_bytes: int = MAX_FILE_BYTES,
+    dry_run: bool = False,
     emit: _Log = print,
 ) -> SnapshotReport:
     """Copy the dataset snapshots found under ``sources`` into ``<artifacts>/snapshots``.
 
-    Only files with a known loader name (``known_snapshot_names``) are considered. An identical
-    tracked file is left alone; a different one is kept and the new content is written beside it
-    as ``<stem>.<sha8><suffix>`` (tracked files are never overwritten). A file above
-    ``max_file_bytes`` is skipped with a warning.
+    Without ``names`` every file of a snapshot family is considered (``find_snapshots``); with
+    them, only those exact names. An identical tracked file is left alone; a different one is kept
+    and the new content is written beside it as ``<stem>.<sha8><suffix>`` (tracked files are never
+    overwritten). A file above ``max_file_bytes`` is skipped with a warning. ``dry_run`` reports
+    what would be copied and copies nothing.
     """
-    dirs = [Path(s) for s in sources]
     dest = tracked_snapshot_dir(artifacts)
     report = SnapshotReport()
-    for name in list(names) if names is not None else known_snapshot_names():
-        found = _first_existing(dirs, name)
-        if found is None:
-            continue
+    tracked = dest.resolve()
+    for name, found in find_snapshots(sources, names).items():
+        if found.resolve().parent == tracked:
+            continue  # the tracked copy itself
         size = found.stat().st_size
         if size > max_file_bytes:
             report.skipped[name] = f"{size / 1e6:.1f} MB exceeds {max_file_bytes / 1e6:.1f} MB"
@@ -313,7 +387,8 @@ def export_snapshots(
             continue
         target = dest / name
         if not target.exists():
-            _copy_atomic(found, target)
+            if not dry_run:
+                _copy_atomic(found, target)
             report.copied.append(target)
             continue
         digest = _sha256(found)
@@ -324,7 +399,8 @@ def export_snapshots(
         if variant.exists():
             report.unchanged.append(variant.name)
             continue
-        _copy_atomic(found, variant)
+        if not dry_run:
+            _copy_atomic(found, variant)
         report.copied.append(variant)
         emit(f"note: {name} differs from the tracked copy; kept both ({variant.name})")
     return report

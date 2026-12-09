@@ -143,6 +143,29 @@ def test_the_runner_gets_the_shared_flags_then_the_stage_arguments(repos, tmp_pa
     assert argv[-4:] == ["--folds", "3", "--methods", "qed,formula"]
 
 
+def test_step6_gets_its_own_arguments_through_the_one_entry_point(repos, tmp_path, make_backend):
+    """The Step 6 knobs (subsample, isolated Boltz-2 venv, MSA, kernels) need no other script."""
+    _, work = repos
+    runner = FakeRunner(work, tmp_path, make_backend)
+    run(
+        work,
+        runner,
+        "--no-push",
+        "--step6-args",
+        "--max-molecules 1000 --auto-venv --boltz-msa-server --boltz-kernels auto",
+        stage="step6",
+    )
+    (argv,) = runner.calls
+    assert argv[-6:] == [
+        "--max-molecules",
+        "1000",
+        "--auto-venv",
+        "--boltz-msa-server",
+        "--boltz-kernels",
+        "auto",
+    ]
+
+
 def test_all_runs_the_stages_in_order_and_pushes_after_each(repos, tmp_path, make_backend):
     remote, work = repos
     order = []

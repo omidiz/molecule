@@ -7,6 +7,14 @@ session. ``ensure_boltz_env`` therefore creates (once) a venv of its own, instal
 there with THAT venv's pip, and returns the path of its ``boltz`` executable for
 ``Boltz2Backend(command=...)``. The main environment is never modified, and a venv directory
 that IS the running environment is refused.
+
+Python version: ``boltz`` declares ``Requires-Python: >=3.10,<3.13`` (PyPI metadata of 2.x), while
+Kaggle's image runs Python 3.13, where ``python -m venv`` + ``pip install boltz`` fails at once.
+``ensure_boltz_env`` therefore uses the running interpreter only when it is 3.10-3.12; otherwise it
+installs ``uv`` (``pip install -q uv``: one small package, nothing that Kaggle pins), lets
+``uv venv --python 3.12`` build the venv on a Python 3.12 (uv fetches one when the machine has
+none) and installs ``boltz[cuda]`` (the cuequivariance kernels for Ampere and newer; plain
+``boltz`` when that fails) with ``uv pip install --python <venv>/bin/python``.
 """
 
 import os
@@ -18,6 +26,12 @@ from pathlib import Path
 
 DEFAULT_VENV = Path("/tmp/boltz_venv")  # noqa: S108  (a throwaway notebook location)
 PACKAGE = "boltz"
+#: ``Requires-Python: >=3.10,<3.13`` of boltz 2.x (the interpreter versions it installs on).
+SUPPORTED_PYTHON = ((3, 10), (3, 12))
+#: The Python the uv-built venv uses when the running interpreter is not in that range.
+UV_PYTHON = "3.12"
+#: Install candidates, in order: with the CUDA kernels extra (cuequivariance, Ampere+), then plain.
+UV_PACKAGES = (f"{PACKAGE}[cuda]", PACKAGE)
 
 
 class BoltzEnvError(RuntimeError):
@@ -43,30 +57,45 @@ def _tail(done: subprocess.CompletedProcess, lines: int = 15) -> str:
     return "\n".join(text.strip().splitlines()[-lines:])
 
 
-def ensure_boltz_env(
-    venv: str | Path = DEFAULT_VENV,
+def python_supported(version: tuple[int, int] | None = None) -> bool:
+    """Whether boltz installs on Python ``version`` (default: this interpreter's)."""
+    major_minor = tuple(version) if version is not None else tuple(sys.version_info[:2])
+    low, high = SUPPORTED_PYTHON
+    return low <= major_minor[:2] <= high
+
+
+def ensure_uv(
     *,
-    package: str = PACKAGE,
     python: str = sys.executable,
     run: Callable[..., subprocess.CompletedProcess] = subprocess.run,
+    which: Callable[[str], str | None] = shutil.which,
     emit: Callable[[str], None] = print,
-) -> str:
-    """The ``boltz`` executable of an isolated venv at ``venv``, creating it if needed.
+) -> list[str]:
+    """The command that runs ``uv``: the one on PATH, else ``python -m uv`` after
+    ``pip install -q uv`` (a standalone tool: it adds one package and changes no other)."""
+    found = which("uv")
+    if found:
+        return [found]
+    emit("boltz: installing uv (to build a Python 3.12 environment) ...")
+    done = run([python, "-m", "pip", "install", "-q", "uv"], capture_output=True, text=True)
+    if done.returncode != 0:
+        raise BoltzEnvError(f"`pip install uv` failed:\n{_tail(done)}")
+    return [python, "-m", "uv"]
 
-    Idempotent: an existing venv that already has the executable is reused as it is. The install
-    runs ``<venv>/bin/python -m pip install <package>``, so only that venv changes.
-    """
-    venv = Path(venv)
-    if is_current_environment(venv):
+
+def _clear_half_built(venv: Path) -> None:
+    """A previous attempt that died before installing boltz leaves a venv without the executable;
+    remove exactly that (a directory with ``pyvenv.cfg``), never anything else."""
+    if not venv.exists():
+        return
+    if not (venv / "pyvenv.cfg").is_file():
         raise BoltzEnvError(
-            f"{venv} is the environment this notebook runs in: boltz's numpy<2 / scipy pins "
-            "would break it. Use a separate directory (default: /tmp/boltz_venv)."
+            f"{venv} exists and is not a virtualenv: pick another directory (--boltz-venv)."
         )
-    exe = venv_executable(venv)
-    if exe.is_file():
-        emit(f"boltz: reusing the isolated environment at {venv}")
-        return str(exe)
-    emit(f"boltz: creating an isolated environment at {venv} (this takes a few minutes) ...")
+    shutil.rmtree(venv)
+
+
+def _create_with_pip(venv: Path, *, package: str, python: str, run, emit) -> None:
     done = run([python, "-m", "venv", str(venv)], capture_output=True, text=True)
     if done.returncode != 0:
         raise BoltzEnvError(f"could not create the venv {venv}:\n{_tail(done)}")
@@ -78,6 +107,71 @@ def ensure_boltz_env(
     )
     if done.returncode != 0:
         raise BoltzEnvError(f"`pip install {package}` failed in {venv}:\n{_tail(done)}")
+
+
+def _create_with_uv(venv: Path, *, python: str, run, which, emit, packages) -> None:
+    uv = ensure_uv(python=python, run=run, which=which, emit=emit)
+    done = run([*uv, "venv", "--python", UV_PYTHON, str(venv)], capture_output=True, text=True)
+    if done.returncode != 0:
+        raise BoltzEnvError(
+            f"`uv venv --python {UV_PYTHON}` failed for {venv} (uv downloads a Python "
+            f"{UV_PYTHON} when the machine has none, so it needs Internet):\n{_tail(done)}"
+        )
+    inner_python = venv_executable(venv, "python")
+    errors = []
+    for package in packages:
+        done = run(
+            [*uv, "pip", "install", "--python", str(inner_python), "-q", package],
+            capture_output=True,
+            text=True,
+        )
+        if done.returncode == 0:
+            emit(f"boltz: installed {package}")
+            return
+        errors.append(f"`uv pip install {package}` failed:\n{_tail(done)}")
+        emit(
+            f"boltz: {errors[-1].splitlines()[0]}"
+            + (" (trying the next)" if package != packages[-1] else "")
+        )
+    raise BoltzEnvError(f"could not install boltz in {venv}:\n" + "\n".join(errors))
+
+
+def ensure_boltz_env(
+    venv: str | Path = DEFAULT_VENV,
+    *,
+    package: str = PACKAGE,
+    python: str = sys.executable,
+    version: tuple[int, int] | None = None,
+    run: Callable[..., subprocess.CompletedProcess] = subprocess.run,
+    which: Callable[[str], str | None] = shutil.which,
+    emit: Callable[[str], None] = print,
+) -> str:
+    """The ``boltz`` executable of an isolated venv at ``venv``, creating it if needed.
+
+    Idempotent: an existing venv that already has the executable is reused as it is. Only that
+    venv changes. On Python 3.10-3.12 (``version``: this interpreter's) the install runs
+    ``<venv>/bin/python -m pip install <package>``; on anything else (Kaggle's Python 3.13) the
+    venv is built on a Python 3.12 with ``uv`` (see the module docstring).
+    """
+    venv = Path(venv)
+    if is_current_environment(venv):
+        raise BoltzEnvError(
+            f"{venv} is the environment this notebook runs in: boltz's numpy<2 / scipy pins "
+            "would break it. Use a separate directory (default: /tmp/boltz_venv)."
+        )
+    exe = venv_executable(venv)
+    if exe.is_file():
+        emit(f"boltz: reusing the isolated environment at {venv}")
+        return str(exe)
+    use_pip = python_supported(version)
+    how = "this interpreter" if use_pip else f"uv, on Python {UV_PYTHON}"
+    emit(f"boltz: creating an isolated environment at {venv} with {how} (a few minutes) ...")
+    _clear_half_built(venv)
+    if use_pip:
+        _create_with_pip(venv, package=package, python=python, run=run, emit=emit)
+    else:
+        packages = UV_PACKAGES if package == PACKAGE else (package,)
+        _create_with_uv(venv, python=python, run=run, which=which, emit=emit, packages=packages)
     if not exe.is_file():
         raise BoltzEnvError(f"installed {package} but {exe} does not exist")
     emit(f"boltz: installed into {venv}")

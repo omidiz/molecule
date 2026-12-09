@@ -160,12 +160,16 @@ class FeatureCache:
         """The conventional location: ``<cache_dir>/features``, also reading attached datasets.
 
         Locally that is ``data/raw/features``; on Kaggle writes go to ``/kaggle/working/cache/
-        features`` and every dataset under ``/kaggle/input`` (up to a few folders deep) is
-        searched for providers, so an earlier run's output attached as a Dataset is reused.
+        features`` and every dataset or notebook output under ``/kaggle/input`` is searched for
+        providers (``molcompat.parallel.discover_attached_shards``), so an earlier run's output
+        attached to the notebook is reused.
         """
+        from molcompat.parallel import discover_attached_shards
         from molcompat.runtime import cache_dir, data_dir
 
-        read_roots = [data_dir(), *extra_read_roots]
+        # the input directory, plus the shard folders of every attached Dataset or notebook output
+        # (they sit deeper than a root is searched: ``notebooks/<user>/<slug>/cache/step4/...``)
+        read_roots = [data_dir(), *discover_attached_shards(), *extra_read_roots]
         return cls(cache_dir() / "features", read_roots=read_roots, **kwargs)
 
     # ----- discovery -------------------------------------------------------------------------

@@ -16,7 +16,12 @@
    recomputes nothing the repository already holds.
 3. EXPORT of what the run added: compact feature rows and dataset snapshots into ``artifacts/``
    (an immutable ``shard_<stage>`` of new rows only; weights, logs and raw Boltz-2 output never
-   leave the working cache).
+   leave the working cache). It also MIGRATES what is attached to the notebook: feature shards
+   and dataset snapshots found under ``/kaggle/input/datasets/<user>/<slug>/`` and
+   ``/kaggle/input/notebooks/<user>/<slug>/`` (``cache/step4``, ``cache/step5``, ``cache/*.json``)
+   that the tracked cache lacks become ``shard_attached`` (``--no-export-attached`` to skip), so
+   one run retires the attachments for good. ``--stage migrate`` does only that, without a
+   benchmark; a dry run lists what would move.
 4. PUSH of ``results/`` and ``artifacts/`` to the current branch (``kaggle_push_results.py``;
    files above 25 MB are skipped with a warning).
 
@@ -53,6 +58,9 @@ if importlib.util.find_spec("molcompat") is None and (REPO / "src").is_dir():
     sys.path.insert(0, str(REPO / "src"))  # run from a plain checkout, without `pip install -e`
 
 STAGES = ("step4", "step5", "step6")
+#: ``--stage migrate`` runs no benchmark: it only moves the caches attached under /kaggle/input
+#: (Datasets, other notebooks' outputs) and this notebook's own into ``artifacts/`` and pushes.
+MIGRATE = "migrate"
 RUNNER_MODULES = {
     "step4": "run_step4_kaggle",
     "step5": "run_step5_kaggle",
@@ -60,6 +68,7 @@ RUNNER_MODULES = {
 }
 #: Imports a stage cannot run without (module name -> pip package).
 STAGE_IMPORTS = {
+    MIGRATE: {"numpy": "numpy"},
     "step4": {"numpy": "numpy", "scipy": "scipy", "sklearn": "scikit-learn", "rdkit": "rdkit"},
     "step5": {"numpy": "numpy", "scipy": "scipy", "sklearn": "scikit-learn", "rdkit": "rdkit"},
     "step6": {"numpy": "numpy", "scipy": "scipy", "sklearn": "scikit-learn", "rdkit": "rdkit"},
@@ -259,37 +268,92 @@ def stage_argv(stage: str, args: argparse.Namespace) -> list[str]:
     if args.no_repo_cache:
         argv.append("--no-repo-cache")
     argv += ["--artifacts", str(args.artifacts)]
-    extra = shlex.split(getattr(args, f"{stage}_args") or "")
+    extra = shlex.split(getattr(args, f"{stage}_args", "") or "")
     if args.smoke and "--out" not in extra:  # tiny-run numbers never land in the real results
         argv += ["--out", str(SMOKE_OUT / stage)]
     return argv + extra
 
 
 def default_runner(stage: str) -> Callable[[list[str]], int]:
+    if stage == MIGRATE:
+        return lambda argv: 0  # nothing to run: the export step below does the work
     module = load_sibling(RUNNER_MODULES[stage])
     return module.main
 
 
-def export_stage(stage: str, artifacts: Path, *, max_file_bytes: int, emit=say) -> dict:
-    """Export what the stage added to the working caches into the tracked ``artifacts/``."""
+def export_stage(
+    stage: str,
+    artifacts: Path,
+    *,
+    max_file_bytes: int,
+    attached: bool = True,
+    dry_run: bool = False,
+    emit=say,
+) -> dict:
+    """Export what the stage added to the working caches into the tracked ``artifacts/``, and
+    migrate what is attached under ``/kaggle/input`` (Datasets and other notebooks' outputs): the
+    compact feature shards the tracked cache lacks (step label ``attached``) and the dataset
+    snapshots (``clintox.csv.gz``, ``chembl_*``, ``human_gem_*``, ``uniprot_*.json``). One run
+    therefore moves the earlier caches into git for good; later runs find nothing new. Files above
+    ``max_file_bytes`` are skipped. ``dry_run`` writes nothing and reports what would move."""
     from molcompat import artifacts as A
     from molcompat.data.fetch import search_dirs
     from molcompat.runtime import cache_dir
 
-    sources = A.working_cache_dirs(cache_dir(), exclude=[artifacts])
-    cache = A.export_cache(sources, artifacts, step=stage, max_file_bytes=max_file_bytes, emit=emit)
+    working = A.working_cache_dirs(cache_dir(), exclude=[artifacts])
+    cache = A.export_cache(
+        working, artifacts, step=stage, max_file_bytes=max_file_bytes, dry_run=dry_run, emit=emit
+    )
+    shards = A.attached_cache_dirs(artifacts, exclude=[cache_dir()]) if attached else []
+    migrated = A.export_cache(
+        shards,
+        artifacts,
+        step=A.ATTACHED_STEP,
+        max_file_bytes=max_file_bytes,
+        dry_run=dry_run,
+        emit=emit,
+    )
     snaps = A.export_snapshots(
         [d for d in search_dirs() if d.resolve() != A.tracked_snapshot_dir(artifacts).resolve()],
         artifacts,
         max_file_bytes=max_file_bytes,
+        dry_run=dry_run,
         emit=emit,
     )
     return {
-        "feature_rows": cache.n_new,
-        "feature_files": [str(p) for p in cache.written],
+        "feature_rows": cache.n_new + migrated.n_new,
+        "feature_files": [str(p) for p in (*cache.written, *migrated.written)],
+        "attached_shards": [str(p) for p in shards],
+        "attached_feature_rows": migrated.n_new,
         "snapshots_copied": [p.name for p in snaps.copied],
         "snapshots_skipped": dict(snaps.skipped),
     }
+
+
+def preview_migration(args: argparse.Namespace, emit=say) -> dict:
+    """What a real run would move into ``artifacts/`` (dry run: nothing is written)."""
+    if args.no_export:
+        return {}
+    emit("\n=== cache migration (dry run) " + "=" * 30)
+    try:
+        found = export_stage(
+            "preview",
+            Path(args.artifacts),
+            max_file_bytes=int(args.max_file_mb * 1024 * 1024),
+            attached=not args.no_export_attached,
+            dry_run=True,
+            emit=emit,
+        )
+    except Exception as exc:  # a preview problem must never stop the dry run
+        emit(f"[warn] could not preview the cache migration: {type(exc).__name__}: {exc}")
+        return {"error": str(exc)}
+    shards = found["attached_shards"]
+    emit(
+        f"attached feature caches: {len(shards)} shard dir(s), "
+        f"{found['attached_feature_rows']} row(s) not tracked yet; "
+        f"dataset snapshots to copy: {', '.join(found['snapshots_copied']) or 'none'}"
+    )
+    return found
 
 
 def write_run_record(repo: Path, outcome: StageOutcome, args: argparse.Namespace) -> Path | None:
@@ -382,12 +446,15 @@ def run_stage(
     if not args.no_export:
         try:
             outcome.export = export_stage(
-                stage, artifacts, max_file_bytes=int(args.max_file_mb * 1024 * 1024)
+                stage,
+                artifacts,
+                max_file_bytes=int(args.max_file_mb * 1024 * 1024),
+                attached=not args.no_export_attached,
             )
         except Exception as exc:  # an export problem must not lose the results
             outcome.export = {"error": f"{type(exc).__name__}: {exc}"}
             say(f"[FAIL] cache export: {exc}")
-    if outcome.ok and not args.smoke and not args.no_paper:
+    if outcome.ok and not args.smoke and not args.no_paper and stage != MIGRATE:
         outcome.paper = build_paper_artifacts(repo)
     try:
         write_run_record(repo, outcome, args)
@@ -412,7 +479,13 @@ def build_parser() -> argparse.ArgumentParser:
         description="Set up, run Kaggle stages, export the compact cache and push results.",
         epilog="Exit status: 0 ok, 1 a stage failed, 2 a setup check failed, 3 the push failed.",
     )
-    p.add_argument("--stage", required=True, choices=[*STAGES, "all"])
+    p.add_argument(
+        "--stage",
+        required=True,
+        choices=[*STAGES, MIGRATE, "all"],
+        help="a benchmark stage, 'all' of them, or 'migrate' (no benchmark: only move the "
+        "attached and local caches into artifacts/ and push)",
+    )
     p.add_argument("--smoke", action="store_true", help="each runner's tiny end-to-end check")
     p.add_argument("--dry-run", action="store_true", help="checks + runner dry runs; push nothing")
     p.add_argument("--jobs", type=int, help="worker processes (default: os.cpu_count())")
@@ -427,6 +500,11 @@ def build_parser() -> argparse.ArgumentParser:
     add_workspace_arguments(p)
     p.add_argument("--install", action="store_true", help='pip install -e ".[chem,fit,ml,parquet]"')
     p.add_argument("--no-export", action="store_true", help="do not export the compact cache")
+    p.add_argument(
+        "--no-export-attached",
+        action="store_true",
+        help="export only this run's own cache, not the caches attached under /kaggle/input",
+    )
     p.add_argument("--no-push", action="store_true", help="do not commit or push anything")
     p.add_argument("--no-paper", action="store_true", help="do not rebuild results/paper/")
     p.add_argument("--keep-going", action="store_true", help="with --stage all: run later stages")
@@ -450,7 +528,7 @@ def main(
 
     live_logs()
     args = build_parser().parse_args(argv)
-    stages = list(STAGES) if args.stage == "all" else [args.stage]
+    stages = list(STAGES) if args.stage == "all" else [args.stage]  # "migrate": just the export
     repo = Path(args.repo).resolve()
     if args.smoke and not args.dry_run and not (args.no_push and args.no_export):
         say("smoke run: nothing is exported or pushed (its numbers are not results)")
@@ -468,6 +546,8 @@ def main(
         say("setup failed: nothing was run")
         return EXIT_SETUP
 
+    if args.dry_run:
+        preview_migration(args)
     outcomes: list[StageOutcome] = []
     for stage in stages:
         outcome = run_stage(stage, args, repo=repo, runner=(runners or {}).get(stage))

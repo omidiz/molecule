@@ -11,16 +11,23 @@ is constant and its "3-objective" planning is really 2-objective. Boltz-2 scores
 per molecule on a GPU. This step therefore runs it on a BOUNDED subset (``--n-molecules``,
 default 120) of each target-bound task (``neuro-drd2``, ``neuro-5ht2a``):
 
-1. Loads the whole pool and scores it with the CHEAP tier (Chemistry, and Physics from the cache:
-   the tracked ``artifacts/`` cache and any attached dataset are read first, so nothing computed
-   before is computed again). The cheap tier uses the formula fitted in Step 5
-   (``results/step5_planner/<task>/formula.json``, or ``--formula``).
+1. Loads the pool (``--max-molecules N`` takes the same seeded random subset as Step 5, so
+   ``--max-molecules 1000`` is exactly the pool whose Physics Step 5 already cached) and RANKS it
+   with the CHEAP tier: Chemistry (direct RDKit) plus Physics read from the caches (the tracked
+   ``artifacts/`` cache and any attached Dataset / notebook output) when they cover at least
+   ``--cheap-physics-coverage`` (90%) of the pool. NOTHING is computed for the pool: no MACE, no
+   ``rdkit_strain``, no Boltz-2 (Step 5 spent hours on exactly that). The cheap tier uses the
+   formula fitted in Step 5 (``results/step5_planner/<task>/formula.json``, or ``--formula``).
 2. Picks the subset WITHOUT looking at labels or at Boltz-2: the top of the cheap Pareto ranking
    (NSGA-II selection) plus seeded random CONTROLS (``--control-fraction``, default 25%).
+   Physics (``rdkit_strain``, MACE) is then computed for the SUBSET only, reusing every cached row.
 3. Runs Boltz-2 on the subset only, in an ISOLATED virtualenv: ``--boltz-cmd`` points at a
    ``boltz`` executable in its own environment, or ``--boltz-venv DIR`` / ``--auto-venv`` create
    one (default ``/tmp/boltz_venv``) so that boltz's ``numpy<2`` pin never touches the notebook's
-   numpy>=2 / mace-torch stack. Only the scalar affinity / confidence features are kept (they go
+   numpy>=2 / mace-torch stack. On Kaggle's Python 3.13 (boltz needs 3.10-3.12) the venv is a
+   Python 3.12 one built with ``uv`` (installed on demand). ``--boltz-msa-server`` fetches ONE MSA
+   per target and reuses it for every ligand; ``--boltz-kernels auto`` adds ``--no_kernels`` on a
+   T4 (no Ampere kernels). Only the scalar affinity / confidence features are kept (they go
    to the feature cache, which ``kaggle_run.py`` exports to ``artifacts/``); MSAs, structures and
    logs stay in a temporary directory.
 4. Fits the formula on the subset with all three layers, reports each Boltz-2 feature's ranking
@@ -42,6 +49,7 @@ import importlib.util
 import json
 import os
 import sys
+import tempfile
 import time
 from dataclasses import asdict
 from pathlib import Path
@@ -51,6 +59,7 @@ import numpy as np
 from molcompat.artifacts import add_workspace_arguments, setup_runner
 from molcompat.parallel import (
     BLAS_ENV,
+    cache_report,
     detect_gpus,
     git_commit,
     plan_with_warmup,
@@ -64,6 +73,9 @@ DEFAULT_OUT = REPO / "results" / "step6_boltz2"
 STEP5_RESULTS = REPO / "results" / "step5_planner"
 ALL_TARGETS = ("drd2", "5ht2a")
 CHEAP_LAYERS = ("chemistry", "physics")
+#: A dry run ranks the pool (to name the subset and its exact cost) only up to this many molecules:
+#: ranking costs about 10-30 ms a molecule. Above it the plan gives the upper bound instead.
+DRY_RUN_RANK_LIMIT = 2500
 
 #: A smoke run only checks the plumbing, so the formula searches a tiny grid.
 SMOKE_FORMULA_GRID = {"l2_grid": (0.1, 0.01), "weight_penalties": (1.0,), "directions": ("strict",)}
@@ -91,6 +103,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--uniprot-path", action="append", default=[], metavar="KEY=PATH")
     p.add_argument("--active-pchembl", type=float, help="binder if median pChEMBL >= this (6.0)")
     p.add_argument("--inactive-pchembl", type=float, help="non-binder if below this")
+    p.add_argument(
+        "--max-molecules",
+        type=int,
+        help="seeded random subset of this many molecules per task (the same sampling as Step 5: "
+        "--max-molecules 1000 with the same --seed is the pool Step 5 cached, so nothing is "
+        "recomputed for it)",
+    )
     # the subset
     p.add_argument(
         "--n-molecules",
@@ -110,6 +129,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="formula that ranks the cheap tier: a JSON file, or 'auto' for "
         "results/step5_planner/<task>/formula.json (run Step 5 first)",
     )
+    p.add_argument(
+        "--cheap-physics-coverage",
+        type=float,
+        default=0.9,
+        help="Physics joins the cheap ranking only when the caches hold it for at least this "
+        "share of the pool (it is never computed for the pool); otherwise the pool is ranked "
+        "by Chemistry alone",
+    )
     p.add_argument("--screen", choices=("veto", "none"), default="veto")
     p.add_argument("--seed", type=int, default=0)
     # Boltz-2
@@ -123,6 +150,27 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--diffusion-samples", type=int, default=1)
     p.add_argument("--boltz-accelerator", choices=("gpu", "cpu"), default="gpu")
+    p.add_argument(
+        "--boltz-msa-server",
+        action="store_true",
+        help="ask the public ColabFold MSA server for the target sequences (they leave the "
+        "machine; they are public UniProt sequences). ONE call per target: its MSA is reused for "
+        "every ligand. Default: single-sequence mode (`msa: empty`), which Boltz warns is "
+        "suboptimal",
+    )
+    p.add_argument(
+        "--boltz-msa-dir",
+        metavar="DIR",
+        help="precomputed MSAs, <UniProt id>.a3m / .csv per target; with --boltz-msa-server the "
+        "fetched MSA is saved here, so a later run needs no server call",
+    )
+    p.add_argument(
+        "--boltz-kernels",
+        choices=("auto", "on", "off"),
+        default="auto",
+        help="boltz's cuequivariance kernels need an Ampere+ GPU: auto passes --no_kernels on "
+        "older GPUs (a T4) when this boltz lists the flag; off always passes it; on never does",
+    )
     p.add_argument("--esm2", action="store_true", help="also add ESM-2 (constant for one target)")
     # physics and the benchmark on the subset
     p.add_argument("--physics", action="append", help="physics backends (default: rdkit_strain)")
@@ -171,6 +219,13 @@ def validate(args: argparse.Namespace) -> None:
         raise SystemExit("--diffusion-samples must be >= 1")
     if "formula" not in args.methods.split(","):
         raise SystemExit("--methods must include 'formula': the objectives come from it")
+    if args.max_molecules is not None and args.max_molecules < args.n_molecules:
+        raise SystemExit(
+            f"--max-molecules ({args.max_molecules}) must be at least --n-molecules "
+            f"({args.n_molecules}): the subset is chosen from that pool"
+        )
+    if not 0.0 <= args.cheap_physics_coverage <= 1.0:
+        raise SystemExit("--cheap-physics-coverage must be in [0, 1]")
 
 
 def boltz_spec(command: str, args: argparse.Namespace) -> str:
@@ -183,10 +238,23 @@ def boltz_spec(command: str, args: argparse.Namespace) -> str:
     }
     if args.boltz_cache:
         options["weights_cache"] = args.boltz_cache
+    if args.boltz_msa_server:
+        options["use_msa_server"] = "true"
+    if args.boltz_msa_dir:
+        options["msa_dir"] = args.boltz_msa_dir
+    if args.boltz_kernels != "auto":
+        options["no_kernels"] = "true" if args.boltz_kernels == "off" else "false"
     for key, value in options.items():
         if "," in str(value):
             raise SystemExit(f"the Boltz-2 {key} option may not contain a comma: {value!r}")
     return "boltz2:" + ",".join(f"{k}={v}" for k, v in options.items())
+
+
+def boltz_msa_mode(args: argparse.Namespace) -> str:
+    """Where the MSAs come from: the public server, files, or nowhere (single-sequence mode)."""
+    if args.boltz_msa_server:
+        return "server"
+    return "files" if args.boltz_msa_dir else "empty"
 
 
 def resolve_boltz(args: argparse.Namespace) -> tuple[str | None, str | None]:
@@ -228,16 +296,59 @@ def locate_formula(args: argparse.Namespace, task: str) -> Path:
     return path
 
 
-def cheap_matrix(formula, table) -> tuple[list[str], np.ndarray]:
+def physics_coverage(formula, table) -> float | None:
+    """Share of the rows whose Physics layer has a score under ``formula`` (None: no such layer)."""
+    scores = formula.layer_scores(table.columns())
+    if "physics" not in scores:
+        return None
+    return float(np.isfinite(scores["physics"]).mean())
+
+
+def cheap_matrix(
+    formula, table, *, min_physics_coverage: float = 0.9
+) -> tuple[list[str], np.ndarray]:
     """The cheap-tier objectives of every row: Chemistry always, Physics when the formula has it
-    and some row has features for it."""
+    AND the caches hold it for at least ``min_physics_coverage`` of the rows. Physics is only ever
+    READ for the pool (computing it costs hours), so a thinly cached layer would make the ranking
+    depend on what happened to be cached: below the threshold the pool is ranked by Chemistry
+    alone. Rows whose Physics is missing are then not selectable (their objective is NaN)."""
     scores = formula.layer_scores(table.columns())
     if "chemistry" not in scores:
         raise SystemExit(f"the formula has no chemistry layer (it has {sorted(scores)})")
     names = ["chemistry"]
-    if "physics" in scores and np.isfinite(scores["physics"]).any():
+    coverage = physics_coverage(formula, table)
+    if coverage is not None and coverage > 0 and coverage >= min_physics_coverage:
         names.append("physics")
     return names, np.column_stack([np.asarray(scores[n], dtype=float) for n in names])
+
+
+def cached_physics(specs: list[str], shard_dirs: list[str]) -> list[str]:
+    """The Physics specs that some cache already holds a provider for. The ranking only READS
+    features, and reading a backend nobody ever cached for is an error, so the others are left
+    out (the subset's own physics run computes them)."""
+    from molcompat.backends import FeatureCache
+    from molcompat.backends.registry import parse_spec
+
+    with tempfile.TemporaryDirectory(prefix="molcompat-providers-") as scratch:
+        held = {p.name for p in FeatureCache(scratch, read_roots=shard_dirs).providers()}
+    return [spec for spec in specs if parse_spec(spec)[0] in held]
+
+
+def rank_table(pool, layers, min_coverage: float):
+    """The pool's cheap-tier feature table. Unlike a benchmark table it tolerates a Physics layer
+    that the caches hold only in part (or not at all): only Chemistry has to cover the pool."""
+    from molcompat.benchmark.table import build_table, check_coverage
+
+    table = build_table(
+        layers,
+        pool.molecules,
+        pool.y,
+        pool.groups,
+        target=pool.target,
+        notes=dict(pool.notes),
+    )
+    check_coverage(table, min_coverage, ["chemistry"])
+    return table
 
 
 def write_selection(path: Path, table, selection, cheap_names, cheap) -> Path:
@@ -296,6 +407,16 @@ def write_rows(path: Path, rows: list[dict]) -> Path | None:
 
 def fmt(value) -> str:
     return "n/a" if value is None else f"{value:.3f}"
+
+
+def _percent(value) -> str:
+    return "n/a" if value is None else f"{value:.0%}"
+
+
+def _why_not_ranked(n_pool: int, missing_formula: list[str]) -> str:
+    if missing_formula:
+        return f"no formula for {', '.join(missing_formula)} yet (run Step 5 or pass --formula)"
+    return f"a pool of {n_pool} molecules exceeds the {DRY_RUN_RANK_LIMIT} a dry run ranks"
 
 
 def write_summary(out: Path, tasks: list[str], info: dict) -> Path:
@@ -377,14 +498,8 @@ def main(argv: list[str] | None = None) -> int:
     activities = run5.parse_pairs(args.activities_path, "--activities-path")
     uniprots = run5.parse_pairs(args.uniprot_path, "--uniprot-path")
 
-    from molcompat.backends.registry import list_backends
-    from molcompat.benchmark.pipeline import (
-        LayerOptions,
-        TaskOptions,
-        build_layers,
-        make_table,
-        train,
-    )
+    from molcompat.backends.registry import list_backends, parse_spec
+    from molcompat.benchmark.pipeline import LayerOptions, TaskOptions, build_layers, train
     from molcompat.formula import CompatibilityFormula
     from molcompat.planner import planner_objectives, run_replay, select_subset, write_replay
     from molcompat.runtime import cache_dir, describe_environment
@@ -395,7 +510,8 @@ def main(argv: list[str] | None = None) -> int:
     n_total = min(args.n_molecules, 24) if args.smoke else args.n_molecules
     folds = min(args.folds, 3) if args.smoke else args.folds
     n_boot = min(args.n_boot, 20) if args.smoke else args.n_boot
-    pool_sample = 90 if args.smoke else None
+    # the same seeded sampling as Step 5 (``--max-molecules N``): the pool whose Physics is cached
+    pool_sample = min(args.max_molecules or 90, 90) if args.smoke else args.max_molecules
     config = run5.replay_config(args)
 
     command, problem = resolve_boltz(args)
@@ -430,13 +546,79 @@ def main(argv: list[str] | None = None) -> int:
         for task in tasks
     }
     pools = {task: opts.load() for task, opts in options.items()}
+    scratch = tempfile.TemporaryDirectory(prefix="molcompat-step6-")  # a dry run writes here
 
-    # ---- the cheap tier on the whole pool ----------------------------------------------------
-    union = sorted({m.smiles for pool in pools.values() for m in pool.molecules})
-    cheap_plan, cheap_warm = plan_with_warmup(union, physics, cache_root=cache_root, **common)
+    # ---- the cheap tier: RANK the pool, computing nothing for it ------------------------------
+    # Chemistry is direct RDKit. Physics is only READ from the caches (tracked, attached, own):
+    # MACE / rdkit_strain / Boltz-2 are expensive and see the selected subset, never the pool.
+    rank_plan, _ = plan_with_warmup([], physics, cache_root=cache_root, **{**common, "warm": False})
+    n_pool = sum(len(pool.molecules) for pool in pools.values())
+    missing_formula = [t for t in tasks if not formula_path(args, t).is_file()]
+    rankable = not args.dry_run or (n_pool <= DRY_RUN_RANK_LIMIT and not missing_formula)
+    rank_physics = cached_physics(rank_plan.physics, rank_plan.shard_dirs)
+    rank_layers = LayerOptions(
+        physics=rank_physics,
+        cache_dir=str(Path(scratch.name) / "merged" if args.dry_run else cache_root / "merged"),
+        read_dirs=rank_plan.shard_dirs,
+        cache_only=True,
+        metabolites=metabolites,
+    )
+    ranked: dict[str, dict] = {}
+    for task, pool in pools.items() if rankable else ():
+        t0 = time.time()
+        formula = CompatibilityFormula.load(locate_formula(args, task))
+        table = rank_table(pool, build_layers(rank_layers), args.min_coverage)
+        cheap_names, cheap = cheap_matrix(
+            formula, table, min_physics_coverage=args.cheap_physics_coverage
+        )
+        eligible = (table.n_vetoes == 0) if args.screen == "veto" else None
+        rng = np.random.default_rng([args.seed, len(task)])
+        selection = select_subset(
+            cheap, n_total, control_fraction=args.control_fraction, eligible=eligible, rng=rng
+        )
+        ranked[task] = {
+            "table": table,
+            "cheap_names": cheap_names,
+            "cheap": cheap,
+            "selection": selection,
+            "chosen": tuple(table.smiles[i] for i in selection.rows),
+            "physics_coverage": physics_coverage(formula, table),
+            "seconds": round(time.time() - t0, 1),
+        }
+        print(
+            f"[rank]  {task}: {len(table)} molecules ranked by {', '.join(cheap_names)} "
+            f"(physics cached for {_percent(ranked[task]['physics_coverage'])}) in "
+            f"{ranked[task]['seconds']} s; nothing computed for the pool",
+            file=sys.stderr,  # a dry run prints its plan as JSON on stdout
+            flush=True,
+        )
+    chosen_union = sorted({s for r in ranked.values() for s in r["chosen"]})
+
+    # ---- the expensive tier is planned for the SUBSET only -------------------------------------
+    physics_plan = physics_warm = pending = None
+    if rankable:
+        physics_plan, physics_warm = plan_with_warmup(
+            chosen_union, physics, cache_root=cache_root, **common
+        )
+        try:  # informational: how much of the subset's Physics the caches already hold
+            pending = cache_report(
+                physics_plan.physics,
+                listing=listing,
+                n_gpu=n_gpu,
+                smiles=chosen_union,
+                read_roots=physics_plan.shard_dirs,
+            )
+        except Exception as exc:
+            pending = {"error": f"{type(exc).__name__}: {exc}"}
+        else:
+            # a backend with nothing left to compute gets no worker (no GPU process just to find
+            # out that the cache holds everything, as for the pool Step 5 already computed)
+            idle = {parse_spec(spec)[0] for spec, r in pending.items() if r["pending"] == 0}
+            physics_plan = physics_plan.without_backends(idle)
     summary = {
         "tasks": tasks,
         "pool": {task: len(pool.molecules) for task, pool in pools.items()},
+        "max_molecules": pool_sample,
         "n_molecules_per_target": n_total,
         "control_fraction": args.control_fraction,
         "cpu_workers": n_cpu,
@@ -450,6 +632,8 @@ def main(argv: list[str] | None = None) -> int:
             "problem": problem,
             "spec": biology[0] if command else None,
             "isolated_venv": bool(args.boltz_venv or args.auto_venv) and not args.boltz_cmd,
+            "msa": boltz_msa_mode(args),
+            "kernels": args.boltz_kernels,
         },
         "formula": {
             task: {
@@ -458,12 +642,38 @@ def main(argv: list[str] | None = None) -> int:
             }
             for task in tasks
         },
-        "cheap_plan": cheap_plan.to_dict(),
-        "warm": {spec: asdict(r) for spec, r in cheap_warm.items()},
+        "ranking": {
+            "computes_for_the_pool": "nothing",
+            "physics_read_from_cache": rank_physics,
+            "min_physics_coverage": args.cheap_physics_coverage,
+            "tasks": {
+                task: {
+                    "objectives": r["cheap_names"],
+                    "physics_coverage": r["physics_coverage"],
+                    "selection": r["selection"].to_dict(),
+                }
+                for task, r in ranked.items()
+            }
+            if rankable
+            else (
+                f"not computed in a dry run: {_why_not_ranked(n_pool, missing_formula)}; "
+                f"the expensive tier is bounded by {n_total * len(tasks)} molecules "
+                f"({n_total} per target), never the pool of {n_pool}"
+            ),
+        },
+        "expensive_plan": {
+            "molecules": len(chosen_union),
+            "physics": physics_plan.to_dict(),
+            "pending": pending,
+            "warm": {spec: asdict(r) for spec, r in physics_warm.items()},
+        }
+        if rankable
+        else None,
         "planner": asdict(config),
     }
     if args.dry_run:
         print(json.dumps(summary, indent=2))
+        scratch.cleanup()
         return 0
     if problem:
         raise SystemExit(problem)
@@ -471,37 +681,25 @@ def main(argv: list[str] | None = None) -> int:
 
     out.mkdir(parents=True, exist_ok=True)
     timings: dict[str, float] = {}
-    for i, phase in enumerate(cheap_plan.phases):
+    for i, phase in enumerate(physics_plan.phases):
         t0 = time.time()
         run_phase(phase)
-        timings[f"cheap_precompute_{i}"] = round(time.time() - t0, 1)
+        timings[f"subset_physics_{i}"] = round(time.time() - t0, 1)
 
-    cheap_layers = LayerOptions(
-        physics=cheap_plan.physics,
-        cache_dir=str(cache_root / "merged"),
-        read_dirs=cheap_plan.shard_dirs,
-        cache_only=True,
-        metabolites=metabolites,
-    )
     info: dict[str, dict] = {}
     failed: list[str] = []
     for task, pool in pools.items():
         t0 = time.time()
-        formula = CompatibilityFormula.load(locate_formula(args, task))
-        table = make_table(pool, build_layers(cheap_layers), None, args.min_coverage)
-        cheap_names, cheap = cheap_matrix(formula, table)
-        eligible = (table.n_vetoes == 0) if args.screen == "veto" else None
-        rng = np.random.default_rng([args.seed, len(task)])
-        selection = select_subset(
-            cheap, n_total, control_fraction=args.control_fraction, eligible=eligible, rng=rng
-        )
-        chosen = tuple(table.smiles[i] for i in selection.rows)
+        rank = ranked[task]
+        table, selection = rank["table"], rank["selection"]
+        cheap_names, cheap, chosen = rank["cheap_names"], rank["cheap"], rank["chosen"]
         task_out = out / task
         task_out.mkdir(parents=True, exist_ok=True)
         write_selection(task_out / "selection.csv", table, selection, cheap_names, cheap)
         info[task] = {
             "selection": selection.to_dict(),
             "cheap_objectives": cheap_names,
+            "physics_coverage_of_pool": rank["physics_coverage"],
             "formula": str(locate_formula(args, task)),
             "label_balance": {
                 "subset_positive": int(table.y[selection.rows].sum()),
@@ -536,10 +734,10 @@ def main(argv: list[str] | None = None) -> int:
             continue
 
         layer_options = LayerOptions(
-            physics=cheap_plan.physics,
+            physics=physics_plan.physics,
             biology=plan_bio.biology,
             cache_dir=str(cache_root / "merged"),
-            read_dirs=sorted({*cheap_plan.shard_dirs, *plan_bio.shard_dirs}),
+            read_dirs=sorted({*physics_plan.shard_dirs, *plan_bio.shard_dirs}),
             cache_only=True,
             metabolites=metabolites,
         )

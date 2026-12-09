@@ -10,9 +10,12 @@ from molcompat.backends.biology import boltz2
 from molcompat.backends.biology.boltz2 import (
     Boltz2Backend,
     build_input_yaml,
+    min_compute_capability,  # the real probes: the autouse fixture below stubs the module's names
     pair_id,
     parse_prediction,
+    supported_flags,
 )
+from molcompat.backends.keys import molecule_key
 
 SEQ = "MKTAYIAKQRQISFVKSHFSRQLEERLGLI"
 ETHANOL, ASPIRIN = Molecule("CCO", name="ethanol"), Molecule("CC(=O)Oc1ccccc1C(=O)O")
@@ -404,3 +407,311 @@ def test_availability_for_resolves_a_bare_command_on_path(monkeypatch):
     monkeypatch.setattr(boltz2.shutil, "which", lambda name: "/usr/bin/x" if name == "x" else None)
     assert Boltz2Backend.availability_for({"command": "x predict"}).ok
     assert not Boltz2Backend.availability_for({"command": "y"}).ok
+
+
+# ----- GPU generation: --no_kernels ----------------------------------------------------------
+
+HELP_WITH_KERNELS = """
+ Usage: boltz predict [OPTIONS] DATA
+ --out_dir  PATH  The path where to save the predictions.
+ --use_msa_server  Whether to use the MMSeqs2 server for MSA generation.
+ --no_kernels      Whether to disable the kernels. Default False
+"""
+HELP_WITHOUT_KERNELS = HELP_WITH_KERNELS.replace("--no_kernels", "--other_option")
+
+
+def completed(stdout="", returncode=0):
+    return subprocess.CompletedProcess([], returncode, stdout=stdout, stderr="")
+
+
+def test_supported_flags_reads_the_help_of_this_boltz():
+    seen = {}
+
+    def fake_run(cmd, **kwargs):
+        seen["cmd"] = cmd
+        return completed(HELP_WITH_KERNELS)
+
+    flags = supported_flags(("/venv/bin/boltz",), run=fake_run)
+    assert seen["cmd"] == ["/venv/bin/boltz", "predict", "--help"]
+    assert {"--out_dir", "--use_msa_server", "--no_kernels"} <= flags
+
+
+def test_supported_flags_is_none_when_the_help_cannot_be_read():
+    def missing(cmd, **kwargs):
+        raise FileNotFoundError(cmd[0])
+
+    assert supported_flags(("boltz",), run=missing) is None
+    assert supported_flags(("boltz",), run=lambda cmd, **kw: completed("x", 2)) is None
+
+
+def smi(*capabilities):
+    text = "\n".join(f"{i}, {cap}" for i, cap in enumerate(capabilities))
+    return lambda cmd, **kwargs: completed(text)
+
+
+def test_min_compute_capability_of_a_dual_t4_and_a_mixed_box():
+    assert min_compute_capability({}, run=smi("7.5", "7.5")) == (7, 5)
+    assert min_compute_capability({}, run=smi("8.0", "7.5")) == (7, 5)
+    assert min_compute_capability({}, run=smi("9.0")) == (9, 0)
+
+
+def test_min_compute_capability_honours_cuda_visible_devices():
+    run = smi("7.5", "8.0")
+    assert min_compute_capability({"CUDA_VISIBLE_DEVICES": "1"}, run=run) == (8, 0)
+    assert min_compute_capability({"CUDA_VISIBLE_DEVICES": "0,1"}, run=run) == (7, 5)
+    assert min_compute_capability({"CUDA_VISIBLE_DEVICES": "-1"}, run=run) is None
+
+
+def test_min_compute_capability_is_none_without_a_readable_gpu():
+    def missing(cmd, **kwargs):
+        raise FileNotFoundError("nvidia-smi")
+
+    assert min_compute_capability({}, run=missing) is None
+    assert min_compute_capability({}, run=lambda cmd, **kw: completed("", 9)) is None
+    assert min_compute_capability({}, run=lambda cmd, **kw: completed("N/A")) is None
+
+
+@pytest.fixture(autouse=True)
+def no_hardware_probes(monkeypatch):
+    """The command-line tests must not depend on the machine running them: with ``no_kernels``
+    on auto the backend asks ``boltz predict --help`` and ``nvidia-smi``; here neither answers."""
+    monkeypatch.setattr(boltz2, "supported_flags", lambda command: None)
+    monkeypatch.setattr(boltz2, "min_compute_capability", lambda *a, **k: None)
+
+
+@pytest.fixture
+def hardware(monkeypatch, no_hardware_probes):
+    """Pretend ``boltz predict --help`` and the GPU generation; returns the call counters."""
+    state = {"flags": None, "capability": None, "help_calls": 0}
+
+    def flags(command):
+        state["help_calls"] += 1
+        return state["flags"]
+
+    monkeypatch.setattr(boltz2, "supported_flags", flags)
+    monkeypatch.setattr(boltz2, "min_compute_capability", lambda *a, **k: state["capability"])
+    return state
+
+
+def command_line(captured_run, tmp_path, **options):
+    Boltz2Backend(**options)._subprocess_runner(tmp_path / "i", tmp_path / "o")
+    return captured_run["cmd"]
+
+
+def test_t4_gets_no_kernels_when_this_boltz_knows_the_flag(captured_run, hardware, tmp_path):
+    hardware.update(flags=frozenset({"--no_kernels"}), capability=(7, 5))
+    assert "--no_kernels" in command_line(captured_run, tmp_path)
+
+
+def test_ampere_and_newer_keep_the_kernels(captured_run, hardware, tmp_path):
+    hardware.update(flags=frozenset({"--no_kernels"}), capability=(8, 0))
+    assert "--no_kernels" not in command_line(captured_run, tmp_path)
+    hardware.update(capability=(9, 0))
+    assert "--no_kernels" not in command_line(captured_run, tmp_path)
+
+
+def test_auto_never_guesses(captured_run, hardware, tmp_path):
+    """Unknown GPU, unreadable help, a boltz without the flag, or the CPU: nothing is added."""
+    hardware.update(flags=frozenset({"--no_kernels"}), capability=None)
+    assert "--no_kernels" not in command_line(captured_run, tmp_path)
+    hardware.update(flags=None, capability=(7, 5))
+    assert "--no_kernels" not in command_line(captured_run, tmp_path)
+    hardware.update(flags=frozenset({"--out_dir"}), capability=(7, 5))
+    assert "--no_kernels" not in command_line(captured_run, tmp_path)
+    hardware.update(flags=frozenset({"--no_kernels"}), capability=(7, 5))
+    assert "--no_kernels" not in command_line(captured_run, tmp_path, accelerator="cpu")
+
+
+def test_no_kernels_can_be_forced_or_forbidden(captured_run, hardware, tmp_path, caplog):
+    hardware.update(flags=frozenset({"--no_kernels"}), capability=(9, 0))
+    assert "--no_kernels" in command_line(captured_run, tmp_path, no_kernels=True)
+    hardware.update(capability=(7, 5))
+    assert "--no_kernels" not in command_line(captured_run, tmp_path, no_kernels=False)
+    hardware.update(flags=frozenset({"--out_dir"}))  # a boltz that would reject the flag
+    with caplog.at_level("WARNING"):
+        assert "--no_kernels" not in command_line(captured_run, tmp_path, no_kernels=True)
+    assert "does not list --no_kernels" in caplog.text
+    hardware.update(flags=None)  # help unreadable: an explicit request is honoured
+    assert "--no_kernels" in command_line(captured_run, tmp_path, no_kernels=True)
+
+
+def test_no_kernels_is_not_added_twice_and_asked_once(captured_run, hardware, tmp_path):
+    hardware.update(flags=frozenset({"--no_kernels"}), capability=(7, 5))
+    cmd = command_line(captured_run, tmp_path, extra_args=["--no_kernels"])
+    assert cmd.count("--no_kernels") == 1  # already requested by hand: not duplicated
+    assert hardware["help_calls"] == 0
+    backend = Boltz2Backend()
+    backend._subprocess_runner(tmp_path / "i", tmp_path / "o")
+    backend._subprocess_runner(tmp_path / "i", tmp_path / "o")
+    assert hardware["help_calls"] == 1  # the help is read once per backend, not once per batch
+
+
+def test_no_kernels_does_not_change_the_cache_fingerprint():
+    assert Boltz2Backend(no_kernels=True).fingerprint == Boltz2Backend().fingerprint
+
+
+# ----- one MSA per target --------------------------------------------------------------------
+
+MSA_TEXT = "key,sequence\n101," + SEQ + "\n"
+LIGANDS = [Molecule("CCO"), Molecule("CCN"), Molecule("CCC")]
+
+
+class FakeBoltzMsa(FakeBoltz):
+    """As FakeBoltz, and, like boltz with --use_msa_server, writes the MSA it fetched for every
+    yaml that has no ``msa:`` line: <out>/boltz_results_<inputs>/msa/<record>_0.csv."""
+
+    def __init__(self, *, write_msa=True, **kwargs):
+        super().__init__(**kwargs)
+        self.write_msa = write_msa
+        self.yamls: list[dict[str, str]] = []  # per call: yaml name -> text
+
+    def __call__(self, inputs, out_dir):
+        super().__call__(inputs, out_dir)
+        texts = {p.name: p.read_text() for p in inputs.iterdir()}
+        self.yamls.append(texts)
+        if not self.write_msa:
+            return
+        folder = out_dir / f"boltz_results_{inputs.name}" / "msa"
+        for name, text in texts.items():
+            if "msa:" not in text:
+                folder.mkdir(parents=True, exist_ok=True)
+                (folder / f"{name.removesuffix('.yaml')}_0.csv").write_text(MSA_TEXT)
+
+
+def msa_lines(texts):
+    return [line.strip() for text in texts.values() for line in text.splitlines() if "msa:" in line]
+
+
+def test_server_msa_is_fetched_once_per_target_and_reused(target):
+    fake = FakeBoltzMsa()
+    backend = Boltz2Backend(use_msa_server=True, runner=fake)
+    out = backend.compute_many([(m, target) for m in LIGANDS])
+    assert all(isinstance(o, dict) for o in out)  # every ligand has its features
+    first, second = fake.yamls
+    assert len(first) == 1 and msa_lines(first) == []  # ONE seed pair asks the server
+    assert len(second) == 2 and len(msa_lines(second)) == 2  # the rest reuse its MSA
+    paths = {line.removeprefix("msa: ").strip('"') for line in msa_lines(second)}
+    assert len(paths) == 1
+    (path,) = paths
+    assert path.endswith(".csv") and Path(path).read_text() == MSA_TEXT
+
+
+def test_later_batches_reuse_the_collected_msa_without_a_second_wave(target):
+    fake = FakeBoltzMsa()
+    backend = Boltz2Backend(use_msa_server=True, runner=fake)
+    backend.compute_many([(LIGANDS[0], target)])
+    assert len(fake.yamls) == 1  # a lone pair is just the seed
+    backend.compute_many([(m, target) for m in LIGANDS[1:]])
+    assert len(fake.yamls) == 2  # one run for the whole next batch...
+    assert len(msa_lines(fake.yamls[1])) == 2  # ...all with the collected MSA
+
+
+def test_each_target_gets_its_own_seed():
+    other = Target("OTHER", identifier="X00002", sequence=SEQ[::-1])
+    t1 = Target("TOY", identifier="X00001", sequence=SEQ)
+    fake = FakeBoltzMsa()
+    items = [(m, t) for t in (t1, other) for m in LIGANDS[:2]]
+    out = Boltz2Backend(use_msa_server=True, runner=fake).compute_many(items)
+    assert all(isinstance(o, dict) for o in out)
+    first, second = fake.yamls
+    assert len(first) == 2 and msa_lines(first) == []  # one seed per target
+    assert len(second) == 2
+    assert len({line for line in msa_lines(second)}) == 2  # each reuses ITS target's MSA
+
+
+def test_without_the_server_there_is_one_wave_and_no_collection(target):
+    fake = FakeBoltzMsa()
+    Boltz2Backend(runner=fake).compute_many([(m, target) for m in LIGANDS])
+    assert len(fake.yamls) == 1 and msa_lines(fake.yamls[0]) == ["msa: empty"] * 3
+
+
+def test_missing_msa_output_falls_back_to_the_server_for_the_rest_and_warns(target, caplog):
+    fake = FakeBoltzMsa(write_msa=False)  # boltz laid its output out differently than assumed
+    backend = Boltz2Backend(use_msa_server=True, runner=fake)
+    with caplog.at_level("WARNING"):
+        out = backend.compute_many([(m, target) for m in LIGANDS])
+    assert all(isinstance(o, dict) for o in out)  # correct results, only slower
+    assert [len(y) for y in fake.yamls] == [1, 2]
+    assert msa_lines(fake.yamls[1]) == []  # the second wave asks the server itself
+    assert "no MSA could be collected for 2 pair" in caplog.text
+
+
+def test_msa_dir_with_the_server_saves_the_collected_msa_for_later_runs(target, tmp_path):
+    fake = FakeBoltzMsa()
+    msa_dir = tmp_path / "msas"
+    Boltz2Backend(use_msa_server=True, msa_dir=msa_dir, runner=fake).compute_many(
+        [(m, target) for m in LIGANDS]
+    )
+    assert (msa_dir / "X00001.csv").read_text() == MSA_TEXT
+    assert [p.name for p in msa_dir.iterdir()] == ["X00001.csv"]  # no .part leftovers
+    again = FakeBoltzMsa()  # a new process, even with the server off: the file is found
+    Boltz2Backend(msa_dir=msa_dir, runner=again).compute_many([(m, target) for m in LIGANDS])
+    assert len(again.yamls) == 1 and len(msa_lines(again.yamls[0])) == 3
+    assert all("X00001.csv" in line for line in msa_lines(again.yamls[0]))
+
+
+def test_msa_dir_accepts_csv_as_well_as_a3m(target, tmp_path):
+    (tmp_path / "X00001.csv").write_text(MSA_TEXT)
+    text = run_and_read_yaml(Boltz2Backend(msa_dir=tmp_path), target)
+    assert f'msa: "{(tmp_path / "X00001.csv").resolve()}"' in text
+    (tmp_path / "X00001.a3m").write_text(">q\n" + SEQ + "\n")  # .a3m is preferred when both exist
+    assert "X00001.a3m" in run_and_read_yaml(Boltz2Backend(msa_dir=tmp_path), target)
+
+
+def test_unsafe_target_names_are_never_written_into_msa_dir(tmp_path):
+    sneaky = Target("../../etc/passwd", sequence=SEQ)
+    out = Boltz2Backend(use_msa_server=True, msa_dir=tmp_path, runner=FakeBoltzMsa()).compute_many(
+        [(ETHANOL, sneaky)]
+    )
+    assert isinstance(out[0], BackendError) and not list(tmp_path.iterdir())
+
+
+def test_the_private_msa_store_goes_away_with_the_backend(target):
+    import gc
+
+    backend = Boltz2Backend(use_msa_server=True, runner=FakeBoltzMsa())
+    backend.compute_many([(m, target) for m in LIGANDS])
+    store = backend._store
+    assert store is not None and store.is_dir() and any(store.iterdir())
+    del backend
+    gc.collect()
+    assert not store.exists()
+
+
+def test_workdir_keeps_both_waves_for_debugging(target, tmp_path):
+    fake = FakeBoltzMsa()
+    Boltz2Backend(use_msa_server=True, workdir=tmp_path / "w", runner=fake).compute_many(
+        [(m, target) for m in LIGANDS]
+    )
+    assert (tmp_path / "w" / "inputs").is_dir()
+    assert (tmp_path / "w" / "second_wave" / "inputs").is_dir()
+    assert (tmp_path / "w" / "msa").is_dir()  # the collected MSA lives next to them
+
+
+def test_a_failed_seed_does_not_block_the_other_pairs(target):
+    """The seed's prediction is missing (a BackendError for that pair) but its MSA exists."""
+    seed_id = pair_id(molecule_key(LIGANDS[0]), target.key)
+    fake = FakeBoltzMsa(skip=[seed_id])
+    out = Boltz2Backend(use_msa_server=True, runner=fake).compute_many(
+        [(m, target) for m in LIGANDS]
+    )
+    assert isinstance(out[0], BackendError)
+    assert isinstance(out[1], dict) and isinstance(out[2], dict)
+    assert len(msa_lines(fake.yamls[1])) == 2  # the others still got the seed's MSA
+
+
+def test_server_flag_only_on_runs_that_need_it(monkeypatch, target, tmp_path):
+    """Through the real command line: --use_msa_server for the seed run, not for the second."""
+    commands = []
+
+    def fake_run(cmd, **kwargs):
+        commands.append(list(cmd))
+        inputs, out_dir = Path(cmd[2]), Path(cmd[cmd.index("--out_dir") + 1])
+        FakeBoltzMsa()(inputs, out_dir)
+        return subprocess.CompletedProcess(cmd, 0)
+
+    monkeypatch.setattr(boltz2.subprocess, "run", fake_run)
+    out = Boltz2Backend(use_msa_server=True).compute_many([(m, target) for m in LIGANDS])
+    assert all(isinstance(o, dict) for o in out)
+    assert len(commands) == 2
+    assert "--use_msa_server" in commands[0] and "--use_msa_server" not in commands[1]

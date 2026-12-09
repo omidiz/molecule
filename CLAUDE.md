@@ -121,7 +121,9 @@ python scripts/build_paper_artifacts.py       # tables (md/tex) + figures (svg/p
   compute-to-reach), `replay` (`run_replay` over precomputed scores, `write_replay`).
 - `src/molcompat/parallel.py`: what the Kaggle scripts share: GPU detection, `plan_precompute`
   (CPU worker per core, GPU worker per GPU), `discover_attached_shards` (read caches attached
-  under `/kaggle/input`), `warm_backends` (fetch weights once before workers start; backends
+  under `/kaggle/input/datasets/<user>/<slug>/` AND `/kaggle/input/notebooks/<user>/<slug>/`, the
+  latter being another notebook's `/kaggle/working`: `cache/step4`, `cache/step5`, ...; see
+  `runtime.attached_roots`), `Plan.without_backends` (idle backends get no worker), `warm_backends` (fetch weights once before workers start; backends
   expose a `prepare()` hook), `plan_with_warmup`, `cache_report`, `run_phase`, `git_commit`.
 - `src/molcompat/artifacts.py`: the tracked GitOps cache. `export_cache` writes only the NEW rows of
   the compact backends (`rdkit_strain`, `mace`, `esm2`, scalar `boltz2` features) as immutable
@@ -200,12 +202,28 @@ python scripts/build_paper_artifacts.py       # tables (md/tex) + figures (svg/p
   (in-sample): they show Pareto recall vs. compute spent, never that the scores predict activity.
   Planner / acquisition settings are untuned working defaults. Synthetic pools in tests are never
   results.
+- Attached Kaggle inputs (datasets and notebook outputs) are read for feature shards and for the
+  dataset snapshots (`data.fetch.MOUNT_SNAPSHOT_SUBDIRS`). `kaggle_run.py` exports what the tracked
+  cache lacks from them into `artifacts/` (rows as `shard_attached`, snapshots by family name and
+  data-format suffix, nothing above 25 MB); `--stage migrate` does only that (`--dry-run` lists it),
+  `--no-export-attached` skips it.
 - Step 6 (`results/step6_boltz2/`): Boltz-2 runs on a bounded subset (default 120 per target: the
-  top of the cheap Pareto ranking plus 25% random controls, chosen without labels). The subset is a
+  top of the cheap Pareto ranking plus 25% random controls, chosen without labels). The pool is
+  `--max-molecules` (same seeded subsample as Step 5; 1000 = the pool Step 5 cached). The rank tier
+  computes NOTHING for the pool: Chemistry directly, Physics only read from caches, and only when
+  they cover `--cheap-physics-coverage` (0.9) of it, otherwise a Chemistry-only ranking; `rdkit_strain`
+  / MACE then run for the selected subset only (cached rows reused, idle backends get no worker). The subset is a
   BIASED sample, so its benchmark numbers are not estimates for the pool (never in the master
   table) and its replay is in-sample. Boltz-2 runs only through an isolated `boltz` executable
-  (`--boltz-cmd`, `--boltz-venv` / `--auto-venv`); its raw affinity value is never rescaled. Only
-  compact scalar features enter the tracked cache. Tests use a fake `boltz` script: the real
+  (`--boltz-cmd`, `--boltz-venv` / `--auto-venv`); its raw affinity value is never rescaled. Boltz
+  needs Python 3.10-3.12 and `numpy<2`: on a newer interpreter (Kaggle's 3.13) `boltz_env` builds
+  a 3.12 venv with `uv` (installed on demand), `boltz[cuda]` with a fallback to `boltz`. On a GPU
+  older than Ampere (T4, compute capability < 8.0) `--no_kernels` is added when `boltz predict
+  --help` lists it (`--boltz-kernels auto|on|off`; not in the cache fingerprint). With
+  `--boltz-msa-server` ONE MSA is fetched per target and reused for every ligand (a seed pair, then
+  the rest with `msa: <file>`; `--boltz-msa-dir` keeps it for later runs); default is
+  single-sequence mode. The MSA output layout, `--no_kernels` and the uv install were never run
+  against a real boltz here. Only compact scalar features enter the tracked cache. Tests use a fake `boltz` script: the real
   Boltz-2 / GPU path is verified only on Kaggle.
 - Paper artifacts (`results/paper/`): built from tracked results, never invented. Bold in the
   master table is the best point estimate, not a significance claim; the ablation table uses the

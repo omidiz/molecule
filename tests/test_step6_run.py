@@ -9,10 +9,13 @@ fixture plumbing, never results. The real Boltz-2 / GPU path runs on Kaggle."""
 import importlib.util
 import json
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 import pytest
+
+from molcompat.backends.base import Availability
 
 pytest.importorskip("rdkit")
 pytest.importorskip("scipy")
@@ -183,6 +186,39 @@ def test_the_boltz_spec_carries_the_isolated_command_and_refuses_commas():
         run6.boltz_spec("/a,b/boltz", parse([]))
 
 
+def test_boltz_msa_and_kernel_options_reach_the_backend_spec():
+    from molcompat.backends.registry import parse_spec
+
+    parse = run6.build_parser().parse_args
+    spec = run6.boltz_spec(
+        "/v/boltz",
+        parse(
+            [
+                "--boltz-msa-server",
+                "--boltz-msa-dir",
+                "/kaggle/working/msa",
+                "--boltz-kernels",
+                "off",
+            ]
+        ),
+    )
+    name, options = parse_spec(spec)
+    assert name == "boltz2"
+    assert options["use_msa_server"] is True and options["msa_dir"] == "/kaggle/working/msa"
+    assert options["no_kernels"] is True  # --boltz-kernels off = always --no_kernels
+    on = parse_spec(run6.boltz_spec("/v/boltz", parse(["--boltz-kernels", "on"])))[1]
+    assert on["no_kernels"] is False  # never pass it
+    auto = parse_spec(run6.boltz_spec("/v/boltz", parse([])))[1]
+    assert "no_kernels" not in auto and "use_msa_server" not in auto and "msa_dir" not in auto
+
+
+def test_the_default_is_single_sequence_mode_and_nothing_leaves():
+    parse = run6.build_parser().parse_args
+    assert run6.boltz_msa_mode(parse([])) == "empty"
+    assert run6.boltz_msa_mode(parse(["--boltz-msa-dir", "/m"])) == "files"
+    assert run6.boltz_msa_mode(parse(["--boltz-msa-dir", "/m", "--boltz-msa-server"])) == "server"
+
+
 def test_boltz_resolution_prefers_the_explicit_command_and_a_dry_run_never_builds_a_venv(
     tmp_path,
 ):
@@ -265,7 +301,7 @@ def test_the_boltz_feature_csv_is_compact_and_leaves_missing_values_empty(tmp_pa
     assert not (tmp_path / "g.csv").exists()
 
 
-def test_the_cheap_matrix_uses_physics_only_when_some_row_has_it():
+def cheap_tables(n=12):
     from molcompat.benchmark.table import FeatureTable
     from molcompat.formula.desirability import Sigmoid
     from molcompat.formula.model import formula_from_terms
@@ -277,31 +313,54 @@ def test_the_cheap_matrix_uses_physics_only_when_some_row_has_it():
         }
     )
     rng = np.random.default_rng(0)
-    n = 12
     kwargs = dict(
         groups=tuple(f"s{i}" for i in range(n)),
         n_vetoes=np.zeros(n),
         smiles=tuple(f"C{i}" for i in range(n)),
     )
-    full = FeatureTable(
-        ("chemistry.qed", "physics.rdkit_strain_median_kcal"),
-        np.column_stack([rng.random(n), rng.gamma(3, 3, n)]),
-        (np.arange(n) % 2).astype(float),
-        **kwargs,
-    )
-    names, matrix = run6.cheap_matrix(formula, full)
+    names = ("chemistry.qed", "physics.rdkit_strain_median_kcal")
+    y = (np.arange(n) % 2).astype(float)
+    qed, strain = rng.random(n), rng.gamma(3, 3, n)
+
+    def table(share):
+        """Physics present for the first ``share`` of the rows only."""
+        col = strain.copy()
+        col[int(round(share * n)) :] = np.nan
+        return FeatureTable(names, np.column_stack([qed, col]), y, **kwargs)
+
+    return formula, table
+
+
+def test_the_cheap_matrix_ranks_by_physics_only_when_the_caches_cover_the_pool():
+    formula, table = cheap_tables()
+    n = 12
+    names, matrix = run6.cheap_matrix(formula, table(1.0))
     assert names == ["chemistry", "physics"] and matrix.shape == (n, 2)
-    empty = FeatureTable(
-        full.names,
-        np.column_stack([full.X[:, 0], np.full(n, np.nan)]),
-        full.y,
-        **kwargs,
-    )
-    names, matrix = run6.cheap_matrix(formula, empty)
-    assert names == ["chemistry"] and matrix.shape == (n, 1)
+    names, matrix = run6.cheap_matrix(formula, table(11 / 12))  # 92% >= the 90% default
+    assert names == ["chemistry", "physics"] and np.isnan(matrix[-1, 1])
+    # physics is only ever READ for the pool: a layer cached for a part of it (here 5 rows of
+    # 12) would make the ranking depend on what happened to be cached, so it is left out. The
+    # earlier expectation (physics whenever ANY row has it) is why a handful of cached rows
+    # could silently restrict the selectable pool to those rows.
+    names, matrix = run6.cheap_matrix(formula, table(5 / 12))
+    assert names == ["chemistry"] and matrix.shape == (n, 1) and np.isfinite(matrix).all()
+    assert run6.physics_coverage(formula, table(5 / 12)) == pytest.approx(5 / 12)
+    names, _ = run6.cheap_matrix(formula, table(0.0))
+    assert names == ["chemistry"]
+    names, _ = run6.cheap_matrix(formula, table(5 / 12), min_physics_coverage=0.4)
+    assert names == ["chemistry", "physics"]  # the threshold is the caller's
+    from molcompat.formula.desirability import Sigmoid
+    from molcompat.formula.model import formula_from_terms
+
     chem_only = formula_from_terms({"physics": [("rdkit_strain_median_kcal", Sigmoid(8.0, -0.3))]})
     with pytest.raises(SystemExit, match="no chemistry layer"):
-        run6.cheap_matrix(chem_only, full)
+        run6.cheap_matrix(chem_only, table(1.0))
+    assert (
+        run6.physics_coverage(
+            formula_from_terms({"chemistry": [("qed", Sigmoid(0.5, 6.0))]}), table(1.0)
+        )
+        is None
+    )
 
 
 def test_the_selection_file_lists_the_subset_with_roles_and_cheap_ranks(tmp_path):
@@ -338,7 +397,15 @@ def test_dry_run_prints_the_plan_and_runs_nothing(
     assert boltz["command"] == str(fake_boltz) and boltz["problem"] is None
     assert boltz["unusable"] is None and boltz["isolated_venv"] is False
     assert boltz["spec"].startswith(f"boltz2:command={fake_boltz},accelerator=cpu")
-    assert plan["cheap_plan"]["physics"] == ["rdkit_strain"]
+    # the pool is ranked without computing anything for it; Physics is planned for the subset
+    # only (an earlier version scheduled the whole pool here, which cost hours on a real pool)
+    assert plan["ranking"]["computes_for_the_pool"] == "nothing"
+    ranking = plan["ranking"]["tasks"]["neuro-drd2"]
+    assert ranking["objectives"] == ["chemistry"]  # nothing cached: ranked by Chemistry alone
+    assert plan["expensive_plan"]["physics"]["physics"] == ["rdkit_strain"]
+    # 120 exceeds the pool, so the subset is every selectable molecule (vetoed ones are screened)
+    assert plan["expensive_plan"]["molecules"] == ranking["selection"]["n_selectable"]
+    assert plan["expensive_plan"]["molecules"] <= plan["pool"]["neuro-drd2"]
     assert not out.exists() and not cache.exists()  # a dry run writes nothing
 
 
@@ -352,6 +419,157 @@ def test_dry_run_reports_a_missing_formula_and_a_missing_boltz_without_failing(
     plan = json.loads(capsys.readouterr().out)
     assert plan["formula"]["neuro-drd2"]["exists"] is False
     assert "cannot find an executable" in plan["boltz"]["unusable"]
+
+
+@dataclass
+class Listing:
+    name: str
+    layer: str
+    scope: str
+    availability: Availability
+
+
+@pytest.fixture
+def fake_mace(monkeypatch):
+    """MACE that "can run" here: listed as available, and building it needs no mace-torch. Only
+    the planning and the cache are exercised; no energy is ever computed."""
+    from molcompat.backends import registry
+    from molcompat.backends.physics import mace as mace_module
+
+    listing = [item for item in registry.list_backends() if item.name != "mace"]
+    listing.append(Listing("mace", "physics", "molecule", Availability(True, "fake")))
+    monkeypatch.setattr(registry, "list_backends", lambda: listing)
+    monkeypatch.setattr(mace_module, "_require_mace", lambda: None)
+
+
+def with_mace(argv):
+    """``base_argv`` without the switches that keep MACE and the weight check out."""
+    return [a for a in argv if a not in ("--no-mace", "--no-warm")]
+
+
+def drd2_pool(fixtures_dir, **kwargs):
+    from molcompat.benchmark.pipeline import TaskOptions
+
+    return TaskOptions(
+        task="neuro-drd2",
+        path=fixtures_dir / "neuro_drd2_activities_tiny.json",
+        target_path=fixtures_dir / "uniprot_P14416_tiny.json",
+        **kwargs,
+    ).load()
+
+
+def cached_like_step_5(root, smiles):
+    """A cache attached as a Dataset / notebook output: MACE and rdkit_strain rows for ``smiles``
+    (what Step 5 computed for its pool). Values are made up."""
+    from molcompat.backends import FeatureCache, registry
+    from molcompat.backends.cache import Record
+    from molcompat.backends.keys import molecule_key
+    from molcompat.molecule import Molecule
+
+    for spec in ("rdkit_strain", "mace:model=medium"):
+        backend = registry.create_backend(spec)
+        with FeatureCache(root / backend.name / "shards" / "shard_step5") as cache:
+            info = cache.register(backend)
+            for i, s in enumerate(smiles):
+                features = {f: 1.0 + (i % 7) for f in info.feature_names}
+                cache.put(info, molecule_key(Molecule(s)), "", Record(features=features))
+    return root
+
+
+def test_max_molecules_is_the_same_seeded_sample_as_step_5(
+    tmp_path, capsys, fixtures_dir, fake_boltz, formula_file
+):
+    base = base_argv(fixtures_dir, tmp_path / "o", tmp_path / "c", formula_file, fake_boltz)
+    assert run6.main([*base, "--dry-run", "--max-molecules", "40", "--n-molecules", "10"]) == 0
+    plan = json.loads(capsys.readouterr().out)
+    assert plan["max_molecules"] == 40 and plan["pool"] == {"neuro-drd2": 40}
+    step5_pool = drd2_pool(
+        fixtures_dir, sample=40, sample_seed=0
+    )  # what `run_step5 --max-molecules`
+    assert len(step5_pool.molecules) == 40
+    sel = plan["ranking"]["tasks"]["neuro-drd2"]["selection"]
+    assert sel["n_pool"] == 40 and sel["n_top"] + sel["n_controls"] == 10
+    assert plan["expensive_plan"]["molecules"] == 10
+
+
+def test_max_molecules_may_not_be_smaller_than_the_subset(tmp_path):
+    with pytest.raises(SystemExit, match="must be at least --n-molecules"):
+        run6.main(
+            ["--no-repo-cache", "--out", str(tmp_path / "o"), "--max-molecules", "50"]
+        )  # the default subset is 120
+    with pytest.raises(SystemExit, match="cheap-physics-coverage"):
+        run6.main(["--no-repo-cache", "--cheap-physics-coverage", "1.5"])
+
+
+def test_mace_is_planned_for_the_subset_never_for_the_whole_pool(
+    tmp_path, capsys, fixtures_dir, fake_boltz, formula_file, fake_mace
+):
+    """Regression: a dry run used to plan `mace:model=medium` for every molecule of the pool
+    (11,210 pending on the real pools) before the subset was even chosen."""
+    argv = with_mace(
+        base_argv(fixtures_dir, tmp_path / "o", tmp_path / "c", formula_file, fake_boltz)
+    )
+    assert run6.main([*argv, "--dry-run", "--n-molecules", "10"]) == 0
+    plan = json.loads(capsys.readouterr().out)
+    pool = plan["pool"]["neuro-drd2"]
+    assert pool > 10
+    expensive = plan["expensive_plan"]
+    assert expensive["physics"]["physics"] == ["rdkit_strain", "mace:model=medium"]
+    assert expensive["molecules"] == 10
+    assert expensive["pending"] == {
+        "rdkit_strain": {"items": 10, "pending": 10},
+        "mace:model=medium": {"items": 10, "pending": 10},
+    }
+    assert expensive["warm"]["mace:model=medium"]["pending"] == 10  # not `pool`
+    # the work is still planned (nothing was cached): both backends have workers, on the subset
+    workers = [w for phase in expensive["physics"]["phases"] for w in phase]
+    assert {w["label"].split("/")[0] for w in workers} == {"rdkit_strain", "mace"}
+    assert all("--molecules" in w["cmd"] for w in workers)
+    assert plan["ranking"]["computes_for_the_pool"] == "nothing"
+
+
+def test_a_pool_whose_physics_step_5_cached_has_nothing_pending(
+    tmp_path, capsys, fixtures_dir, fake_boltz, formula_file, fake_mace
+):
+    """`--max-molecules` = Step 5's pool: its MACE / rdkit_strain rows cover every molecule, the
+    subset reuses them (0 pending) and the cached Physics even joins the cheap ranking."""
+    pool = drd2_pool(fixtures_dir, sample=40, sample_seed=0)
+    attached = cached_like_step_5(tmp_path / "step5-output", [m.smiles for m in pool.molecules])
+    argv = with_mace(
+        base_argv(fixtures_dir, tmp_path / "o", tmp_path / "c", formula_file, fake_boltz)
+    )
+    code = run6.main(
+        [*argv, "--dry-run", "--max-molecules", "40", "--n-molecules", "10"]
+        + ["--attached-cache", str(attached)]
+    )
+    assert code == 0
+    plan = json.loads(capsys.readouterr().out)
+    expensive = plan["expensive_plan"]
+    assert expensive["pending"] == {
+        "rdkit_strain": {"items": 10, "pending": 0},
+        "mace:model=medium": {"items": 10, "pending": 0},
+    }
+    assert expensive["warm"]["mace:model=medium"]["status"] == "cached"  # no weights are fetched
+    ranking = plan["ranking"]["tasks"]["neuro-drd2"]
+    assert ranking["objectives"] == ["chemistry", "physics"] and ranking["physics_coverage"] == 1.0
+    assert plan["ranking"]["physics_read_from_cache"] == ["rdkit_strain", "mace:model=medium"]
+    # nothing is pending: no worker is started just to find that out (and none may carry the pool)
+    assert expensive["physics"]["phases"] == []
+    assert expensive["physics"]["physics"] == ["rdkit_strain", "mace:model=medium"]  # still read
+
+
+def test_a_dry_run_gives_a_bound_instead_of_ranking_a_pool_that_is_too_big(
+    tmp_path, capsys, fixtures_dir, fake_boltz, formula_file, monkeypatch
+):
+    monkeypatch.setattr(run6, "DRY_RUN_RANK_LIMIT", 10)
+    argv = base_argv(fixtures_dir, tmp_path / "o", tmp_path / "c", formula_file, fake_boltz)
+    assert run6.main([*argv, "--dry-run", "--n-molecules", "10"]) == 0
+    plan = json.loads(capsys.readouterr().out)
+    note = plan["ranking"]["tasks"]
+    assert isinstance(note, str) and "not computed in a dry run" in note
+    assert "bounded by 10 molecules (10 per target)" in note
+    assert plan["expensive_plan"] is None
+    assert plan["ranking"]["computes_for_the_pool"] == "nothing"
 
 
 def test_a_real_run_without_a_formula_stops_with_the_step_5_hint(
@@ -400,6 +618,19 @@ def test_boltz_runs_only_on_the_subset_and_the_selection_is_label_blind(smoke_ru
         r["smiles"] for r in selection
     }
     assert 0 < len(set(called)) <= SUBSET < POOL  # the expensive tier saw the subset only
+
+
+def test_only_the_subset_ever_reaches_the_physics_backends(smoke_run):
+    """Regression: `rdkit_strain` / MACE used to be computed for the whole pool first."""
+    from molcompat.backends import FeatureCache
+
+    shards = sorted((smoke_run["cache"] / "rdkit_strain" / "shards").glob("shard_*"))
+    assert shards
+    cache = FeatureCache(smoke_run["root"] / "provider-scratch", read_roots=shards)
+    (info,) = cache.providers()
+    rows = list(cache.items(info))
+    assert 0 < len(rows) <= SUBSET < POOL
+    assert len(read_csv(smoke_run["out"] / "neuro-drd2" / "selection.csv")) == SUBSET
 
 
 def test_the_biology_layer_now_varies_per_molecule_and_the_replay_has_three_objectives(smoke_run):
