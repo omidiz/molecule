@@ -4,6 +4,9 @@ Research framework: a 3-layer (Physics, Chemistry, Biology) molecular compatibil
 multi-objective Pareto optimization. Developed here, pushed to GitHub, then pulled and run
 (GPU-heavy work) on Kaggle notebooks.
 
+**Current state and the exact next step: `HANDOFF.md`** (read it first in a fresh session; update
+it when a milestone lands).
+
 ## Verification: mandatory, after EVERY change
 
 1. Run `python -m pytest` after every code, config, or `pyproject.toml` change. No exceptions for
