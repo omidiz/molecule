@@ -79,6 +79,41 @@ def count_pending(
     return pending
 
 
+def pending_molecules(
+    backend: FeatureBackend,
+    cache: FeatureCache,
+    molecules: Sequence[Molecule],
+    targets: Sequence[Target] = (),
+    *,
+    retry_failed: bool = False,
+) -> list[Molecule]:
+    """The molecules ``precompute`` would still work on, in input order, one per canonical parent.
+
+    A molecule is pending when at least one of its work items (per target for a pair backend) is
+    neither cached nor, unless ``retry_failed``, a known failure: the skipping of ``count_pending``
+    and ``precompute``. Used to pick a seed that does real work, and to split what is left evenly.
+    Empty for a backend that does not work per molecule.
+    """
+    if not backend.needs_molecule:
+        return []
+    info = cache.register(backend)
+    unique: dict[str, Molecule] = {}
+    for molecule in molecules:
+        try:
+            unique.setdefault(molecule_key(molecule), molecule)
+        except BackendError:
+            continue  # an invalid molecule is never a work item
+    target_keys = list({t.key: None for t in targets}) if backend.needs_target else [""]
+    pending = []
+    for key, molecule in unique.items():
+        for target_key in target_keys:
+            existing = cache.get(info, key, target_key)
+            if existing is None or (not existing.ok and retry_failed):
+                pending.append(molecule)
+                break
+    return pending
+
+
 def precompute(
     backend: FeatureBackend,
     cache: FeatureCache,

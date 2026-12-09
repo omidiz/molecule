@@ -10,10 +10,24 @@ from molcompat.backends.base import BackendError, Item, Outcome
 TEST_DATA = Path(__file__).parent / "data"
 
 
+@pytest.fixture(autouse=True, scope="session")
+def _empty_tracked_cache_for_the_session(tmp_path_factory):
+    """The runners read the repository's tracked cache (``artifacts/``) first. Tests must not
+    depend on what a Kaggle run has committed there, so they see an empty one.
+
+    Session scoped on purpose: a module-scoped fixture (the Step 5 / Step 6 smoke runs) is set up
+    BEFORE any function-scoped fixture, so a function-scoped isolation alone left those fixtures
+    reading the repository's real ``artifacts/cache``."""
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv(
+            "MOLCOMPAT_ARTIFACTS_DIR", str(tmp_path_factory.mktemp("no-artifacts-session"))
+        )
+        yield
+
+
 @pytest.fixture(autouse=True)
 def _empty_tracked_cache(tmp_path_factory, monkeypatch):
-    """The runners read the repository's tracked cache (``artifacts/``) first. Tests must not
-    depend on what a Kaggle run has committed there, so they see an empty one."""
+    """A fresh empty tracked cache per test: what one test exports never reaches another."""
     monkeypatch.setenv("MOLCOMPAT_ARTIFACTS_DIR", str(tmp_path_factory.mktemp("no-artifacts")))
 
 

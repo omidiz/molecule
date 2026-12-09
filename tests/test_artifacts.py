@@ -320,3 +320,23 @@ def test_compact_artifacts_are_tracked(path):
 )
 def test_weights_logs_raw_outputs_and_secrets_stay_out_of_git(path):
     assert ignored(path), path
+
+
+# --- the tests never see the repository's tracked cache ----------------------------------------
+
+
+@pytest.fixture(scope="module")
+def artifacts_dir_seen_by_a_module_fixture():
+    """What a module-scoped fixture (the Step 5 / Step 6 smoke runs) resolves, BEFORE any
+    function-scoped fixture has run."""
+    return A.default_artifacts_dir()
+
+
+def test_module_scoped_fixtures_see_an_empty_tracked_cache(artifacts_dir_seen_by_a_module_fixture):
+    """Regression: the isolation used to be function-scoped, so a module-scoped fixture read the
+    repository's real ``artifacts/cache`` (which holds Kaggle rows for the fixture molecules) and
+    the first run of the Step 5 smoke fixture found part of its pool cached while a later,
+    isolated rerun did not."""
+    seen = artifacts_dir_seen_by_a_module_fixture
+    assert seen != Path(A.__file__).resolve().parents[2] / "artifacts"
+    assert not seen.exists() or not any(seen.iterdir())

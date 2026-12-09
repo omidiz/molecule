@@ -10,7 +10,12 @@ point ``command`` at that environment's ``boltz`` executable::
     molcompat features precompute --backend boltz2:command=/kaggle/working/boltz_env/bin/boltz ...
 
 One ``boltz predict`` process handles a whole batch of pairs (``compute_many``), so the model is
-loaded once per batch rather than once per pair.
+loaded once per batch rather than once per pair. Only when that process FAILS (non-zero exit) of
+a batch of several pairs does the backend go pair by pair: it first reads whatever the crashed run
+had already finished, then re-runs only the pairs without a prediction, each alone. A pair that
+fails alone while others of its batch ran is cached as that pair's failure; if nothing at all runs
+(``FALLBACK_GIVE_UP`` pairs fail alone and none succeeded) the environment is at fault, the
+failure is not cached and the error propagates (``BoltzRunFailed``).
 
 Inputs/outputs follow the boltz 2.0.3 source: a directory of ``.yaml`` files (one protein chain
 ``A`` + one ligand chain ``B`` with an ``affinity`` property), results in
@@ -26,8 +31,14 @@ would mean 120 identical server calls. With ``use_msa_server=True`` the backend 
 ONE seed pair per target to the server, collects the MSA boltz wrote for it, and gives every other
 pair of that target ``msa: <that file>`` (a second ``boltz predict`` for the remaining pairs).
 With ``msa_dir`` as well, the collected MSA is saved there (``<name>.csv``) and later runs find it
-without any server call. If the MSA cannot be collected (boltz laid its output out differently
-than assumed), the remaining pairs fall back to the server, as before, and a warning says so.
+without any server call; several processes (one per GPU) can share one ``msa_dir``: after the
+first process collected the MSA, every other one reads it instead of asking the server. The MSA is
+searched recursively under the seed run's whole output directory (``find_msa_files``: ``.a3m`` /
+``.csv`` files named after the record or inside a folder named after it, accepted only when their
+first lines have the format boltz reads). Every outcome is logged: ``collected`` (the MSA and where
+it came from), ``reusing`` (an MSA file for a target, once per target), or a WARNING when nothing
+could be collected (boltz laid its output out differently than assumed; the warning lists what
+the output directory holds). Then the remaining pairs fall back to the server, as before.
 
 GPUs: boltz's cuequivariance kernels need an Ampere or newer GPU (compute capability >= 8.0). On
 a T4 (7.5) the backend adds ``--no_kernels`` by itself, but only when ``boltz predict --help``
@@ -71,6 +82,10 @@ LIGAND_CHAIN = "B"
 INPUTS_DIR = "inputs"  # no dot: boltz names its results folder after ``Path(data).stem``
 SECOND_WAVE_DIR = "second_wave"  # the pairs that reuse a harvested MSA (inside the work dir)
 MSA_SUFFIXES = (".a3m", ".csv")  # what a yaml ``msa:`` accepts (the server writes .csv)
+#: A failed batch is retried pair by pair; stop after this many pairs failed alone with no pair of
+#: the batch having run at all (then the environment, not the pairs, is broken: do not burn time).
+FALLBACK_GIVE_UP = 3
+LISTING_LIMIT = 12  # files named in the "no MSA found" warning
 
 #: The flag that turns the cuequivariance kernels off, and the first GPU generation that has them.
 NO_KERNELS_FLAG = "--no_kernels"
@@ -203,6 +218,73 @@ def parse_prediction(predictions: Path, record_id: str) -> dict[str, float]:
     return out
 
 
+class BoltzRunFailed(RuntimeError):
+    """``boltz predict`` exited non-zero. Not a property of an input, so never cached by itself
+    (see the module docstring for when a single pair's failure is recorded)."""
+
+    def __init__(self, returncode: int):
+        super().__init__(f"`boltz predict` exited with code {returncode}")
+        self.returncode = returncode
+
+
+def looks_like_msa(path: Path) -> bool:
+    """Whether ``path`` has the start of an MSA that boltz accepts as a yaml ``msa:``: a ``.csv``
+    whose header is exactly ``key,sequence`` followed by a row, or an ``.a3m`` that opens with a
+    ``>`` header followed by a sequence line. Only the first two non-empty lines are read; an
+    empty, truncated or foreign file is rejected, so a bad file is never handed to boltz as the
+    MSA of every other pair of a target."""
+    lines: list[str] = []
+    try:
+        with path.open(encoding="utf-8", errors="replace") as handle:
+            for raw in handle:
+                if raw.strip():
+                    lines.append(raw.strip())
+                if len(lines) == 2:
+                    break
+    except OSError:
+        return False
+    if len(lines) < 2:
+        return False
+    if path.suffix == ".csv":
+        return {col.strip() for col in lines[0].split(",")} == {"key", "sequence"}
+    return lines[0].startswith(">") and not lines[1].startswith(">")
+
+
+def find_msa_files(root: Path, record_id: str) -> list[Path]:
+    """The MSA files boltz wrote for the pair ``record_id`` (the yaml's file name) anywhere below
+    ``root``, the run's output directory, best first. A file counts when it is ``.a3m`` / ``.csv``,
+    ``looks_like_msa``, and either its name starts with the record id (boltz 2.0.x writes
+    ``msa/<record id>_<entity>.csv``) or it sits in a folder whose name contains the id. Ranked:
+    named after the record inside a folder called ``msa``, named after the record anywhere, in a
+    folder named after the record; then the shallowest, then by name. Finds nothing, not an error,
+    when boltz laid its output out some other way."""
+    if not root.is_dir():
+        return []
+    ranked: list[tuple[tuple[int, int, str], Path]] = []
+    for path in root.rglob("*"):
+        if path.suffix not in MSA_SUFFIXES or not path.is_file():
+            continue
+        parts = path.relative_to(root).parts
+        named = path.name.startswith(record_id)
+        in_folder = any(record_id in part for part in parts[:-1])
+        if not (named or in_folder) or not looks_like_msa(path):
+            continue
+        tier = 0 if named and path.parent.name == "msa" else 1 if named else 2
+        ranked.append(((tier, len(parts), path.name), path))
+    return [path for _, path in sorted(ranked)]
+
+
+def _listing(root: Path, limit: int = LISTING_LIMIT) -> str:
+    """A short sample of the files below ``root`` (for the 'no MSA found' warning)."""
+    if not root.is_dir():
+        return f"{root} does not exist"
+    files = sorted(str(p.relative_to(root)) for p in root.rglob("*") if p.is_file())
+    if not files:
+        return f"{root} holds no files"
+    shown = ", ".join(files[:limit])
+    return f"{shown}{f' ... (+{len(files) - limit} more)' if len(files) > limit else ''}"
+
+
 def _load_json(path: Path) -> dict[str, Any]:
     if not path.is_file():
         raise BackendError(f"boltz produced no {path.name} for this pair (see the Boltz log)")
@@ -293,6 +375,8 @@ class Boltz2Backend(FeatureBackend):
         self.workdir = Path(workdir) if workdir is not None else None
         self._runner = runner
         self._harvested: dict[str, str] = {}  # target key -> path of its collected MSA
+        self._announced: set[str] = set()  # target keys whose MSA reuse was logged already
+        self._miss_warned: set[str] = set()  # target keys whose failed collection was logged
         self._store: Path | None = None  # where collected MSAs live without ``msa_dir``
         self._kernel_flag: bool | None = None  # resolved once: pass --no_kernels?
 
@@ -333,21 +417,34 @@ class Boltz2Backend(FeatureBackend):
             return Availability(False, f"cannot find an executable {exe!r} (command=)")
         return Availability(True, "uses command=; needs weights: Internet or weights_cache=")
 
+    def _weights_supplied(self) -> bool:
+        cache = self.weights_cache
+        return cache is not None and cache.is_dir() and any(cache.iterdir())
+
     def prepare(self) -> Preparation:
         """Boltz downloads its weights itself, inside ``boltz predict``, and offers no separate
         download step to call. Weights supplied through ``weights_cache`` are used as they are;
-        otherwise the first batch downloads them, so ``ready`` is False: start ONE worker, not
-        several (which would all download into the same directory at once)."""
+        otherwise the first ``boltz predict`` downloads them, so ``ready`` is False: they cannot
+        be fetched here, and several workers started together would all download into the same
+        directory at once. ``needs_seed`` is how the plan avoids that without giving up the
+        second GPU: one seed pair runs first."""
         if self._runner is not None:
             return Preparation(True, "a runner was injected")
-        cache = self.weights_cache
-        if cache is not None and cache.is_dir() and any(cache.iterdir()):
-            return Preparation(True, f"weights in {cache}")
+        if self._weights_supplied():
+            return Preparation(True, f"weights in {self.weights_cache}")
         return Preparation(
             False,
-            "weights are downloaded by the first `boltz predict`; pass weights_cache= (attach "
-            "the weights as a Kaggle Dataset) to start parallel workers",
+            "weights are downloaded by the first `boltz predict` (a one-pair seed run does that "
+            "before the GPU workers start); pass weights_cache= to skip the download",
         )
+
+    def needs_seed(self) -> bool:
+        """One pair runs alone first when the first ``boltz predict`` would download the weights
+        (parallel workers would race on them) or ask the MSA server (parallel workers would each
+        fetch the same MSA): the seed does both once, the workers then reuse what it left."""
+        if self.use_msa_server:
+            return True
+        return self._runner is None and not self._weights_supplied()
 
     # ----- one batch -------------------------------------------------------------------------
 
@@ -391,6 +488,7 @@ class Boltz2Backend(FeatureBackend):
             for suffix in MSA_SUFFIXES:
                 candidate = self.msa_dir / f"{name}{suffix}"
                 if candidate.is_file():
+                    self._announce_reuse(target, candidate, "found in msa_dir")
                     return str(candidate.resolve())
             if not self.use_msa_server:
                 raise BackendError(
@@ -399,7 +497,22 @@ class Boltz2Backend(FeatureBackend):
         if not self.use_msa_server:
             return "empty"
         kept = self._harvested.get(target.key)
-        return kept if kept is not None and Path(kept).is_file() else None
+        if kept is not None and Path(kept).is_file():
+            self._announce_reuse(target, Path(kept), "collected earlier by this process")
+            return kept
+        return None
+
+    def _announce_reuse(self, target: Target, path: Path, origin: str) -> None:
+        """Say, once per target, that its pairs use an existing MSA and ask no server."""
+        if target.key in self._announced:
+            return
+        self._announced.add(target.key)
+        log.info(
+            "boltz2: MSA reuse OK for target %r: %s (%s); its pairs ask no MSA server",
+            target.name,
+            path,
+            origin,
+        )
 
     @staticmethod
     def _msa_name(target: Target) -> str:
@@ -447,6 +560,9 @@ class Boltz2Backend(FeatureBackend):
         return results
 
     def _run_in(self, base: Path, pairs: Mapping[str, _Pair]) -> dict[str, Outcome]:
+        """ONE ``boltz predict`` over every pair of ``pairs`` (the model is loaded once). If that
+        run fails and held several pairs, ``_recover`` goes pair by pair; a lone pair that fails
+        has nothing to fall back to and raises ``BoltzRunFailed``."""
         inputs = base / INPUTS_DIR
         out_dir = base / "out"
         inputs.mkdir(parents=True, exist_ok=True)
@@ -455,20 +571,78 @@ class Boltz2Backend(FeatureBackend):
             assert pair.target.sequence is not None
             text = build_input_yaml(pair.target.sequence, pair.smiles, pair.msa)
             (inputs / f"{record_id}.yaml").write_text(text)
-        if self._runner is not None:
-            self._runner(inputs, out_dir)
-        else:
-            needs_server = any(pair.msa is None for pair in pairs.values())
-            self._subprocess_runner(inputs, out_dir, use_msa_server=needs_server)
-        results_dir = out_dir / f"boltz_results_{INPUTS_DIR}"
+        try:
+            if self._runner is not None:
+                self._runner(inputs, out_dir)
+            else:
+                needs_server = any(pair.msa is None for pair in pairs.values())
+                self._subprocess_runner(inputs, out_dir, use_msa_server=needs_server)
+        except BoltzRunFailed as exc:
+            if len(pairs) < 2:
+                raise
+            log.warning(
+                "boltz2: `boltz predict` failed on a batch of %d pairs (%s); reading what it "
+                "finished and re-running the others one pair at a time",
+                len(pairs),
+                exc,
+            )
+            return self._recover(base, pairs)
+        return self._collect(out_dir, pairs)
+
+    def _collect(self, out_dir: Path, pairs: Mapping[str, _Pair]) -> dict[str, Outcome]:
+        """Every pair's outcome from a finished run, and the MSAs of the pairs that asked the
+        server (kept for the target's other pairs)."""
+        predictions = out_dir / f"boltz_results_{INPUTS_DIR}" / "predictions"
         results: dict[str, Outcome] = {}
         for record_id, pair in pairs.items():
             try:
-                results[record_id] = parse_prediction(results_dir / "predictions", record_id)
+                results[record_id] = parse_prediction(predictions, record_id)
             except BackendError as exc:
                 results[record_id] = exc
             if pair.msa is None:
-                self._harvest(results_dir / "msa", record_id, pair.target)
+                self._harvest(out_dir, record_id, pair.target)
+        return results
+
+    def _recover(self, base: Path, pairs: Mapping[str, _Pair]) -> dict[str, Outcome]:
+        """After a failed batch: keep every prediction the crashed run did write, and run each
+        pair without one alone (``base/retry/<id>``). A pair that fails alone while the
+        environment demonstrably works (some pair of this batch finished, in the batch or alone)
+        is that pair's cached failure; if nothing finished and ``FALLBACK_GIVE_UP`` pairs failed
+        alone, or every pair did, the run is broken, not the pairs: ``BoltzRunFailed``."""
+        salvaged = self._collect(base / "out", pairs)
+        results: dict[str, Outcome] = {
+            k: v for k, v in salvaged.items() if not isinstance(v, BackendError)
+        }
+        todo = {record_id: pairs[record_id] for record_id in pairs if record_id not in results}
+        if results:
+            log.info(
+                "boltz2: %d of %d pairs had finished before the batch failed",
+                len(results),
+                len(pairs),
+            )
+        worked = bool(results)  # something ran, so a pair that fails alone is that pair's problem
+        failed_alone = 0
+        for record_id, pair in todo.items():
+            if pair.msa is None:  # the seed's MSA may exist by now
+                pair.msa = self._msa_for(pair.target)
+            try:
+                results.update(self._run_in(base / "retry" / record_id, {record_id: pair}))
+            except BoltzRunFailed as exc:
+                failed_alone += 1
+                results[record_id] = BackendError(
+                    f"{exc} for this pair alone (the rest of its batch was run separately)"
+                )
+                if not worked and failed_alone >= min(FALLBACK_GIVE_UP, len(todo)):
+                    raise BoltzRunFailed(exc.returncode) from exc
+            else:
+                worked = True
+        log.warning(
+            "boltz2: batch recovery done: %d pair(s) read from the failed run, %d re-run alone, "
+            "%d failed alone",
+            len(pairs) - len(todo),
+            len(todo) - failed_alone,
+            failed_alone,
+        )
         return results
 
     # ----- the collected MSA -----------------------------------------------------------------
@@ -489,28 +663,47 @@ class Boltz2Backend(FeatureBackend):
                 weakref.finalize(self, shutil.rmtree, str(self._store), True)
         return self._store
 
-    def _harvest(self, msa_folder: Path, record_id: str, target: Target) -> None:
-        """Keep the MSA boltz wrote for this (server) pair so the target's other pairs can use it.
-        Boltz 2.0.x writes ``<results>/msa/<record id>_<entity>.csv`` (UNVERIFIED against a real
-        run: found by pattern, and a miss only costs speed, never correctness)."""
-        if target.key in self._harvested or not msa_folder.is_dir():
+    def _harvest(self, out_dir: Path, record_id: str, target: Target) -> None:
+        """Keep the MSA boltz wrote for this (server) pair so the target's other pairs, and other
+        processes sharing ``msa_dir``, can use it. The run's whole output directory is searched
+        (``find_msa_files``); boltz 2.0.x writes ``msa/<record id>_<entity>.csv``, which was never
+        seen from a real run here. A miss only costs speed, never correctness, and says so."""
+        if target.key in self._harvested:
             return
-        found = sorted(
-            path
-            for path in msa_folder.rglob(f"{record_id}_*")
-            if path.is_file() and path.suffix in MSA_SUFFIXES
-        )
+        found = find_msa_files(out_dir, record_id)
         if not found:
+            if target.key in self._miss_warned:  # once per target: every pair of every batch
+                return  # of a target that never yields an MSA would repeat the same long message
+            self._miss_warned.add(target.key)
+            log.warning(
+                "boltz2: MSA reuse FAILED for target %r: no .a3m/.csv MSA for %s under %s (it "
+                "holds: %s). Every other pair of this target will ask the MSA server itself "
+                "(slow). Put the MSA at <msa_dir>/%s.a3m (--boltz-msa-dir) to avoid that.",
+                target.name,
+                record_id,
+                out_dir,
+                _listing(out_dir),
+                target.identifier or target.name,
+            )
             return
         try:
             stem = self._msa_name(target) if self.msa_dir is not None else target_file_stem(target)
         except BackendError:
             return
-        destination = self._msa_store() / f"{stem}{found[0].suffix}"
+        source = found[0]
+        destination = self._msa_store() / f"{stem}{source.suffix}"
         partial = destination.with_name(f".{destination.name}.{os.getpid()}.part")
-        shutil.copyfile(found[0], partial)
+        shutil.copyfile(source, partial)
         os.replace(partial, destination)  # atomic: workers may share ``msa_dir``
         self._harvested[target.key] = str(destination.resolve())
+        log.info(
+            "boltz2: collected the MSA of target %r from %s (%d bytes) into %s; its other pairs "
+            "reuse it and ask no MSA server",
+            target.name,
+            source.relative_to(out_dir),
+            destination.stat().st_size,
+            destination,
+        )
 
     def _pass_no_kernels(self) -> bool:
         """Whether ``--no_kernels`` goes on the command line (decided once per backend)."""
@@ -572,4 +765,4 @@ class Boltz2Backend(FeatureBackend):
                 f"(`pip install boltz`) and pass command=/path/to/boltz"
             ) from exc
         if completed.returncode != 0:
-            raise RuntimeError(f"`boltz predict` exited with code {completed.returncode}")
+            raise BoltzRunFailed(completed.returncode)

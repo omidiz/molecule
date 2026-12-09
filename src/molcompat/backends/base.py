@@ -172,6 +172,17 @@ class FeatureBackend(ABC):
         """
         return Preparation(True, "nothing to download")
 
+    def needs_seed(self) -> bool:
+        """Whether ONE item should run alone before parallel workers start.
+
+        True for a backend whose first item fetches state that every worker needs and that the
+        workers would otherwise each fetch or race on: weights that ``prepare`` cannot download,
+        a per-target MSA. The plan then runs a one-item seed phase on one GPU, and only afterwards
+        starts a worker per GPU, all reading what the seed left behind. Must be cheap and free of
+        side effects (a dry run asks it too).
+        """
+        return False
+
     def require_item(self, molecule: Molecule | None, target: Target | None) -> None:
         """Raise ``BackendError`` if the scope needs a part that was not given."""
         if self.needs_molecule and molecule is None:

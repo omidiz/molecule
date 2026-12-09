@@ -52,6 +52,7 @@ import sys
 import tempfile
 import time
 from dataclasses import asdict
+from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
@@ -228,8 +229,21 @@ def validate(args: argparse.Namespace) -> None:
         raise SystemExit("--cheap-physics-coverage must be in [0, 1]")
 
 
-def boltz_spec(command: str, args: argparse.Namespace) -> str:
-    """The backend spec for Boltz-2. Specs are comma separated, so values may not contain one."""
+def shared_msa_dir(args: argparse.Namespace, cache_root: Path) -> str | None:
+    """Where the target MSAs live. ``--boltz-msa-dir`` if given; with ``--boltz-msa-server`` and no
+    directory, ``<cache root>/msa``: the seed process collects each target's MSA there and the
+    per-GPU worker processes, which share no memory, read it from there instead of asking the
+    server again. None in single-sequence mode (nothing to share)."""
+    if args.boltz_msa_dir:
+        return args.boltz_msa_dir
+    return str(cache_root / "msa") if args.boltz_msa_server else None
+
+
+def boltz_spec(command: str, args: argparse.Namespace, msa_dir: str | None = None) -> str:
+    """The backend spec for Boltz-2. Specs are comma separated, so values may not contain one.
+    ``msa_dir`` (``shared_msa_dir``) is the directory the processes share; it is only added in
+    server mode (the cache fingerprint says "server" either way) or when ``--boltz-msa-dir``
+    asks."""
     options = {
         "command": command,
         "accelerator": args.boltz_accelerator,
@@ -240,8 +254,8 @@ def boltz_spec(command: str, args: argparse.Namespace) -> str:
         options["weights_cache"] = args.boltz_cache
     if args.boltz_msa_server:
         options["use_msa_server"] = "true"
-    if args.boltz_msa_dir:
-        options["msa_dir"] = args.boltz_msa_dir
+    if args.boltz_msa_dir or (args.boltz_msa_server and msa_dir):
+        options["msa_dir"] = args.boltz_msa_dir or msa_dir
     if args.boltz_kernels != "auto":
         options["no_kernels"] = "true" if args.boltz_kernels == "off" else "false"
     for key, value in options.items():
@@ -255,6 +269,66 @@ def boltz_msa_mode(args: argparse.Namespace) -> str:
     if args.boltz_msa_server:
         return "server"
     return "files" if args.boltz_msa_dir else "empty"
+
+
+def msa_state(msa_dir: str | None, target, mode: str) -> dict:
+    """Whether the target's shared MSA file exists (the file the backend reads: ``<UniProt id or
+    name>.a3m`` / ``.csv`` in ``msa_dir``). Only meaningful in server / files mode."""
+    from molcompat.backends.biology.boltz2 import MSA_SUFFIXES
+
+    state: dict = {"mode": mode, "dir": msa_dir, "file": None, "bytes": None}
+    if msa_dir is not None:
+        stem = target.identifier or target.name
+        for suffix in MSA_SUFFIXES:
+            path = Path(msa_dir) / f"{stem}{suffix}"
+            if path.is_file():
+                state.update(file=str(path), bytes=path.stat().st_size)
+                break
+    return state
+
+
+def msa_line(task: str, state: dict, *, seed_log: str | None = None) -> str | None:
+    """The one-line verdict printed in the notebook (None when no MSA is involved)."""
+    if state["mode"] == "empty":
+        return None
+    if state["file"] is not None:
+        return (
+            f"[msa]   {task}: shared MSA ready, {state['bytes']} bytes at {state['file']}; "
+            "the GPU workers reuse it and ask the MSA server for nothing"
+        )
+    where = f" (see {seed_log})" if seed_log else ""
+    return (
+        f"[msa]   {task}: NO shared MSA in {state['dir']} after the seed run{where}. Each GPU "
+        "worker will fetch its own and every pair may ask the MSA server (slow). Put "
+        "<UniProt id>.a3m there (--boltz-msa-dir) and re-run to avoid it"
+    )
+
+
+def describe_plan(plan, warm) -> dict:
+    """A plan in a few lines for the dry run: which workers run in which phase, on which GPU and
+    how many molecules each (a seed phase, if there is one, comes before the GPU shards)."""
+    return {
+        "seeded": plan.seeded,
+        "phases": [
+            [
+                {
+                    "worker": w.label,
+                    "gpu": w.env.get("CUDA_VISIBLE_DEVICES"),
+                    "molecules": w.n_molecules,
+                }
+                for w in phase
+            ]
+            for phase in plan.phases
+        ],
+        "skipped": plan.skipped,
+        "warm": {spec: asdict(r) for spec, r in warm.items()},
+    }
+
+
+def announce_msa(task: str, state: dict, seed_log: str | None = None) -> None:
+    line = msa_line(task, state, seed_log=seed_log)
+    if line is not None:
+        print(line, flush=True)
 
 
 def resolve_boltz(args: argparse.Namespace) -> tuple[str | None, str | None]:
@@ -419,6 +493,70 @@ def _why_not_ranked(n_pool: int, missing_formula: list[str]) -> str:
     return f"a pool of {n_pool} molecules exceeds the {DRY_RUN_RANK_LIMIT} a dry run ranks"
 
 
+#: What ``environment.json`` records about the run that produced a task (kept per task, so that
+#: targets run in different sessions, at different commits or with different settings, stay apart).
+RUN_FIELDS = ("git_commit", "cpu_workers", "gpus", "boltz", "timings_seconds", "arguments")
+
+
+def read_previous(out: Path, emit=print) -> dict:
+    """The tasks an earlier run left in ``out``: ``{"tasks": {task: info}, "task_runs": {task:
+    record}}``, from its ``environment.json``. Only well-formed entries are kept and a damaged or
+    unreadable file counts as empty (said out loud), so reading it can never cost a run its end.
+    A file written before ``task_runs`` existed gives every task its top-level run fields."""
+    empty: dict = {"tasks": {}, "task_runs": {}}
+    path = out / "environment.json"
+    if not path.is_file():
+        return empty
+    try:
+        data = json.loads(path.read_text())
+    except (OSError, ValueError) as exc:
+        emit(f"[merge] ignoring {path}: unreadable ({type(exc).__name__}: {exc})")
+        return empty
+    raw = data.get("tasks") if isinstance(data, dict) else None
+    if not isinstance(raw, dict):
+        emit(f"[merge] ignoring {path}: it records no tasks")
+        return empty
+    tasks = {
+        name: entry
+        for name, entry in raw.items()
+        if isinstance(entry, dict) and isinstance(entry.get("selection"), dict)
+    }
+    for name in sorted(set(raw) - set(tasks)):
+        emit(f"[merge] dropping {name} from {path}: no selection recorded")
+    legacy = {key: data[key] for key in RUN_FIELDS if key in data}
+    recorded = data.get("task_runs") if isinstance(data.get("task_runs"), dict) else {}
+    return {"tasks": tasks, "task_runs": {name: recorded.get(name, legacy) for name in tasks}}
+
+
+def merge_results(
+    previous: dict, info: dict, record: dict, emit=print
+) -> tuple[list[str], dict, dict]:
+    """``(task order, tasks, task_runs)`` after this run: the tasks it ran (``info``, with
+    ``record`` as their run) replace their earlier entries; every other task of ``previous`` is
+    kept as it was. A re-run that was SKIPPED (no Boltz-2 results) never replaces a task that had
+    completed: its result files are still the earlier run's, so its entry (and run) stay, with the
+    failed attempt noted. The order is the targets' own (DRD2, 5-HT2A), anything else after."""
+    fresh = dict(info)
+    for name, entry in info.items():
+        earlier = previous["tasks"].get(name)
+        if "skipped" in entry and earlier is not None and "skipped" not in earlier:
+            emit(f"[merge] {name}: this run was skipped; keeping the completed earlier result")
+            previous = {
+                "tasks": {
+                    **previous["tasks"],
+                    name: {**earlier, "last_rerun_failed": entry["skipped"]},
+                },
+                "task_runs": previous["task_runs"],
+            }
+            del fresh[name]
+    tasks = {**{k: v for k, v in previous["tasks"].items() if k not in fresh}, **fresh}
+    runs = {k: v for k, v in previous["task_runs"].items() if k not in fresh}
+    runs.update({name: record for name in fresh})
+    canonical = [f"neuro-{key}" for key in ALL_TARGETS]
+    order = [n for n in canonical if n in tasks] + sorted(n for n in tasks if n not in canonical)
+    return order, tasks, runs
+
+
 def write_summary(out: Path, tasks: list[str], info: dict) -> Path:
     lines = [
         "# Step 6: Boltz-2 on a bounded subset (true per-molecule Biology)",
@@ -515,10 +653,11 @@ def main(argv: list[str] | None = None) -> int:
     config = run5.replay_config(args)
 
     command, problem = resolve_boltz(args)
-    biology = [boltz_spec(command, args)] if command else []
+    cache_root = Path(args.cache_root) if args.cache_root else cache_dir() / "step6"
+    msa_dir = shared_msa_dir(args, cache_root)
+    biology = [boltz_spec(command, args, msa_dir)] if command else []
     if args.esm2:
         biology.append("esm2")
-    cache_root = Path(args.cache_root) if args.cache_root else cache_dir() / "step6"
     listing = {item.name: item for item in list_backends()}
     physics = list(args.physics or ["rdkit_strain"])
     if n_gpu >= 1 and not args.no_mace and not any(s.startswith("mace") for s in physics):
@@ -615,6 +754,22 @@ def main(argv: list[str] | None = None) -> int:
             # out that the cache holds everything, as for the pool Step 5 already computed)
             idle = {parse_spec(spec)[0] for spec, r in pending.items() if r["pending"] == 0}
             physics_plan = physics_plan.without_backends(idle)
+    biology_plans: dict[str, dict] = {}
+    if args.dry_run and rankable and command:
+        # the Boltz-2 workers of every task, as the real run would start them: a dry run that only
+        # showed Physics could not tell whether the second GPU is used
+        for task, rank in ranked.items():
+            targets_file = save_targets(
+                [pools[task].target], Path(scratch.name) / "targets" / f"{task}.json"
+            )
+            bio_plan, bio_warm = plan_with_warmup(
+                list(rank["chosen"]),
+                biology,
+                cache_root=cache_root / "biology" / task,
+                targets_file=str(targets_file),
+                **common,
+            )
+            biology_plans[task] = describe_plan(bio_plan, bio_warm)
     summary = {
         "tasks": tasks,
         "pool": {task: len(pool.molecules) for task, pool in pools.items()},
@@ -633,6 +788,7 @@ def main(argv: list[str] | None = None) -> int:
             "spec": biology[0] if command else None,
             "isolated_venv": bool(args.boltz_venv or args.auto_venv) and not args.boltz_cmd,
             "msa": boltz_msa_mode(args),
+            "msa_dir": msa_dir,
             "kernels": args.boltz_kernels,
         },
         "formula": {
@@ -661,6 +817,7 @@ def main(argv: list[str] | None = None) -> int:
                 f"({n_total} per target), never the pool of {n_pool}"
             ),
         },
+        **({"biology_plan": biology_plans} if args.dry_run else {}),
         "expensive_plan": {
             "molecules": len(chosen_union),
             "physics": physics_plan.to_dict(),
@@ -680,6 +837,15 @@ def main(argv: list[str] | None = None) -> int:
     print(json.dumps(summary, indent=2), flush=True)
 
     out.mkdir(parents=True, exist_ok=True)
+    previous = read_previous(out)  # targets an earlier run (another session) left in this directory
+    if previous["tasks"]:
+        kept = sorted(set(previous["tasks"]) - set(tasks))
+        print(
+            f"[merge] {out} holds {', '.join(sorted(previous['tasks']))} from an earlier run; "
+            f"this run writes {', '.join(tasks)} and keeps "
+            f"{', '.join(kept) if kept else 'nothing else (it replaces its own tasks)'}",
+            flush=True,
+        )
     timings: dict[str, float] = {}
     for i, phase in enumerate(physics_plan.phases):
         t0 = time.time()
@@ -723,10 +889,21 @@ def main(argv: list[str] | None = None) -> int:
         )
         info[task]["biology_plan"] = plan_bio.to_dict()
         info[task]["biology_warm"] = {spec: asdict(r) for spec, r in warm_bio.items()}
+        msa_mode = boltz_msa_mode(args)
+        announced = False
         for i, phase in enumerate(plan_bio.phases):
             t1 = time.time()
             run_phase(phase)
             timings[f"boltz_{task}_{i}"] = round(time.time() - t1, 1)
+            if any(worker.label.endswith("/seed") for worker in phase):
+                seed_log = next(w.log for w in phase if w.label.endswith("/seed"))
+                announce_msa(task, msa_state(msa_dir, pool.target, msa_mode), seed_log)
+                announced = True
+        msa = msa_state(msa_dir, pool.target, msa_mode) if plan_bio.biology else None
+        if msa is not None:
+            info[task]["boltz_msa"] = msa
+            if not announced and plan_bio.phases:  # one GPU, no seed phase: say it at the end
+                announce_msa(task, msa)
         if not plan_bio.biology:
             info[task]["skipped"] = f"no Biology backend could run: {plan_bio.skipped}"
             print(f"[skip]  {task}: {info[task]['skipped']}", flush=True)
@@ -804,19 +981,33 @@ def main(argv: list[str] | None = None) -> int:
         timings[f"task_{task}"] = round(time.time() - t0, 1)
         print(f"[done]  planner {task}", flush=True)
 
-    write_summary(out, tasks, info)
     timings["total"] = round(time.time() - started, 1)
+    record = {
+        "git_commit": git_commit(REPO),
+        "finished_utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "cpu_workers": n_cpu,
+        "gpus": n_gpu,
+        "boltz": summary["boltz"],
+        "timings_seconds": timings,
+        "arguments": {k: v for k, v in vars(args).items()},
+    }
+    order, merged, runs = merge_results(previous, info, record)
+    write_summary(out, order, merged)
     (out / "environment.json").write_text(
         json.dumps(
             {
-                "git_commit": git_commit(REPO),
+                # the latest run, as before ...
+                "git_commit": record["git_commit"],
                 "environment": describe_environment(),
                 "cpu_workers": n_cpu,
                 "gpus": n_gpu,
-                "tasks": info,
-                "boltz": summary["boltz"],
+                "boltz": record["boltz"],
                 "timings_seconds": timings,
-                "arguments": {k: v for k, v in vars(args).items()},
+                "arguments": record["arguments"],
+                # ... and every target in this directory, each with the run that produced it
+                "tasks_this_run": list(info),
+                "tasks": merged,
+                "task_runs": runs,
             },
             indent=2,
             sort_keys=True,

@@ -376,6 +376,23 @@ def test_an_empty_results_directory_builds_an_index_saying_nothing_was_found(tmp
     assert (tmp_path / "paper" / "index.md").is_file()
 
 
+def test_the_v3_label_says_what_the_v3_run_did_and_the_tracked_folds_agree():
+    """The label once said "calibrated" although v3 is the anchored selection WITHOUT the opt-in
+    Platt calibration. The words are pinned here, and so is the evidence they rest on: every fold
+    of every tracked v3 run records ``calibration: null`` and the anchoring decision."""
+    label = tbl.VERSION_LABELS[3]
+    assert "anchored" in label and "identity link" in label
+    assert "no calibration" in label and "calibrated" not in label
+
+    runs = sorted((ROOT / "results" / "step4_v3_benchmark").glob("*/benchmark.json"))
+    assert runs, "the tracked v3 results are missing"
+    for path in runs:
+        folds = json.loads(path.read_text())["methods"]["formula"]["fold_info"]
+        assert folds
+        assert all(fold["calibration"] is None for fold in folds), path
+        assert all("anchored" in fold for fold in folds), path
+
+
 def test_the_real_tracked_results_build(tmp_path):
     """The readers match the files the Kaggle runs actually wrote (Step 4 v1/v2, Step 5)."""
     results = ROOT / "results"

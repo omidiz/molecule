@@ -219,6 +219,42 @@ def test_precompute_with_targets_from_json(capsys, tmp_path, monkeypatch):
     assert sorted(r.features["esm2_a"] for _, r in cache.items(info)) == [3.0, 6.0]
 
 
+def test_precompute_shows_what_a_backend_logs_and_leaves_logging_as_it_found_it(
+    capsys, tmp_path, monkeypatch, molecules_csv
+):
+    """A worker's log file is the only place a backend (Boltz-2: MSA reuse, batch recovery) can
+    explain itself, and INFO is below Python's default threshold: the command lifts it, only for
+    the package and only while it runs."""
+    import logging
+
+    from molcompat.backends import registry
+
+    class Chatty(RDKitStrainBackend):
+        def compute(self, molecule, target):
+            logging.getLogger("molcompat.backends.chatty").info("INFO from a backend")
+            logging.getLogger("elsewhere").info("INFO from another library")
+            return super().compute(molecule, target)
+
+    monkeypatch.setitem(registry.BACKENDS, "rdkit_strain", Chatty)
+    package = logging.getLogger("molcompat")
+    before = (package.level, list(package.handlers))
+    code, _, err = run(
+        capsys,
+        "features",
+        "precompute",
+        "--backend",
+        "rdkit_strain:n_confs=3",
+        "--molecules",
+        str(molecules_csv),
+        "--cache-dir",
+        str(tmp_path / "c"),
+    )
+    assert code == 0, err
+    assert "INFO molcompat.backends.chatty: INFO from a backend" in err
+    assert "from another library" not in err  # only the package's own messages
+    assert (package.level, list(package.handlers)) == before
+
+
 @pytest.mark.parametrize(
     "extra, message",
     [

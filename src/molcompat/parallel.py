@@ -14,8 +14,12 @@ package so the scripts stay thin and the logic is unit-tested.
   read-only inputs.
 * ``warm_backends`` fetches model weights ONCE in the calling process before GPU workers start,
   but only for backends that still have molecules to compute. Two workers that both find the
-  weights missing download the same file at once and corrupt or race on it; a backend that
-  cannot be pre-downloaded (Boltz-2) is planned as a single worker instead.
+  weights missing download the same file at once and corrupt or race on it.
+* A backend that cannot be pre-downloaded or whose first item fetches shared state (Boltz-2: the
+  weights, and one MSA per target) is SEEDED rather than run on a single GPU: a one-molecule
+  ``seed`` phase on GPU 0 runs first and leaves the weights / MSA behind, then every GPU runs its
+  own shard of the rest, reading what the seed left. ``serial`` (one worker for good) remains for
+  callers that ask for it.
 """
 
 import os
@@ -109,6 +113,7 @@ class Worker:
     cmd: list[str]
     env: dict[str, str]
     log: str
+    n_molecules: int = 0  # molecules planned for this worker (0 for a target-scope worker)
 
 
 @dataclass
@@ -122,6 +127,7 @@ class Plan:
     shard_dirs: list[str] = field(default_factory=list)  # every shard to read, own and others'
     attached: list[str] = field(default_factory=list)  # read-only shards from attached datasets
     serial: list[str] = field(default_factory=list)  # GPU specs run by ONE worker (weights unsafe)
+    seeded: list[str] = field(default_factory=list)  # GPU specs: one seed molecule, then all GPUs
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -191,20 +197,29 @@ def plan_precompute(
     write: bool = True,
     attached: Sequence[str | Path] = (),
     serial: Collection[str] = (),
+    seeded: Collection[str] = (),
+    pending: Mapping[str, Sequence[str]] | None = None,
 ) -> Plan:
     """Worker commands that fill the cache for ``specs``, sharded over cores / GPUs.
 
     ``listing`` maps backend name -> object with ``.scope`` and ``.availability.ok/.detail``
     (``molcompat.backends.registry.list_backends``). ``attached`` are read-only shard directories
     of other caches (see ``discover_attached_shards``): workers read them, never write. ``serial``
-    names GPU specs that get ONE worker however many GPUs there are (weights that cannot be
-    pre-fetched). Nothing is run here; with ``write=False`` nothing is written either (dry run).
+    names GPU specs that get ONE worker however many GPUs there are. ``seeded`` names GPU specs
+    whose first molecule must run alone before the GPU workers start (they would race on the
+    weights, or each fetch the same MSA): with more than one GPU and more than one molecule the
+    plan gets a ``<backend>/seed`` worker on GPU 0 in a phase of its own, then one worker per GPU
+    on the remaining molecules (the seed's rows go to ``shard_000`` like GPU 0's). ``pending``
+    maps a spec to the molecules its caches still lack: that list replaces ``smiles`` for the spec,
+    so the seed does real work and the shards split what is left evenly. Nothing is run here; with
+    ``write=False`` nothing is written either (dry run).
     """
     from molcompat.backends.registry import parse_spec
 
     attached_dirs = [str(Path(p)) for p in attached]
     plan = Plan(n_cpu, n_gpu, attached=attached_dirs)
     cpu_phase: list[Worker] = []
+    seed_phase: list[Worker] = []
     gpu_phase: list[Worker] = []
     for spec in specs:
         name, _ = parse_spec(spec)
@@ -222,45 +237,93 @@ def plan_precompute(
         if one_worker:
             plan.serial.append(spec)
         workers = 1 if target_scope or one_worker else (n_cpu if on_cpu else n_gpu)
-        parts = shard(smiles, workers) if not target_scope else [[]]
+        work = list(pending[spec]) if pending is not None and spec in pending else list(smiles)
+        seed: list[str] = []
+        if spec in seeded and not on_cpu and not target_scope and workers > 1 and len(work) > 1:
+            seed, work = work[:1], work[1:]  # one molecule alone first, the rest sharded
+            plan.seeded.append(spec)
+        parts = shard(work, workers) if not target_scope else [[]]
         existing = sorted(p for p in (base / "shards").glob("shard_*") if p.is_dir())
         # another dataset's shards of THIS backend (<backend>/shards/shard_*), read-only
         borrowed = [d for d in attached_dirs if Path(d).parent.parent.name == name]
+
+        shared = {
+            "spec": spec,
+            "scope": info.scope,
+            "base": base,
+            "targets_file": targets_file,
+            "batch_size": batch_size,
+            "others": [str(p) for p in existing] + borrowed,
+            "write": write,
+        }
+        if seed:
+            worker, shard_dir = _precompute_worker(
+                label=f"{name}/seed", j=0, part=seed, stem="seed_000", threads=n_cpu, cuda="0",
+                **shared,
+            )  # fmt: skip
+            plan.shard_dirs.append(shard_dir)
+            seed_phase.append(worker)
         for j, part in enumerate(parts):
             if not target_scope and not part:
                 continue
-            own = base / "shards" / f"shard_{j:03d}"
-            plan.shard_dirs.append(str(own))
-            molecules = base / "molecules" / f"shard_{j:03d}.csv"
-            if write and part:
-                _write_molecules(molecules, part)
-            others = [str(p) for p in existing if p != own] + borrowed
-            cmd = [sys.executable, "-m", "molcompat", "features", "precompute", "--backend", spec]
-            cmd += ["--cache-dir", str(own), "--batch-size", str(batch_size)]
-            if part:
-                cmd += ["--molecules", str(molecules)]
-            if info.scope in ("target", "pair"):
-                cmd += ["--targets", str(targets_file)]
-            for other in others:
-                cmd += ["--read-dir", other]
-            cmd += ["--report", str(base / "reports" / f"shard_{j:03d}.json")]
-            env = {name_: "1" for name_ in BLAS_ENV}
-            if not on_cpu:
-                env["CUDA_VISIBLE_DEVICES"] = str(j)
-                threads = str(max(1, n_cpu // max(1, workers)))
-                env.update({name_: threads for name_ in BLAS_ENV})
-            worker = Worker(
-                f"{name}/{'cpu' if on_cpu else 'gpu'}{j}",
-                cmd,
-                env,
-                str(base / "logs" / f"shard_{j:03d}.log"),
+            worker, shard_dir = _precompute_worker(
+                label=f"{name}/{'cpu' if on_cpu else 'gpu'}{j}",
+                j=j,
+                part=part,
+                stem=f"shard_{j:03d}",
+                threads=max(1, n_cpu // max(1, workers)),
+                cuda=None if on_cpu else str(j),
+                **shared,
             )
+            plan.shard_dirs.append(shard_dir)
             (cpu_phase if on_cpu else gpu_phase).append(worker)
-    plan.phases = [phase for phase in (cpu_phase, gpu_phase) if phase]
+    plan.phases = [phase for phase in (cpu_phase, seed_phase, gpu_phase) if phase]
     plan.shard_dirs = sorted(
         set(plan.shard_dirs) | {str(p) for p in _existing_shards(cache_root)} | set(attached_dirs)
     )
     return plan
+
+
+def _precompute_worker(
+    *,
+    spec: str,
+    scope: str,
+    base: Path,
+    targets_file: str | None,
+    batch_size: int,
+    others: Sequence[str],
+    write: bool,
+    label: str,
+    j: int,
+    part: list[str],
+    stem: str,
+    threads: int,
+    cuda: str | None,
+) -> tuple[Worker, str]:
+    """The ``features precompute`` worker that fills ``<base>/shards/shard_<j>`` with the
+    molecules ``part`` (written to ``<base>/molecules/<stem>.csv``), and that shard directory.
+    ``others`` are shards to READ (every one except its own); ``cuda`` pins the GPU (``None`` for
+    a CPU worker, which gets one BLAS thread)."""
+    own = base / "shards" / f"shard_{j:03d}"
+    molecules = base / "molecules" / f"{stem}.csv"
+    if write and part:
+        _write_molecules(molecules, part)
+    cmd = [sys.executable, "-m", "molcompat", "features", "precompute", "--backend", spec]
+    cmd += ["--cache-dir", str(own), "--batch-size", str(batch_size)]
+    if part:
+        cmd += ["--molecules", str(molecules)]
+    if scope in ("target", "pair"):
+        cmd += ["--targets", str(targets_file)]
+    for other in others:
+        if other != str(own):
+            cmd += ["--read-dir", other]
+    cmd += ["--report", str(base / "reports" / f"{stem}.json")]
+    env = {name_: "1" for name_ in BLAS_ENV}
+    if cuda is not None:
+        env["CUDA_VISIBLE_DEVICES"] = cuda
+        env.update({name_: str(threads) for name_ in BLAS_ENV})
+    log = str(base / "logs" / f"{stem}.log")
+    return Worker(label, cmd, env, log, n_molecules=len(part)), str(own)
 
 
 def _existing_shards(cache_root: Path) -> list[Path]:
@@ -298,12 +361,15 @@ def run_phase(workers: list[Worker]) -> None:
 @dataclass(frozen=True)
 class WarmResult:
     """``status``: ``cached`` (nothing left to compute, so no weights needed), ``ready`` (weights
-    fetched), ``unready`` (cannot pre-fetch: plan one worker), ``failed`` (weights unavailable:
-    skip the backend) or ``pending`` (a dry run: ``pending`` items would need them)."""
+    fetched), ``unready`` (cannot pre-fetch: run a seed first), ``failed`` (weights unavailable:
+    skip the backend) or ``pending`` (a dry run: ``pending`` items would need them). ``seed``:
+    one molecule must run alone before the GPU workers start (``FeatureBackend.needs_seed``, or
+    weights that cannot be pre-fetched); known in a dry run too."""
 
     status: str
     detail: str
     pending: int = 0
+    seed: bool = False
 
 
 def warm_backends(
@@ -351,11 +417,17 @@ def warm_backends(
                     "pending",
                     f"{pending} item(s) to compute; weights would be fetched first",
                     pending,
+                    seed=backend.needs_seed(),
                 )
             else:
                 prepared = backend.prepare()
                 status = "ready" if prepared.ready else "unready"
-                results[spec] = WarmResult(status, prepared.detail, pending)
+                results[spec] = WarmResult(
+                    status,
+                    prepared.detail,
+                    pending,
+                    seed=backend.needs_seed() or not prepared.ready,
+                )
         except BackendUnavailable as exc:
             results[spec] = WarmResult("failed", str(exc))
     return results
@@ -398,6 +470,32 @@ def cache_report(
     return report
 
 
+def pending_smiles(
+    spec: str,
+    smiles: Sequence[str],
+    *,
+    read_roots: Sequence[str | Path] = (),
+    targets_file: str | None = None,
+    create: Callable[[str], Any] | None = None,
+) -> list[str]:
+    """The molecules ``spec`` still has to compute, in the order given: those the caches in
+    ``read_roots`` lack (``precompute.pending_molecules``). Nothing is computed or downloaded."""
+    from molcompat.backends import FeatureCache
+    from molcompat.backends.precompute import pending_molecules
+    from molcompat.backends.registry import create_backend
+    from molcompat.molecule import Molecule
+    from molcompat.target import load_targets
+
+    backend = (create or create_backend)(spec)
+    targets = load_targets(targets_file) if targets_file else []
+    with tempfile.TemporaryDirectory(prefix="molcompat-pending-") as scratch:
+        cache = FeatureCache(scratch, read_roots=[str(r) for r in read_roots])
+        return [
+            m.smiles
+            for m in pending_molecules(backend, cache, [Molecule(s) for s in smiles], targets)
+        ]
+
+
 def plan_with_warmup(
     smiles: list[str],
     specs: list[str],
@@ -417,9 +515,12 @@ def plan_with_warmup(
     1. Finds read-only caches attached to the notebook (``discover_attached_shards``) plus
        ``extra_attached``.
     2. Pre-fetches weights once for GPU backends that still have molecules to compute (a dry run
-       only reports what it would do); a backend whose weights cannot be fetched is skipped, and
-       one that cannot be pre-fetched is planned as a single worker.
-    3. Plans the workers, reading every existing and attached shard so nothing cached is redone.
+       only reports what it would do); a backend whose weights cannot be fetched is skipped.
+    3. A backend that cannot be pre-fetched, or whose first item fetches shared state (Boltz-2:
+       its weights, one MSA per target), is SEEDED: with several GPUs its first still-pending
+       molecule runs alone on GPU 0, then every GPU takes a shard of the rest (see
+       ``plan_precompute``), so no GPU idles and the workers never race on the weights.
+    4. Plans the workers, reading every existing and attached shard so nothing cached is redone.
     """
     attached = discover_attached_shards(extra_attached)
     warmed: dict[str, WarmResult] = {}
@@ -434,6 +535,16 @@ def plan_with_warmup(
             prepare=not dry_run,
         )
     failed = {spec: r.detail for spec, r in warmed.items() if r.status == "failed"}
+    seeded = {spec for spec, r in warmed.items() if r.seed and spec not in failed}
+    pending = {
+        spec: pending_smiles(
+            spec,
+            smiles,
+            read_roots=[*_existing_shards(cache_root), *attached],
+            targets_file=targets_file,
+        )
+        for spec in seeded
+    }
     plan = plan_precompute(
         smiles,
         [spec for spec in specs if spec not in failed],
@@ -445,7 +556,8 @@ def plan_with_warmup(
         batch_size=batch_size,
         write=not dry_run,
         attached=attached,
-        serial={spec for spec, r in warmed.items() if r.status == "unready"},
+        seeded=seeded,
+        pending=pending,
     )
     for spec, detail in failed.items():
         plan.skipped[spec] = f"weights unavailable: {detail}"

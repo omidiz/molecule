@@ -78,7 +78,11 @@ python scripts/build_paper_artifacts.py       # tables (md/tex) + figures (svg/p
   jsonl/parquet shards, read-only roots), `wrappers.py` (`CacheBackend` offline reader,
   `CachingBackend` read/write-through), `precompute.py`, `registry.py`. Compute backends:
   `physics/` (`rdkit_strain` ETKDG+MMFF anywhere; `mace` MACE-OFF, GPU), `biology/` (`esm2`
-  target/pocket; `boltz2` affinity via an isolated `boltz` CLI).
+  target/pocket; `boltz2` affinity via an isolated `boltz` CLI: ONE `boltz predict` per batch,
+  and only a FAILED batch is re-run pair by pair (`BoltzRunFailed`; predictions the crashed run
+  wrote are kept; if nothing runs it propagates uncached). `FeatureBackend.needs_seed()`: whether
+  one item must run alone before parallel workers start (Boltz-2: weights not supplied, or the
+  MSA server is on)).
 - `src/molcompat/target.py`: `Target` (protein/tissue context; tag `"cns"` = `Target.is_cns`).
 - `src/molcompat/scoring.py`: `CompatibilityScorer` combines layers; `CompatibilityResult.features`
   / `feature_table()` expose flat features for fitting weights. Without a formula `combine()` is
@@ -126,8 +130,14 @@ python scripts/build_paper_artifacts.py       # tables (md/tex) + figures (svg/p
   (CPU worker per core, GPU worker per GPU), `discover_attached_shards` (read caches attached
   under `/kaggle/input/datasets/<user>/<slug>/` AND `/kaggle/input/notebooks/<user>/<slug>/`, the
   latter being another notebook's `/kaggle/working`: `cache/step4`, `cache/step5`, ...; see
-  `runtime.attached_roots`), `Plan.without_backends` (idle backends get no worker), `warm_backends` (fetch weights once before workers start; backends
-  expose a `prepare()` hook), `plan_with_warmup`, `cache_report`, `run_phase`, `git_commit`.
+  `runtime.attached_roots`), `Plan.without_backends` (idle backends get no worker), `warm_backends`
+  (fetch weights once before workers start; backends expose a `prepare()` hook), `plan_with_warmup`,
+  `cache_report`, `run_phase`, `git_commit`. SEEDED backends (`needs_seed()`, or weights that cannot
+  be pre-fetched) get a one-molecule `<backend>/seed` phase on GPU 0 (the first still-PENDING
+  molecule, `precompute.pending_molecules`), then one worker per GPU on an even share of the rest,
+  each with its own shard dir (the seed writes to `shard_000`, like GPU 0). Before this, an unready
+  backend got ONE worker for good and the second GPU idled; `serial=` still asks for that.
+  `--no-warm` also turns the seed off (nothing is known about the backends then).
 - `src/molcompat/artifacts.py`: the tracked GitOps cache. `export_cache` writes only the NEW rows of
   the compact backends (`rdkit_strain`, `mace`, `esm2`, scalar `boltz2` features) as immutable
   per-step files `artifacts/cache/<backend>/shards/shard_<step>/<provider>@<fp>/part-*.jsonl`;
@@ -223,11 +233,21 @@ python scripts/build_paper_artifacts.py       # tables (md/tex) + figures (svg/p
   a 3.12 venv with `uv` (installed on demand), `boltz[cuda]` with a fallback to `boltz`. On a GPU
   older than Ampere (T4, compute capability < 8.0) `--no_kernels` is added when `boltz predict
   --help` lists it (`--boltz-kernels auto|on|off`; not in the cache fingerprint). With
-  `--boltz-msa-server` ONE MSA is fetched per target and reused for every ligand (a seed pair, then
-  the rest with `msa: <file>`; `--boltz-msa-dir` keeps it for later runs); default is
-  single-sequence mode. The MSA output layout, `--no_kernels` and the uv install were never run
-  against a real boltz here. Only compact scalar features enter the tracked cache. Tests use a fake `boltz` script: the real
-  Boltz-2 / GPU path is verified only on Kaggle.
+  `--boltz-msa-server` ONE MSA is fetched per target and reused for every ligand: the seed pair
+  asks the server, the MSA is saved to a directory the processes share (`--boltz-msa-dir`, default
+  `<cache root>/msa`; not in the fingerprint), and every other pair, in every GPU process, gets
+  `msa: <file>`. `find_msa_files` searches the seed run's WHOLE output recursively for a valid
+  `.a3m` / `.csv` named after the record; every outcome is logged (`MSA reuse OK` / `FAILED`, the
+  latter listing what the output held) and printed as an `[msa]` line after the seed run; default
+  is single-sequence mode. With 2+ GPUs Boltz-2 runs a seed phase, then `boltz2/gpu0` and
+  `boltz2/gpu1`; `--dry-run` prints that as `biology_plan`. One target per run is supported:
+  `--targets drd2`, later `--targets 5ht2a`, same `--out`: a run writes only its own task
+  directories and MERGES `summary.md` / `environment.json` with what is already there
+  (`environment.json`: `tasks` = every target, `task_runs` = the run that made each, `tasks_this_run`;
+  a skipped re-run never replaces a completed target). The venv / uv / `--no_kernels` path ran on a
+  Kaggle T4 smoke test (one worker); the server-mode MSA layout and the seed / two-GPU phases were
+  never run against a real boltz. Only compact scalar features enter the tracked cache. Tests use a
+  fake `boltz` script: the real Boltz-2 / GPU path is verified only on Kaggle.
 - Paper artifacts (`results/paper/`): built from tracked results, never invented. Bold in the
   master table is the best point estimate, not a significance claim; the ablation table uses the
   paired intervals. Version differences (v1 / v2 / v3) come from separate runs and are not paired.

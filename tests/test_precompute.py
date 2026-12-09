@@ -1,8 +1,8 @@
 import pytest
 
 from molcompat import Molecule, Target
-from molcompat.backends import ContractViolation, FeatureCache
-from molcompat.backends.precompute import precompute
+from molcompat.backends import ContractViolation, FeatureCache, Record
+from molcompat.backends.precompute import count_pending, pending_molecules, precompute
 
 MOLS = [Molecule(s) for s in ["CCO", "CCCO", "CCCCO", "CCCCCO"]]
 
@@ -233,3 +233,43 @@ def test_a_backend_that_returns_the_wrong_number_of_outcomes_is_a_bug(cache, mak
     backend.compute_many = lambda items: []  # type: ignore[method-assign]
     with pytest.raises(RuntimeError, match="returned 0 outcomes for 4 items"):
         precompute(backend, cache, MOLS)
+
+
+# --- pending_molecules: the molecules a run would still work on ---------------------------------
+
+
+def smiles_of(molecules):
+    return [m.smiles for m in molecules]
+
+
+def test_pending_molecules_follow_count_pending_and_keep_the_input_order(cache, make_backend):
+    backend = make_backend()
+    info = cache.register(backend)
+    cache.put(info, "CCO", "", Record(features={"fake_x": 1.0, "fake_y": 2.0}))
+    cache.put(info, "CCCO", "", Record(error="deterministic failure"))
+    junk = Molecule("not a smiles (((")
+    molecules = [*MOLS, Molecule("OCC"), junk]  # ethanol twice (same parent), one invalid
+    assert smiles_of(pending_molecules(backend, cache, molecules)) == ["CCCCO", "CCCCCO"]
+    assert len(pending_molecules(backend, cache, molecules)) == count_pending(
+        backend, cache, molecules
+    )
+    retry = pending_molecules(backend, cache, molecules, retry_failed=True)
+    assert smiles_of(retry) == ["CCCO", "CCCCO", "CCCCCO"]  # the known failure is tried again
+    assert len(retry) == count_pending(backend, cache, molecules, retry_failed=True)
+
+
+def test_a_pair_molecule_is_pending_while_any_of_its_targets_is_missing(cache, make_backend):
+    backend = make_backend("boltz2", layer="biology", scope="pair")
+    a, b = Target("A", sequence="MKT"), Target("B", sequence="MKTAYI")
+    info = cache.register(backend)
+    features = {name: 1.0 for name in backend.feature_names}
+    cache.put(info, "CCO", a.key, Record(features=features))  # ethanol: A done, B missing
+    for target in (a, b):
+        cache.put(info, "CCCO", target.key, Record(features=features))  # propanol: both done
+    assert smiles_of(pending_molecules(backend, cache, MOLS[:3], [a, b])) == ["CCO", "CCCCO"]
+    assert smiles_of(pending_molecules(backend, cache, MOLS[:3], [a])) == ["CCCCO"]
+
+
+def test_a_backend_that_does_not_work_per_molecule_has_no_pending_molecules(cache, make_backend):
+    backend = make_backend("esm2", layer="biology", scope="target")
+    assert pending_molecules(backend, cache, MOLS, [Target("A", sequence="MKT")]) == []

@@ -715,3 +715,342 @@ def test_server_flag_only_on_runs_that_need_it(monkeypatch, target, tmp_path):
     assert all(isinstance(o, dict) for o in out)
     assert len(commands) == 2
     assert "--use_msa_server" in commands[0] and "--use_msa_server" not in commands[1]
+
+
+# ----- MSA discovery: any layout under the seed run's output, validated, and always logged ------
+
+
+class FakeBoltzMsaAt(FakeBoltz):
+    """As ``FakeBoltzMsa`` but the server's MSA lands wherever ``place(out_dir, inputs, record)``
+    puts it, to try layouts other than the one boltz 2.0.x is believed to use."""
+
+    def __init__(self, place, **kwargs):
+        super().__init__(**kwargs)
+        self.place = place
+        self.yamls: list[dict[str, str]] = []
+
+    def __call__(self, inputs, out_dir):
+        super().__call__(inputs, out_dir)
+        texts = {p.name: p.read_text() for p in inputs.iterdir()}
+        self.yamls.append(texts)
+        for name, text in texts.items():
+            if "msa:" not in text:
+                self.place(out_dir, inputs, name.removesuffix(".yaml"))
+
+
+def collected_run(place, target, **options):
+    """Run the three ligands through a server-mode backend whose fake boltz puts its MSA with
+    ``place``; returns (the fake, the backend, the outcomes)."""
+    fake = FakeBoltzMsaAt(place)
+    backend = Boltz2Backend(use_msa_server=True, runner=fake, **options)
+    return fake, backend, backend.compute_many([(m, target) for m in LIGANDS])
+
+
+def at(*parts, text=MSA_TEXT):
+    def place(out_dir, inputs, record):
+        path = out_dir.joinpath(*(p.format(record=record, inputs=inputs.name) for p in parts))
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+
+    return place
+
+
+@pytest.mark.parametrize(
+    "layout",
+    [
+        ("boltz_results_{inputs}", "msa", "{record}_0.csv"),  # the documented one
+        ("boltz_results_{inputs}", "msa", "deeper", "still", "{record}_0.csv"),
+        ("boltz_results_{inputs}", "{record}_0.csv"),  # not in an ``msa`` folder
+        ("elsewhere", "{record}.a3m"),  # outside boltz_results_<inputs> altogether
+        ("boltz_results_{inputs}", "msa", "{record}", "0.csv"),  # a folder named after the record
+    ],
+)
+def test_the_msa_is_found_wherever_boltz_put_it_below_the_run_output(layout, target):
+    text = ">q\n" + SEQ + "\n" if layout[-1].endswith(".a3m") else MSA_TEXT
+    fake, _, out = collected_run(at(*layout, text=text), target)
+    assert all(isinstance(o, dict) for o in out)
+    assert [len(y) for y in fake.yamls] == [1, 2]
+    second = fake.yamls[1]
+    assert len(msa_lines(second)) == 2  # both reuse it: no server call for them
+    (path,) = {line.removeprefix("msa: ").strip('"') for line in msa_lines(second)}
+    assert Path(path).read_text() == text
+
+
+def test_the_most_specific_file_wins_and_other_records_msas_are_never_taken(target):
+    def place(out_dir, inputs, record):
+        results = out_dir / f"boltz_results_{inputs.name}"
+        (results / "msa").mkdir(parents=True)
+        (results / "msa" / f"{record}_0.csv").write_text(MSA_TEXT)
+        (results / f"{record}_elsewhere.csv").write_text("key,sequence\n7,WRONG\n")
+        (results / "msa" / "pair_0123456789abcdef_0.csv").write_text("key,sequence\n8,OTHER\n")
+
+    fake, backend, _ = collected_run(place, target)  # the private MSA store lives with it
+    (path,) = {line.removeprefix("msa: ").strip('"') for line in msa_lines(fake.yamls[1])}
+    assert Path(path).read_text() == MSA_TEXT
+    assert backend is not None
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "",  # empty
+        "key,sequence\n",  # header only: no sequences
+        "id,seq\n1,AAA\n",  # not the columns boltz reads
+        "#443\t1\n>101\nAAA\n",  # raw ColabFold a3m header boltz would choke on
+        "just some log text\nmore text\n",
+    ],
+)
+def test_a_file_that_is_not_an_msa_is_never_handed_to_boltz(text, target, caplog):
+    with caplog.at_level("WARNING"):
+        fake, _, out = collected_run(
+            at("boltz_results_{inputs}", "msa", "{record}_0.csv", text=text), target
+        )
+    assert all(isinstance(o, dict) for o in out)  # still correct, just slower
+    assert msa_lines(fake.yamls[1]) == []  # the rest ask the server themselves
+    assert "MSA reuse FAILED" in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("name", "text", "expected"),
+    [
+        ("a.csv", "key,sequence\n101,AAA\n", True),
+        ("a.csv", "sequence,key\nAAA,101\n", True),  # column order does not matter to boltz
+        ("a.csv", "\n\nkey,sequence\n\n101,AAA\n", True),  # blank lines are skipped
+        ("a.csv", "key,sequence\n", False),
+        ("a.csv", "key,sequence,extra\n1,A,B\n", False),
+        ("a.a3m", ">101\nAAA\n", True),
+        ("a.a3m", ">101\n>102\nAAA\n", False),
+        ("a.a3m", "AAA\n>x\n", False),
+        ("a.a3m", ">only a header\n", False),
+    ],
+)
+def test_looks_like_msa_reads_only_the_start_of_the_file(tmp_path, name, text, expected):
+    path = tmp_path / name
+    path.write_text(text)
+    assert boltz2.looks_like_msa(path) is expected
+    assert boltz2.looks_like_msa(tmp_path / "missing.csv") is False
+
+
+def test_a_successful_collection_is_logged_with_its_source(target, caplog):
+    with caplog.at_level("INFO", logger=boltz2.log.name):
+        collected_run(at("boltz_results_{inputs}", "msa", "{record}_0.csv"), target)
+    text = caplog.text
+    assert "collected the MSA of target 'TOY'" in text
+    assert "MSA reuse OK for target 'TOY'" in text and "collected earlier by this process" in text
+    assert "MSA reuse FAILED" not in text
+
+
+def test_a_failed_collection_names_the_directory_and_what_is_in_it(target, caplog):
+    def place(out_dir, inputs, record):  # a layout nothing matches: no record id in any name
+        path = out_dir / "boltz_results_inputs" / "mystery" / "alignment.csv"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(MSA_TEXT)
+
+    with caplog.at_level("WARNING", logger=boltz2.log.name):
+        collected_run(place, target)
+    warning = next(r.getMessage() for r in caplog.records if "MSA reuse FAILED" in r.getMessage())
+    assert "mystery/alignment.csv" in warning  # what the output holds, so the layout can be fixed
+    assert "--boltz-msa-dir" in warning and "X00001.a3m" in warning
+    assert "no MSA could be collected for 2 pair" in caplog.text  # and the fallback is announced
+
+
+def test_a_collection_that_keeps_failing_is_reported_once_per_target_not_per_pair(target, caplog):
+    fake = FakeBoltzMsa(write_msa=False)
+    backend = Boltz2Backend(use_msa_server=True, runner=fake)
+    with caplog.at_level("WARNING", logger=boltz2.log.name):
+        backend.compute_many([(m, target) for m in LIGANDS])
+        backend.compute_many([(Molecule("CCCC"), target), (Molecule("CCCCC"), target)])
+    assert sum("MSA reuse FAILED" in r.getMessage() for r in caplog.records) == 1
+
+
+def test_msa_dir_reuse_is_logged_once_per_target(target, tmp_path, caplog):
+    (tmp_path / "X00001.csv").write_text(MSA_TEXT)
+    backend = Boltz2Backend(use_msa_server=True, msa_dir=tmp_path, runner=FakeBoltzMsa())
+    with caplog.at_level("INFO", logger=boltz2.log.name):
+        backend.compute_many([(m, target) for m in LIGANDS])
+        backend.compute_many([(m, target) for m in LIGANDS])
+    lines = [r.getMessage() for r in caplog.records if "MSA reuse OK" in r.getMessage()]
+    assert len(lines) == 1 and "found in msa_dir" in lines[0]
+
+
+def test_a_second_process_reads_the_msa_the_first_one_collected(target, tmp_path):
+    """One process per GPU: the seed process collects into the shared ``msa_dir``; a process
+    started afterwards (a new backend, as in a new worker) asks the server for nothing."""
+    seed = FakeBoltzMsa()
+    Boltz2Backend(use_msa_server=True, msa_dir=tmp_path, runner=seed).compute_many(
+        [(LIGANDS[0], target)]
+    )
+    assert [len(y) for y in seed.yamls] == [1] and msa_lines(seed.yamls[0]) == []
+    worker = FakeBoltzMsa()
+    out = Boltz2Backend(use_msa_server=True, msa_dir=tmp_path, runner=worker).compute_many(
+        [(m, target) for m in LIGANDS[1:]]
+    )
+    assert all(isinstance(o, dict) for o in out)
+    assert [len(y) for y in worker.yamls] == [2]  # ONE run, every pair already has its MSA
+    assert len(msa_lines(worker.yamls[0])) == 2
+
+
+# ----- a failed batch: pair by pair, only then -------------------------------------------------
+
+
+class FlakyBoltz(FakeBoltz):
+    """Fails (``BoltzRunFailed``) when a run holds more than ``max_pairs`` pairs or any ``poison``
+    record. Before failing it writes the predictions of the ``partial`` records, as a run that
+    crashed half way would have."""
+
+    def __init__(self, *, max_pairs=10**6, poison=(), partial=(), **kwargs):
+        super().__init__(**kwargs)
+        self.max_pairs, self.poison, self.partial = max_pairs, set(poison), set(partial)
+
+    def __call__(self, inputs, out_dir):
+        records = [p.name.removesuffix(".yaml") for p in sorted(inputs.iterdir())]
+        if len(records) > self.max_pairs or self.poison & set(records):
+            self.calls.append((inputs, [f"{r}.yaml" for r in records]))
+            for record in records:
+                if record in self.partial:
+                    root = out_dir / f"boltz_results_{inputs.name}" / "predictions"
+                    write_prediction(root, record, AFFINITY, CONFIDENCE)
+            raise boltz2.BoltzRunFailed(1)
+        super().__call__(inputs, out_dir)
+
+
+def record(molecule, target):
+    return pair_id(molecule_key(molecule), target.key)
+
+
+def sizes(fake):
+    return [len(names) for _, names in fake.calls]
+
+
+def test_a_failed_batch_is_re_run_pair_by_pair_and_every_pair_gets_its_features(target, caplog):
+    fake = FlakyBoltz(max_pairs=1)
+    items = [(m, target) for m in LIGANDS]
+    with caplog.at_level("WARNING", logger=boltz2.log.name):
+        out = Boltz2Backend(runner=fake).compute_many(items)
+    assert all(isinstance(o, dict) for o in out)
+    assert sizes(fake) == [3, 1, 1, 1]  # the batch once, then each pair alone
+    assert (
+        "failed on a batch of 3 pairs" in caplog.text
+        and "0 pair(s) read from the failed run" in caplog.text
+    )
+
+
+def test_what_a_crashed_run_already_wrote_is_kept_and_not_re_run(target):
+    done = record(LIGANDS[0], target)
+    fake = FlakyBoltz(max_pairs=1, partial={done})
+    out = Boltz2Backend(runner=fake).compute_many([(m, target) for m in LIGANDS])
+    assert all(isinstance(o, dict) for o in out)
+    assert sizes(fake) == [3, 1, 1]  # only the two pairs without a prediction ran again
+    assert all(done + ".yaml" not in names for _, names in fake.calls[1:])
+
+
+def test_a_pair_that_fails_alone_is_its_own_cached_failure_when_the_others_ran(target):
+    bad = record(LIGANDS[1], target)
+    fake = FlakyBoltz(poison={bad})
+    out = Boltz2Backend(runner=fake).compute_many([(m, target) for m in LIGANDS])
+    assert isinstance(out[0], dict) and isinstance(out[2], dict)
+    assert isinstance(out[1], BackendError)  # cached by precompute as that pair's failure
+    assert "for this pair alone" in str(out[1]) and "exited with code 1" in str(out[1])
+    assert sizes(fake) == [3, 1, 1, 1]
+
+
+def test_when_nothing_runs_the_environment_is_at_fault_and_nothing_is_cached(target):
+    fake = FlakyBoltz(max_pairs=0)  # every run fails: no weights, a broken install...
+    items = [(m, target) for m in [*LIGANDS, Molecule("CCCC"), Molecule("CCCCC")]]
+    with pytest.raises(boltz2.BoltzRunFailed, match="exited with code 1"):
+        Boltz2Backend(runner=fake).compute_many(items)
+    assert sizes(fake) == [5] + [1] * boltz2.FALLBACK_GIVE_UP  # gave up, did not try all five
+    assert not issubclass(boltz2.BoltzRunFailed, BackendError)
+
+
+def test_a_lone_pair_that_fails_has_no_fallback_and_raises(target):
+    fake = FlakyBoltz(max_pairs=0)
+    with pytest.raises(boltz2.BoltzRunFailed):
+        Boltz2Backend(runner=fake).compute_many([(ETHANOL, target)])
+    assert sizes(fake) == [1]
+
+
+def test_a_batch_that_ran_is_never_re_run_even_when_a_pair_has_no_output(target):
+    """Boltz skips an input it cannot process and still exits 0: that is a cached per-pair failure,
+    not a reason to start the pair-by-pair fallback (which is for failed runs only)."""
+    skipped = record(LIGANDS[1], target)
+    fake = FakeBoltz(skip={skipped})
+    out = Boltz2Backend(runner=fake).compute_many([(m, target) for m in LIGANDS])
+    assert len(fake.calls) == 1
+    assert isinstance(out[1], BackendError) and isinstance(out[0], dict)
+
+
+def test_a_missing_executable_is_not_retried_pair_by_pair(target):
+    calls = []
+
+    def runner(inputs, out_dir):
+        calls.append(inputs)
+        raise BackendUnavailable("no boltz here")
+
+    with pytest.raises(BackendUnavailable):
+        Boltz2Backend(runner=runner).compute_many([(m, target) for m in LIGANDS])
+    assert len(calls) == 1
+
+
+def test_a_failed_first_wave_keeps_the_msas_it_wrote_and_the_retries_use_them():
+    """Two targets, so the first run holds both seeds. It writes both MSAs and crashes before any
+    prediction: the pair-by-pair retry hands each seed the MSA that exists by now instead of
+    asking the server a second time, and the later pairs reuse it as usual."""
+    t1 = Target("TOY", identifier="X00001", sequence=SEQ)
+    t2 = Target("OTHER", identifier="X00002", sequence=SEQ[::-1])
+
+    class CrashAfterMsa(FakeBoltzMsa):
+        crashed = False
+
+        def __call__(self, inputs, out_dir):
+            names = sorted(p.name for p in inputs.iterdir())
+            if len(names) > 1 and not self.crashed:
+                self.crashed = True
+                self.yamls.append({n: (inputs / n).read_text() for n in names})
+                folder = out_dir / f"boltz_results_{inputs.name}" / "msa"
+                folder.mkdir(parents=True)
+                for name in names:
+                    (folder / f"{name.removesuffix('.yaml')}_0.csv").write_text(MSA_TEXT)
+                raise boltz2.BoltzRunFailed(1)
+            super().__call__(inputs, out_dir)
+
+    fake = CrashAfterMsa()
+    items = [(LIGANDS[0], t1), (LIGANDS[0], t2), (LIGANDS[1], t1), (LIGANDS[1], t2)]
+    out = Boltz2Backend(use_msa_server=True, runner=fake).compute_many(items)
+    assert all(isinstance(o, dict) for o in out)
+    crashed, *after = fake.yamls
+    assert len(crashed) == 2 and msa_lines(crashed) == []  # both seeds asked the server
+    assert [len(y) for y in after] == [1, 1, 2]  # each seed alone, then the later pairs together
+    assert all(len(msa_lines(y)) == len(y) for y in after)  # nothing asked the server again
+
+
+def test_the_pair_by_pair_fallback_gives_up_after_a_few_failures_not_after_all_of_them(target):
+    """The cost of finding out that the environment is broken is bounded by FALLBACK_GIVE_UP."""
+    assert boltz2.FALLBACK_GIVE_UP == 3
+    fake = FlakyBoltz(max_pairs=0)
+    items = [(Molecule("C" * n), target) for n in range(1, 21)]
+    with pytest.raises(boltz2.BoltzRunFailed):
+        Boltz2Backend(runner=fake).compute_many(items)
+    assert len(fake.calls) == 1 + boltz2.FALLBACK_GIVE_UP
+
+
+# ----- needs_seed: when ONE pair must run before parallel workers start --------------------------
+
+
+def test_seed_first_when_the_server_supplies_the_msa_or_the_weights_are_not_there(tmp_path):
+    assert Boltz2Backend(use_msa_server=True, runner=FakeBoltz()).needs_seed()  # one MSA fetch
+    assert Boltz2Backend().needs_seed()  # the first predict would download the weights
+    weights = tmp_path / "weights"
+    weights.mkdir()
+    (weights / "boltz2_aff.ckpt").write_text("x")
+    assert not Boltz2Backend(weights_cache=weights).needs_seed()  # supplied: nothing to fetch
+    assert Boltz2Backend(weights_cache=weights, use_msa_server=True).needs_seed()  # MSA still
+    assert not Boltz2Backend(runner=FakeBoltz()).needs_seed()  # injected runner, no server
+    assert not Boltz2Backend(weights_cache=tmp_path / "missing", runner=FakeBoltz()).needs_seed()
+
+
+def test_needs_seed_has_no_side_effects(tmp_path):
+    backend = Boltz2Backend(use_msa_server=True, msa_dir=tmp_path / "not-yet")
+    backend.needs_seed()
+    backend.prepare()
+    assert not (tmp_path / "not-yet").exists()  # a dry run may ask; nothing is created

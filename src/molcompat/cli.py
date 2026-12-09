@@ -3,8 +3,10 @@
 import argparse
 import csv
 import json
+import logging
 import sys
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from pathlib import Path
 
 from molcompat import __version__
@@ -116,7 +118,31 @@ def _read_molecules(args: argparse.Namespace):
     return molecules, blank
 
 
+@contextmanager
+def _package_logs() -> Iterator[None]:
+    """Send the package's INFO messages to stderr for the duration of a command. A precompute
+    worker's log file is the only place a backend can say what it did (Boltz-2: MSA reuse, batch
+    recovery); without a handler Python prints WARNING and above only. Removed afterwards, so a
+    caller that runs commands in-process (tests, notebooks) keeps its own logging."""
+    logger = logging.getLogger("molcompat")
+    handler = logging.StreamHandler(sys.stderr)
+    handler.setFormatter(logging.Formatter("%(levelname)s %(name)s: %(message)s"))
+    previous = logger.level
+    logger.addHandler(handler)
+    logger.setLevel(logging.INFO)
+    try:
+        yield
+    finally:
+        logger.removeHandler(handler)
+        logger.setLevel(previous)
+
+
 def _features_precompute(args: argparse.Namespace) -> int:
+    with _package_logs():
+        return _precompute_backends(args)
+
+
+def _precompute_backends(args: argparse.Namespace) -> int:
     from molcompat.backends.precompute import precompute
     from molcompat.backends.registry import create_backend
     from molcompat.target import load_targets

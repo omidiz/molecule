@@ -42,7 +42,20 @@ args = sys.argv[1:]
 assert args[0] == "predict", args
 inputs, out = Path(args[1]), Path(args[args.index("--out_dir") + 1])
 log = os.environ.get("FAKE_BOLTZ_LOG")
-for yaml in sorted(inputs.glob("*.yaml")):
+yamls = sorted(inputs.glob("*.yaml"))
+server = "--use_msa_server" in args
+runs = os.environ.get("FAKE_BOLTZ_RUNS")  # one JSON line per `boltz predict` invocation
+if runs:
+    with open(runs, "a") as handle:
+        handle.write(json.dumps({{
+            "cuda": os.environ.get("CUDA_VISIBLE_DEVICES"), "pairs": len(yamls), "server": server,
+            "msa_lines": sum("msa:" in y.read_text() for y in yamls),
+        }}) + "\\n")
+for yaml in yamls:
+    if server and "msa:" not in yaml.read_text() and not os.environ.get("FAKE_BOLTZ_NO_MSA"):
+        msa = out / "boltz_results_inputs" / "msa"  # what the MSA server run leaves behind
+        msa.mkdir(parents=True, exist_ok=True)
+        (msa / f"{{yaml.stem}}_0.csv").write_text("key,sequence\\n101,MKT\\n")
     smiles = json.loads(re.search(r"smiles: (\\".*\\")", yaml.read_text()).group(1))
     h = int(hashlib.sha1(smiles.encode()).hexdigest()[:8], 16) / 0xFFFFFFFF
     folder = out / "boltz_results_inputs" / "predictions" / yaml.stem
@@ -747,3 +760,337 @@ def test_without_a_usable_boltz_the_run_fails_loudly_after_writing_the_cheap_tie
     assert not (task / "benchmark.json").exists() and not (task / "planner.json").exists()
     summary = (out / "summary.md").read_text()
     assert "Skipped" in summary and "no Biology backend could run" in summary
+
+
+# --- a shared MSA directory, so the per-GPU processes reuse the seed's MSA ----------------------
+
+
+def test_the_msa_server_gets_a_shared_directory_and_single_sequence_mode_none(tmp_path):
+    from molcompat.backends.registry import create_backend, parse_spec
+
+    parse = run6.build_parser().parse_args
+    root = tmp_path / "cache"
+    assert run6.shared_msa_dir(parse([]), root) is None  # nothing is fetched, nothing is shared
+    assert run6.shared_msa_dir(parse(["--boltz-msa-server"]), root) == str(root / "msa")
+    explicit = parse(["--boltz-msa-server", "--boltz-msa-dir", "/m"])
+    assert run6.shared_msa_dir(explicit, root) == "/m"  # an explicit directory wins
+
+    spec = run6.boltz_spec("/v/boltz", parse(["--boltz-msa-server"]), str(root / "msa"))
+    assert parse_spec(spec)[1]["msa_dir"] == str(root / "msa")
+    # without the server a default directory would turn "empty" into "files": never added
+    assert "msa_dir" not in parse_spec(run6.boltz_spec("/v/boltz", parse([]), str(root / "msa")))[1]
+    # and the shared directory is not part of the cache key: earlier server-mode rows stay valid
+    bare = run6.boltz_spec("/v/boltz", parse(["--boltz-msa-server"]))
+    assert create_backend(spec).provider_id == create_backend(bare).provider_id
+
+
+def test_the_msa_verdict_is_a_line_the_notebook_shows(tmp_path):
+    from molcompat import Target
+
+    target = Target("DRD2", identifier="P14416", sequence="MKT")
+    none = run6.msa_state(str(tmp_path), target, "server")
+    assert none["file"] is None and "NO shared MSA" in run6.msa_line("neuro-drd2", none)
+    (tmp_path / "P14416.csv").write_text("key,sequence\n101,MKT\n")
+    ready = run6.msa_state(str(tmp_path), target, "server")
+    assert ready["file"] == str(tmp_path / "P14416.csv") and ready["bytes"] == 21
+    assert "shared MSA ready" in run6.msa_line("neuro-drd2", ready)
+    assert run6.msa_line("neuro-drd2", run6.msa_state(None, target, "empty")) is None
+
+
+# --- the real run on two GPUs: a seed, then both GPUs --------------------------------------------
+
+
+def two_gpu_argv(fixtures_dir, root, fake_boltz, formula_file):
+    """The smoke run, but with the warm-up (it decides the seed) and two GPUs and the MSA server."""
+    argv = smoke_argv(fixtures_dir, root / "out", root / "cache", formula_file, fake_boltz)
+    argv.remove("--no-warm")
+    argv[argv.index("--gpus") + 1] = "2"
+    return [*argv, "--boltz-msa-server"]
+
+
+def boltz_runs(path):
+    return [json.loads(line) for line in Path(path).read_text().splitlines()]
+
+
+def test_two_gpus_run_a_seed_first_then_one_worker_each_on_a_shared_msa(
+    tmp_path, capsys, monkeypatch, fixtures_dir, fake_boltz, formula_file
+):
+    """The Kaggle smoke test used one of two T4s for the whole Boltz-2 phase. Here the fake boltz
+    records every invocation: ONE (the seed, on GPU 0) asks the MSA server; the others, on both
+    GPUs, find the MSA the seed left in the shared directory and ask nothing."""
+    from molcompat.backends import FeatureCache
+
+    runs = tmp_path / "runs.jsonl"
+    monkeypatch.setenv("FAKE_BOLTZ_RUNS", str(runs))
+    argv = two_gpu_argv(fixtures_dir, tmp_path, fake_boltz, formula_file)
+    assert run6.main(argv) == 0
+    stdout = capsys.readouterr().out
+
+    starts = [line.split()[1] for line in stdout.splitlines() if line.startswith("[start]")]
+    boltz_starts = [label for label in starts if label.startswith("boltz2/")]
+    assert boltz_starts[0] == "boltz2/seed"  # before any GPU worker
+    assert sorted(boltz_starts[1:]) == ["boltz2/gpu0", "boltz2/gpu1"]
+    assert stdout.index("[msa]") < stdout.index("[start] boltz2/gpu0")  # verdict before the shards
+
+    calls = boltz_runs(runs)
+    (seed,) = [c for c in calls if c["server"]]
+    assert (seed["cuda"], seed["pairs"], seed["msa_lines"]) == ("0", 1, 0)
+    workers = [c for c in calls if not c["server"]]
+    assert {c["cuda"] for c in workers} == {"0", "1"}  # both GPUs worked
+    assert all(c["msa_lines"] == c["pairs"] for c in workers)  # every pair had the shared MSA
+    assert seed["pairs"] + sum(c["pairs"] for c in workers) == SUBSET  # each molecule exactly once
+    assert "shared MSA ready" in stdout
+    assert (tmp_path / "cache" / "msa" / "P14416.csv").is_file()
+
+    shards = sorted((tmp_path / "cache" / "biology" / "neuro-drd2" / "boltz2" / "shards").iterdir())
+    assert [s.name for s in shards] == ["shard_000", "shard_001"]  # separate shard directories
+    cache = FeatureCache(tmp_path / "scratch", read_roots=shards)
+    (info,) = cache.providers()
+    assert len(list(cache.items(info))) == SUBSET  # the seed's row is among them
+
+    record = json.loads((tmp_path / "out" / "environment.json").read_text())
+    msa = record["tasks"]["neuro-drd2"]["boltz_msa"]
+    assert msa["mode"] == "server" and msa["file"].endswith("P14416.csv") and msa["bytes"] > 0
+    plan = record["tasks"]["neuro-drd2"]["biology_plan"]
+    assert plan["seeded"] == plan["biology"] and len(plan["biology"]) == 1  # the boltz2 spec
+
+
+def test_when_no_msa_can_be_collected_the_run_still_finishes_and_says_so(
+    tmp_path, capsys, monkeypatch, fixtures_dir, fake_boltz, formula_file
+):
+    from molcompat.backends import FeatureCache
+
+    runs = tmp_path / "runs.jsonl"
+    monkeypatch.setenv("FAKE_BOLTZ_RUNS", str(runs))
+    monkeypatch.setenv("FAKE_BOLTZ_NO_MSA", "1")  # boltz's output has no MSA anywhere
+    assert run6.main(two_gpu_argv(fixtures_dir, tmp_path, fake_boltz, formula_file)) == 0
+    stdout = capsys.readouterr().out
+    assert "NO shared MSA" in stdout and "--boltz-msa-dir" in stdout
+    assert sum(c["server"] for c in boltz_runs(runs)) >= 3  # the seed, then each GPU on its own
+    shards = sorted((tmp_path / "cache" / "biology" / "neuro-drd2" / "boltz2" / "shards").iterdir())
+    cache = FeatureCache(tmp_path / "scratch", read_roots=shards)
+    (info,) = cache.providers()
+    assert len(list(cache.items(info))) == SUBSET  # slower, but every molecule has its features
+    record = json.loads((tmp_path / "out" / "environment.json").read_text())
+    assert record["tasks"]["neuro-drd2"]["boltz_msa"]["file"] is None
+
+
+def test_a_dry_run_shows_the_boltz_workers_so_the_second_gpu_can_be_checked_in_advance(
+    tmp_path, capsys, fixtures_dir, fake_boltz, formula_file
+):
+    argv = base_argv(fixtures_dir, tmp_path / "out", tmp_path / "cache", formula_file, fake_boltz)
+    argv.remove("--no-warm")
+    argv[argv.index("--gpus") + 1] = "2"
+    assert run6.main([*argv, "--boltz-msa-server", "--dry-run"]) == 0
+    full = json.loads(capsys.readouterr().out)
+    plan = full["biology_plan"]["neuro-drd2"]
+    assert plan["seeded"] and plan["warm"]
+    seed, gpus = plan["phases"]
+    assert [w["worker"] for w in seed] == ["boltz2/seed"] and seed[0]["molecules"] == 1
+    assert [(w["worker"], w["gpu"]) for w in gpus] == [("boltz2/gpu0", "0"), ("boltz2/gpu1", "1")]
+    counts = [w["molecules"] for w in gpus]
+    assert abs(counts[0] - counts[1]) <= 1 and min(counts) >= 1  # an even split
+    assert seed[0]["molecules"] + sum(counts) == full["expensive_plan"]["molecules"]  # none lost
+    assert not (tmp_path / "out").exists() and not (tmp_path / "cache").exists()
+
+
+# --- incremental runs: one target per Kaggle commit ----------------------------------------------
+
+
+def task_entry(n_pool=100, **extra):
+    """What ``info[task]`` holds, reduced to the fields the summary and the merge read."""
+    return {
+        "selection": {"n_pool": n_pool, "n_selectable": n_pool - 5, "n_top": 6, "n_controls": 2},
+        "cheap_objectives": ["chemistry", "physics"],
+        "boltz_signal": [
+            {
+                "feature": "biology.boltz2_iptm",
+                "roc_auc_all": 0.61,
+                "n_all": 8,
+                "roc_auc_controls": None,
+                "n_controls": 2,
+            }
+        ],
+        **extra,
+    }
+
+
+def environment_record(path, tasks, **top):
+    path.write_text(json.dumps({"tasks": tasks, **top}))
+    return path.parent
+
+
+def test_nothing_earlier_means_nothing_to_merge(tmp_path):
+    assert run6.read_previous(tmp_path) == {"tasks": {}, "task_runs": {}}
+
+
+def test_the_earlier_tasks_and_the_run_that_made_each_are_read_back(tmp_path):
+    runs = {"neuro-drd2": {"git_commit": "aaa", "gpus": 2}}
+    out = environment_record(
+        tmp_path / "environment.json", {"neuro-drd2": task_entry()}, task_runs=runs
+    )
+    previous = run6.read_previous(out)
+    assert list(previous["tasks"]) == ["neuro-drd2"] and previous["task_runs"] == runs
+
+
+def test_a_file_from_before_per_task_runs_gives_each_task_its_top_level_run(tmp_path):
+    out = environment_record(
+        tmp_path / "environment.json",
+        {"neuro-drd2": task_entry()},
+        git_commit="abc",
+        gpus=1,
+        timings_seconds={"total": 5.0},
+        environment={"python": "3.13"},  # not a run field: left out of the per-task record
+    )
+    record = run6.read_previous(out)["task_runs"]["neuro-drd2"]
+    assert record == {"git_commit": "abc", "gpus": 1, "timings_seconds": {"total": 5.0}}
+
+
+@pytest.mark.parametrize("text", ["{not json", "[]", '{"tasks": 3}', "{}"])
+def test_a_damaged_environment_file_never_costs_the_run_its_end(tmp_path, text):
+    (tmp_path / "environment.json").write_text(text)
+    messages = []
+    assert run6.read_previous(tmp_path, emit=messages.append) == {"tasks": {}, "task_runs": {}}
+    assert len(messages) == 1 and "ignoring" in messages[0]  # said once, never raised
+
+
+def test_an_entry_without_a_selection_is_dropped_with_a_message(tmp_path):
+    out = environment_record(
+        tmp_path / "environment.json", {"neuro-drd2": task_entry(), "neuro-5ht2a": {"x": 1}}
+    )
+    messages = []
+    previous = run6.read_previous(out, emit=messages.append)
+    assert list(previous["tasks"]) == ["neuro-drd2"]
+    assert any("neuro-5ht2a" in m and "no selection" in m for m in messages)
+
+
+def test_a_run_keeps_the_other_target_and_replaces_only_its_own(tmp_path):
+    previous = {
+        "tasks": {"neuro-drd2": task_entry(n_pool=100)},
+        "task_runs": {"neuro-drd2": {"git_commit": "aaa"}},
+    }
+    order, tasks, runs = run6.merge_results(
+        previous, {"neuro-5ht2a": task_entry(n_pool=200)}, {"git_commit": "bbb"}
+    )
+    assert order == ["neuro-drd2", "neuro-5ht2a"]  # the targets' own order, not the run order
+    assert tasks["neuro-drd2"] == previous["tasks"]["neuro-drd2"]  # untouched
+    assert tasks["neuro-5ht2a"]["selection"]["n_pool"] == 200
+    assert runs == {"neuro-drd2": {"git_commit": "aaa"}, "neuro-5ht2a": {"git_commit": "bbb"}}
+    # the other way round: drd2 is re-run later and only its entry and run change
+    again, tasks2, runs2 = run6.merge_results(
+        {"tasks": tasks, "task_runs": runs},
+        {"neuro-drd2": task_entry(n_pool=111)},
+        {"git_commit": "c"},
+    )
+    assert again == order and tasks2["neuro-drd2"]["selection"]["n_pool"] == 111
+    assert (
+        tasks2["neuro-5ht2a"] is tasks["neuro-5ht2a"]
+        and runs2["neuro-5ht2a"] == runs["neuro-5ht2a"]
+    )
+    assert runs2["neuro-drd2"] == {"git_commit": "c"}
+
+
+def test_a_failed_rerun_never_replaces_a_completed_target(tmp_path):
+    done = task_entry(n_pool=100)
+    previous = {"tasks": {"neuro-drd2": done}, "task_runs": {"neuro-drd2": {"git_commit": "aaa"}}}
+    failed = task_entry(skipped="no Biology backend could run")
+    messages = []
+    order, tasks, runs = run6.merge_results(
+        previous, {"neuro-drd2": failed}, {"git_commit": "bbb"}, emit=messages.append
+    )
+    assert "skipped" not in tasks["neuro-drd2"]  # its result files are still the earlier run's
+    assert tasks["neuro-drd2"]["last_rerun_failed"] == "no Biology backend could run"
+    assert tasks["neuro-drd2"]["selection"] == done["selection"]
+    assert runs["neuro-drd2"] == {"git_commit": "aaa"} and "keeping" in messages[0]
+    # but a target that never completed takes the new (also skipped) entry
+    _, tasks2, runs2 = run6.merge_results(
+        {"tasks": {"neuro-drd2": failed}, "task_runs": {"neuro-drd2": {"git_commit": "aaa"}}},
+        {"neuro-drd2": failed},
+        {"git_commit": "bbb"},
+    )
+    assert (
+        runs2["neuro-drd2"] == {"git_commit": "bbb"}
+        and "last_rerun_failed" not in tasks2["neuro-drd2"]
+    )
+
+
+def test_the_summary_lists_every_merged_target(tmp_path):
+    tasks = {"neuro-drd2": task_entry(n_pool=100), "neuro-5ht2a": task_entry(n_pool=200)}
+    path = run6.write_summary(tmp_path, ["neuro-drd2", "neuro-5ht2a"], tasks)
+    text = path.read_text()
+    assert text.index("## neuro-drd2") < text.index("## neuro-5ht2a")
+    assert "Pool 100 molecules" in text and "Pool 200 molecules" in text
+    only = run6.write_summary(tmp_path, ["neuro-5ht2a"], {"neuro-5ht2a": tasks["neuro-5ht2a"]})
+    assert "## neuro-drd2" not in only.read_text()  # what a run that forgot the other would write
+
+
+def sha256_tree(root):
+    import hashlib
+
+    return {
+        str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest()
+        for p in sorted(root.rglob("*"))
+        if p.is_file()
+    }
+
+
+def retarget(argv, key, activities, uniprot):
+    """The smoke argv for another receptor (``key``), reading its own fixture files."""
+    argv = list(argv)
+    argv[argv.index("--targets") + 1] = key
+    argv[argv.index("--activities-path") + 1] = f"{key}={activities}"
+    argv[argv.index("--uniprot-path") + 1] = f"{key}={uniprot}"
+    return argv
+
+
+def sections(summary):
+    """The ``## <task>`` sections of a summary, by task name."""
+    parts = summary.split("\n## ")[1:]
+    return {part.split("\n", 1)[0]: part for part in parts}
+
+
+def test_one_target_per_run_keeps_the_other_and_merges_summary_and_environment(
+    tmp_path, fixtures_dir, fake_boltz, formula_file
+):
+    """DRD2 in one Kaggle commit, 5-HT2A in the next, into the same results directory: the first
+    target's directory is byte-for-byte what it was, and ``summary.md`` / ``environment.json``
+    list both. (The 5-HT2A activities are the DRD2 fixture relabelled: plumbing, not a result.)"""
+    out = tmp_path / "out"
+    drd2 = smoke_argv(fixtures_dir, out, tmp_path / "cache", formula_file, fake_boltz)
+    assert run6.main(drd2) == 0
+    first_files = sha256_tree(out / "neuro-drd2")
+    first_summary = (out / "summary.md").read_text()
+    first_env = json.loads((out / "environment.json").read_text())
+    assert list(first_env["tasks"]) == ["neuro-drd2"] and first_env["tasks_this_run"] == [
+        "neuro-drd2"
+    ]
+    assert set(sections(first_summary)) == {"neuro-drd2"}
+
+    relabelled = json.loads((fixtures_dir / "neuro_drd2_activities_tiny.json").read_text())
+    relabelled["target"] = {
+        "chembl_id": "CHEMBL224",
+        "name": "5-hydroxytryptamine receptor 2A",
+        "organism": "Homo sapiens",
+        "type": "SINGLE PROTEIN",
+        "uniprot_accessions": ["P28223"],
+    }
+    activities = tmp_path / "neuro_5ht2a_activities_tiny.json"
+    activities.write_text(json.dumps(relabelled))
+    ht2a = retarget(drd2, "5ht2a", activities, fixtures_dir / "uniprot_P28223_tiny.json")
+    # seed 3: with 14 molecules in 3 folds some draws (seeds 0, 1, 2 and 5 here) leave a training
+    # fold with one class and the benchmark refuses to recalibrate: a fact about this toy subset
+    assert run6.main([*ht2a, "--seed", "3"]) == 0
+
+    assert sha256_tree(out / "neuro-drd2") == first_files  # DRD2 was not touched
+    assert (out / "neuro-5ht2a" / "benchmark.json").is_file()
+    summary = (out / "summary.md").read_text()
+    assert set(sections(summary)) == {"neuro-drd2", "neuro-5ht2a"}
+    assert sections(summary)["neuro-drd2"] == sections(first_summary)["neuro-drd2"]
+    env = json.loads((out / "environment.json").read_text())
+    assert set(env["tasks"]) == {"neuro-drd2", "neuro-5ht2a"}  # (sort_keys: key order is not data)
+    assert env["tasks_this_run"] == ["neuro-5ht2a"]
+    assert env["tasks"]["neuro-drd2"] == first_env["tasks"]["neuro-drd2"]
+    assert set(env["task_runs"]) == {"neuro-drd2", "neuro-5ht2a"}
+    assert env["task_runs"]["neuro-drd2"] == first_env["task_runs"]["neuro-drd2"]  # its own run
+    assert env["task_runs"]["neuro-5ht2a"]["arguments"]["targets"] == ["5ht2a"]
+    assert env["task_runs"]["neuro-drd2"]["arguments"]["targets"] == ["drd2"]

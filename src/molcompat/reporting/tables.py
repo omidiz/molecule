@@ -61,7 +61,9 @@ ABLATIONS = ("formula-no-physics", "formula-no-metabolites", "formula-baseline",
 VERSION_LABELS = {
     1: "v1: identity link, one setting",
     2: "v2: baseline link, log-loss grid",
-    3: "v3: identity link, inner-CV grid, calibrated",
+    # default v3 run: anchored log-loss selection, no Platt calibration (that is the opt-in
+    # ``--calibrate``; the tracked v3 folds record ``calibration: null``)
+    3: "v3: identity link, anchored inner-CV grid, no calibration",
 }
 #: Experiments whose benchmark is on a hand-picked subset: never in the master table.
 BIASED_EXPERIMENTS = ("step6_boltz2",)
