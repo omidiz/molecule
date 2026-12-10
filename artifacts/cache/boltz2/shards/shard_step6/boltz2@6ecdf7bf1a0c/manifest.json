@@ -1,0 +1,24 @@
+{
+  "marker": "molcompat-feature-cache",
+  "schema": 1,
+  "key_version": 1,
+  "name": "boltz2",
+  "fingerprint": "6ecdf7bf1a0c",
+  "layer": "biology",
+  "scope": "pair",
+  "feature_names": [
+    "boltz2_affinity_pred_value",
+    "boltz2_affinity_probability_binary",
+    "boltz2_confidence_score",
+    "boltz2_iptm",
+    "boltz2_ligand_iptm",
+    "boltz2_complex_iplddt"
+  ],
+  "config": {
+    "diffusion_samples": 1,
+    "seed": 0,
+    "msa": "server",
+    "extra_args": []
+  },
+  "versions": {}
+}

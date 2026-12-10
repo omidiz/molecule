@@ -1,0 +1,7 @@
+feature,n_all,roc_auc_all,n_controls,roc_auc_controls
+biology.boltz2_affinity_pred_value,119,0.1448,30,0.125
+biology.boltz2_affinity_probability_binary,119,0.7059,30,0.858
+biology.boltz2_confidence_score,119,0.4752,30,0.5284
+biology.boltz2_iptm,119,0.4591,30,0.5909
+biology.boltz2_ligand_iptm,119,0.4591,30,0.5909
+biology.boltz2_complex_iplddt,119,0.4014,30,0.4943

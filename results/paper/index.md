@@ -16,6 +16,7 @@ Built by `scripts/build_paper_artifacts.py` from the tracked `results/`; nothing
 - Step 5 pools: one target per task, so the ESM-2 Biology objective is the same for every molecule and carries no ranking information; Boltz-2 (Step 6) is what varies per molecule.
 - neuro-drd2: constant objective(s) biology.
 - neuro-5ht2a: constant objective(s) biology.
+- Step 6 subsets: the top of the cheap Pareto ranking plus random controls, so a BIASED sample, with Boltz-2 run on that subset only. Benchmark numbers on it are not estimates for the pool and are left out of the master table.
 
 ## Files
 
@@ -27,8 +28,15 @@ Built by `scripts/build_paper_artifacts.py` from the tracked `results/`; nothing
 - `fig_pareto2d_step5_planner_neuro-5ht2a.svg`
 - `fig_pareto2d_step5_planner_neuro-drd2.pdf`
 - `fig_pareto2d_step5_planner_neuro-drd2.svg`
+- `fig_pareto2d_step6_boltz2_neuro-drd2.pdf`
+- `fig_pareto2d_step6_boltz2_neuro-drd2.svg`
+- `fig_pareto3d_step6_boltz2_neuro-drd2.pdf`
+- `fig_pareto3d_step6_boltz2_neuro-drd2.png`
+- `fig_pareto3d_step6_boltz2_neuro-drd2.svg`
 - `fig_planner_efficiency_step5_planner.pdf`
 - `fig_planner_efficiency_step5_planner.svg`
+- `fig_planner_efficiency_step6_boltz2.pdf`
+- `fig_planner_efficiency_step6_boltz2.svg`
 - `master_benchmark.csv`
 - `master_benchmark.md`
 - `master_benchmark.tex`
@@ -38,6 +46,8 @@ Built by `scripts/build_paper_artifacts.py` from the tracked `results/`; nothing
 - `top_candidates_step5_planner_neuro-5ht2a.md`
 - `top_candidates_step5_planner_neuro-drd2.csv`
 - `top_candidates_step5_planner_neuro-drd2.md`
+- `top_candidates_step6_boltz2_neuro-drd2.csv`
+- `top_candidates_step6_boltz2_neuro-drd2.md`
 
 ## Skipped
 

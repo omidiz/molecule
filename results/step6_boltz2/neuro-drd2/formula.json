@@ -1,0 +1,477 @@
+{
+  "schema": "molcompat-formula",
+  "version": 1,
+  "layers": [
+    {
+      "name": "chemistry",
+      "weight": 0.12663697883050978,
+      "features": [
+        {
+          "feature": "mw",
+          "weight": 0.956086693825596,
+          "desirability": {
+            "shape": "gaussian",
+            "center": 518.3064992107057,
+            "width": 1195.584512980592
+          }
+        },
+        {
+          "feature": "clogp",
+          "weight": 1.0946040252379692,
+          "desirability": {
+            "shape": "gaussian",
+            "center": 4.846893415066367,
+            "width": 21.367944110136673
+          }
+        },
+        {
+          "feature": "tpsa",
+          "weight": 0.9285575692875778,
+          "desirability": {
+            "shape": "gaussian",
+            "center": 70.38929708063787,
+            "width": 366.49776972888407
+          }
+        },
+        {
+          "feature": "hbd",
+          "weight": 1.0107681192711246,
+          "desirability": {
+            "shape": "gaussian",
+            "center": 1.4324413631524358,
+            "width": 18.611505673821043
+          }
+        },
+        {
+          "feature": "hba",
+          "weight": 1.04390869564593,
+          "desirability": {
+            "shape": "gaussian",
+            "center": 5.475092217663417,
+            "width": 29.778409078113665
+          }
+        },
+        {
+          "feature": "rotatable_bonds",
+          "weight": 0.8371266758343964,
+          "desirability": {
+            "shape": "gaussian",
+            "center": 8.565813957569766,
+            "width": 29.778409078113665
+          }
+        },
+        {
+          "feature": "rings",
+          "weight": 1.0765285747875122,
+          "desirability": {
+            "shape": "gaussian",
+            "center": 4.882362311615001,
+            "width": 14.889204539056832
+          }
+        },
+        {
+          "feature": "aromatic_rings",
+          "weight": 1.087021309373444,
+          "desirability": {
+            "shape": "gaussian",
+            "center": 2.958475104774435,
+            "width": 14.889204539056832
+          }
+        },
+        {
+          "feature": "fsp3",
+          "weight": 1.103998478591365,
+          "desirability": {
+            "shape": "gaussian",
+            "center": 0.45825798866209927,
+            "width": 2.3929078723484194
+          }
+        },
+        {
+          "feature": "stereocenters",
+          "weight": 1.0827926740403706,
+          "desirability": {
+            "shape": "gaussian",
+            "center": 1.2243044804184533,
+            "width": 29.778409078113665
+          }
+        },
+        {
+          "feature": "lipinski_violations",
+          "weight": 0.9844703805811569,
+          "desirability": {
+            "shape": "sigmoid",
+            "midpoint": -3.525600236594607,
+            "slope": 0.7814069438992784
+          }
+        },
+        {
+          "feature": "qed",
+          "weight": 0.9852802966822578,
+          "desirability": {
+            "shape": "sigmoid",
+            "midpoint": 1.5013145823115908,
+            "slope": -3.2884832984862262
+          }
+        },
+        {
+          "feature": "cns_mpo4",
+          "weight": 0.9882397625615906,
+          "desirability": {
+            "shape": "sigmoid",
+            "midpoint": 4.511568210923301,
+            "slope": -1.3417116682043797
+          }
+        },
+        {
+          "feature": "n_alerts_brenk",
+          "weight": 0.987652505240167,
+          "desirability": {
+            "shape": "sigmoid",
+            "midpoint": -3.659086506208677,
+            "slope": 0.7813419099442381
+          }
+        },
+        {
+          "feature": "n_alerts_nih",
+          "weight": 0.9851333346841525,
+          "desirability": {
+            "shape": "sigmoid",
+            "midpoint": -1.417191101509621,
+            "slope": 2.463469613005173
+          }
+        },
+        {
+          "feature": "metabolite_max_sim",
+          "weight": 0.9429510135698141,
+          "desirability": {
+            "shape": "sigmoid",
+            "midpoint": 0.48202857932573034,
+            "slope": -14.113645073349822
+          }
+        },
+        {
+          "feature": "metabolite_top5_mean_sim",
+          "weight": 0.9469806885261255,
+          "desirability": {
+            "shape": "sigmoid",
+            "midpoint": 0.4423731796886097,
+            "slope": -15.0595557643029
+          }
+        }
+      ]
+    },
+    {
+      "name": "physics",
+      "weight": 2.5871973739180705,
+      "features": [
+        {
+          "feature": "rdkit_strain_n_conformers",
+          "weight": 0.5138126079277171,
+          "desirability": {
+            "shape": "gaussian",
+            "center": 29.204853198232886,
+            "width": 14.889204539056832
+          }
+        },
+        {
+          "feature": "rdkit_strain_median_kcal",
+          "weight": 29.774414488565697,
+          "desirability": {
+            "shape": "sigmoid",
+            "midpoint": 3.5367161796558246,
+            "slope": 1.639354441314882
+          }
+        },
+        {
+          "feature": "rdkit_strain_max_kcal",
+          "weight": 0.7265548575488798,
+          "desirability": {
+            "shape": "sigmoid",
+            "midpoint": -31.96371870890841,
+            "slope": 0.11260478098770017
+          }
+        },
+        {
+          "feature": "rdkit_strain_rgyr_angstrom",
+          "weight": 0.7373436482796306,
+          "desirability": {
+            "shape": "gaussian",
+            "center": 6.363419367216982,
+            "width": 17.027996266263028
+          }
+        },
+        {
+          "feature": "rdkit_strain_npr1",
+          "weight": 0.6593082717770306,
+          "desirability": {
+            "shape": "gaussian",
+            "center": 0.15830707723686654,
+            "width": 1.1066063082365476
+          }
+        },
+        {
+          "feature": "rdkit_strain_npr2",
+          "weight": 0.7194977993960175,
+          "desirability": {
+            "shape": "gaussian",
+            "center": 0.9312543410757095,
+            "width": 0.8395965510890007
+          }
+        },
+        {
+          "feature": "rdkit_strain_pbf_angstrom",
+          "weight": 0.6814936276872359,
+          "desirability": {
+            "shape": "gaussian",
+            "center": 1.1317816800100289,
+            "width": 3.327245351249416
+          }
+        },
+        {
+          "feature": "mace_strain_median_kcal",
+          "weight": 0.7215961694298123,
+          "desirability": {
+            "shape": "sigmoid",
+            "midpoint": -16.50862925018653,
+            "slope": 0.22759204166491515
+          }
+        },
+        {
+          "feature": "mace_strain_max_kcal",
+          "weight": 0.7233216585235156,
+          "desirability": {
+            "shape": "sigmoid",
+            "midpoint": -30.91380809480956,
+            "slope": 0.11950260272451395
+          }
+        },
+        {
+          "feature": "mace_mmff_gap_kcal",
+          "weight": 0.7231163427473287,
+          "desirability": {
+            "shape": "sigmoid",
+            "midpoint": -5.223504200595472,
+            "slope": 1.024444392669665
+          }
+        }
+      ]
+    },
+    {
+      "name": "biology",
+      "weight": 3.0521782780831654,
+      "features": [
+        {
+          "feature": "boltz2_affinity_pred_value",
+          "weight": 1.459304555624987,
+          "desirability": {
+            "shape": "sigmoid",
+            "midpoint": -0.9134167799213024,
+            "slope": -11.62684735253365
+          }
+        },
+        {
+          "feature": "boltz2_affinity_probability_binary",
+          "weight": 9.848381015425481,
+          "desirability": {
+            "shape": "sigmoid",
+            "midpoint": 0.3303238162214194,
+            "slope": 43.84898270025715
+          }
+        },
+        {
+          "feature": "boltz2_confidence_score",
+          "weight": 0.513697793722551,
+          "desirability": {
+            "shape": "sigmoid",
+            "midpoint": 0.8821191287626626,
+            "slope": -52.7751924499344
+          }
+        },
+        {
+          "feature": "boltz2_iptm",
+          "weight": 0.5136150762786379,
+          "desirability": {
+            "shape": "sigmoid",
+            "midpoint": 1.1951286849873728,
+            "slope": -26.099291955777893
+          }
+        },
+        {
+          "feature": "boltz2_ligand_iptm",
+          "weight": 0.5136150762786379,
+          "desirability": {
+            "shape": "sigmoid",
+            "midpoint": 1.1951286849873728,
+            "slope": -26.099291955777893
+          }
+        },
+        {
+          "feature": "boltz2_complex_iplddt",
+          "weight": 0.51345926237364,
+          "desirability": {
+            "shape": "sigmoid",
+            "midpoint": 1.1026542299675697,
+            "slope": -18.747099585936695
+          }
+        }
+      ]
+    }
+  ],
+  "gate": {
+    "mode": "off",
+    "penalty": 0.0
+  },
+  "meta": {
+    "fit": {
+      "n_samples": 120,
+      "n_positive": 103,
+      "n_negative": 17,
+      "n_rows_without_features": 0,
+      "loss": 0.25068753874638006,
+      "log_loss": 0.23665317975753855,
+      "iterations": 276,
+      "converged": true,
+      "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+      "l2": 0.0001,
+      "class_weight": null,
+      "gate": "off",
+      "gate_penalty": 0.0,
+      "n_vetoed_rows": 0,
+      "baseline_log_odds": null,
+      "weight_penalty": 1.0,
+      "dropped_features": {
+        "chemistry.formal_charge": "constant in the training rows",
+        "chemistry.n_alerts_pains": "constant in the training rows"
+      }
+    },
+    "trained_on": {
+      "task": "neuro-drd2",
+      "n": 120,
+      "seed": 0,
+      "molecule_hashes": [
+        "00250fb0a764",
+        "00849f67e67b",
+        "0432ec8f4d99",
+        "04ac79a685a8",
+        "05c67bb3ebc4",
+        "0745b84ec965",
+        "0b0af048ff10",
+        "0c7dcdd98201",
+        "0e3420874af3",
+        "150d468c6d23",
+        "16050cc2af18",
+        "22431a305487",
+        "226a7d11ef3c",
+        "237a42395e47",
+        "23e812ebf7dc",
+        "23ee7a408658",
+        "2647ab0948f7",
+        "2895e6e2e9f1",
+        "293db3f29601",
+        "2a27e0854035",
+        "2da80e8b98a3",
+        "2df5012da182",
+        "2f44a57271ca",
+        "30428322d715",
+        "35c48376928c",
+        "3a3e137c4590",
+        "3a65e8318689",
+        "3b17aacc7fe5",
+        "3cf5cdc7c690",
+        "3d33c3556712",
+        "3d5eea497b0a",
+        "40bf572533ce",
+        "41101b37932e",
+        "42ad26f8f154",
+        "42c33e641907",
+        "43aefadefaa2",
+        "43e75387ba9a",
+        "4683737a1284",
+        "4b26028401c2",
+        "4b852888fd53",
+        "4d8f2284c1c4",
+        "4f9dcc1751f3",
+        "50f639dba9eb",
+        "5315a887fe7b",
+        "535fc7547937",
+        "54b0cebbd280",
+        "54b117fc5ab2",
+        "57ae0c175c79",
+        "593d9c77e7c7",
+        "5b37da91fc3e",
+        "5c0e88156448",
+        "5e1fd04d720f",
+        "5fffd357652f",
+        "624a7bcdeedc",
+        "669e48aa3c4c",
+        "6b57c5499e78",
+        "6cbd43762403",
+        "6fc7b823b61f",
+        "72810c202a5c",
+        "7314e80e7777",
+        "742eb6c67866",
+        "75d717c66333",
+        "7672f6154c79",
+        "7770e79560f4",
+        "77aade08f67b",
+        "7ecba21d478c",
+        "806320d7044c",
+        "8408f69d410a",
+        "85da40e3eb60",
+        "8bc1462db1d1",
+        "8cf6e997e305",
+        "8d1119bb3acb",
+        "8d869509d7d5",
+        "8de5fcff7753",
+        "8f3d930120dd",
+        "90801b195530",
+        "90c6ca2aa077",
+        "917c3bb013dc",
+        "93c0199c7729",
+        "957ebdf2cdba",
+        "95f744ab4f5b",
+        "9b685eb399e3",
+        "9c4956a992f6",
+        "9ca70e2f86b3",
+        "9e0e8a62ccc2",
+        "a09c4be56991",
+        "a0a3bd7e6d51",
+        "a16a100ef988",
+        "ae3cd03120b5",
+        "af4bb2d8a0d7",
+        "b369d5a8ab1d",
+        "baa2553bcd13",
+        "bbeaf33a63dd",
+        "bc4d588d7edd",
+        "bd02cf9be683",
+        "bfe3f7e35ae6",
+        "c42879a63b43",
+        "c6bcacb0928b",
+        "c8eebbba0c0b",
+        "d151e0498c6e",
+        "d163b091aca1",
+        "d798ec5153f1",
+        "d96d7c0b7714",
+        "df27ed96dcb3",
+        "e0b1ae565bf9",
+        "e150f64d8d64",
+        "e1dbcd016d9a",
+        "e28d364623b8",
+        "e50b6501800c",
+        "ec0e56ab2327",
+        "ee4e5f07c766",
+        "f186597bfaba",
+        "f3cb5b0d2746",
+        "f487326fabd9",
+        "f4ecde81c9d8",
+        "f50f3eaf6b57",
+        "f590437f68a5",
+        "f64c2a4c95b3",
+        "fb463f6586b8",
+        "fcc473b32544"
+      ]
+    },
+    "note": "fitted on every row of its task: its own scores there are in-sample"
+  }
+}

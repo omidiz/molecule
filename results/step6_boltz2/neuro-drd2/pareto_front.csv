@@ -1,0 +1,8 @@
+smiles,label,chemistry,physics,biology,found_by_planner_pareto_seed0,role
+CCCN1CCc2cccc3c2C1Cc1cccc(OCCCCN2CCN(c4ccccc4OC)CC2)c1-3,1,0.991291,0.998426,0.607523,1,top
+CS(=O)(=O)c1ccc2c(c1)CCN(CC[C@H]1CC[C@H](NC(=O)/C=C/c3cccc(C#N)c3)CC1)CC2,1,0.986998,0.999137,0.999927,0,top
+O=C1CCc2ccc(OCCCCN3CCN(c4cccc5c4ccn5Cc4ccc(F)cc4)CC3)cc2N1,1,0.99097,0.999157,0.99987,1,top
+O=S(=O)(c1cncc2ccccc12)N1CCCCC[C@H]1CCN1CCN(c2cccc3sccc23)CC1,1,0.988785,0.999745,0.99966,1,top
+COc1ccccc1N1CCN(CCCNC(=O)NN(Cc2ccccc2)c2ccc(Cl)cc2Cl)CC1,1,0.990904,0.999742,0.999926,1,top
+CCc1cc(Cl)c(OC)c(C(=O)NCC2CCCN2CCCCNCCC(C(=O)N(C)C)(c2ccccc2)c2ccccc2)c1O,1,0.989687,0.999749,0.989272,1,top
+O=C(N[C@H]1CC[C@H](CCN2CCN(c3nsc4ccccc34)CC2)CC1)c1cc2cc([N+](=O)[O-])ccc2[nH]1,1,0.992309,0.996718,0.999183,1,top

@@ -1,0 +1,408 @@
+{
+  "arguments": {
+    "acquisitions": [
+      "pareto",
+      "hvi",
+      "random"
+    ],
+    "active_pchembl": null,
+    "activities_path": [],
+    "artifacts": "/kaggle/working/molecule/artifacts",
+    "attached_cache": [],
+    "auto_venv": true,
+    "baseline_seeds": 20,
+    "beta": 1.0,
+    "boltz_accelerator": "gpu",
+    "boltz_cache": null,
+    "boltz_cmd": null,
+    "boltz_kernels": "auto",
+    "boltz_msa_dir": null,
+    "boltz_msa_server": true,
+    "boltz_venv": null,
+    "cache_root": null,
+    "cheap_physics_coverage": 0.9,
+    "control_fraction": 0.25,
+    "diffusion_samples": 1,
+    "dry_run": false,
+    "esm2": false,
+    "explore_fraction": 0.2,
+    "folds": 3,
+    "formula": "auto",
+    "fractions": [
+      0.2,
+      0.4,
+      0.6
+    ],
+    "gpus": null,
+    "inactive_pchembl": null,
+    "jobs": null,
+    "mace": "mace:model=medium",
+    "max_molecules": 1000,
+    "metabolites": "auto",
+    "methods": "prevalence,qed,cns_mpo4,formula,logreg",
+    "min_coverage": 0.9,
+    "n_boot": 500,
+    "n_init": 24,
+    "n_models": 8,
+    "n_molecules": 120,
+    "no_mace": false,
+    "no_metabolites": false,
+    "no_repo_cache": false,
+    "no_warm": false,
+    "out": "results/step6_boltz2",
+    "physics": null,
+    "plan_batch": 8,
+    "precompute_batch": 16,
+    "screen": "veto",
+    "seed": 0,
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "smoke": false,
+    "surrogate": "ridge",
+    "targets": [
+      "drd2"
+    ],
+    "uniprot_path": []
+  },
+  "boltz": {
+    "command": "/tmp/boltz_venv/bin/boltz",
+    "isolated_venv": true,
+    "kernels": "auto",
+    "msa": "server",
+    "msa_dir": "/kaggle/working/cache/step6/msa",
+    "problem": null,
+    "spec": "boltz2:command=/tmp/boltz_venv/bin/boltz,accelerator=gpu,diffusion_samples=1,seed=0,use_msa_server=true,msa_dir=/kaggle/working/cache/step6/msa",
+    "unusable": null
+  },
+  "cpu_workers": 4,
+  "environment": {
+    "cache_dir": "/kaggle/working/cache",
+    "cuda_available": true,
+    "cuda_devices": [
+      "Tesla T4",
+      "Tesla T4"
+    ],
+    "data_dir": "/kaggle/input",
+    "numpy": "2.1.3",
+    "on_kaggle": true,
+    "output_dir": "/kaggle/working",
+    "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+    "python": "3.13.16",
+    "rdkit": "2026.09.3",
+    "torch": "2.11.0+cu130"
+  },
+  "git_commit": "f615b65bf3470ba0e340519fc5e607e60916bd2d",
+  "gpus": 2,
+  "task_runs": {
+    "neuro-drd2": {
+      "arguments": {
+        "acquisitions": [
+          "pareto",
+          "hvi",
+          "random"
+        ],
+        "active_pchembl": null,
+        "activities_path": [],
+        "artifacts": "/kaggle/working/molecule/artifacts",
+        "attached_cache": [],
+        "auto_venv": true,
+        "baseline_seeds": 20,
+        "beta": 1.0,
+        "boltz_accelerator": "gpu",
+        "boltz_cache": null,
+        "boltz_cmd": null,
+        "boltz_kernels": "auto",
+        "boltz_msa_dir": null,
+        "boltz_msa_server": true,
+        "boltz_venv": null,
+        "cache_root": null,
+        "cheap_physics_coverage": 0.9,
+        "control_fraction": 0.25,
+        "diffusion_samples": 1,
+        "dry_run": false,
+        "esm2": false,
+        "explore_fraction": 0.2,
+        "folds": 3,
+        "formula": "auto",
+        "fractions": [
+          0.2,
+          0.4,
+          0.6
+        ],
+        "gpus": null,
+        "inactive_pchembl": null,
+        "jobs": null,
+        "mace": "mace:model=medium",
+        "max_molecules": 1000,
+        "metabolites": "auto",
+        "methods": "prevalence,qed,cns_mpo4,formula,logreg",
+        "min_coverage": 0.9,
+        "n_boot": 500,
+        "n_init": 24,
+        "n_models": 8,
+        "n_molecules": 120,
+        "no_mace": false,
+        "no_metabolites": false,
+        "no_repo_cache": false,
+        "no_warm": false,
+        "out": "results/step6_boltz2",
+        "physics": null,
+        "plan_batch": 8,
+        "precompute_batch": 16,
+        "screen": "veto",
+        "seed": 0,
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "smoke": false,
+        "surrogate": "ridge",
+        "targets": [
+          "drd2"
+        ],
+        "uniprot_path": []
+      },
+      "boltz": {
+        "command": "/tmp/boltz_venv/bin/boltz",
+        "isolated_venv": true,
+        "kernels": "auto",
+        "msa": "server",
+        "msa_dir": "/kaggle/working/cache/step6/msa",
+        "problem": null,
+        "spec": "boltz2:command=/tmp/boltz_venv/bin/boltz,accelerator=gpu,diffusion_samples=1,seed=0,use_msa_server=true,msa_dir=/kaggle/working/cache/step6/msa",
+        "unusable": null
+      },
+      "cpu_workers": 4,
+      "finished_utc": "2026-12-10T01:34:16Z",
+      "git_commit": "f615b65bf3470ba0e340519fc5e607e60916bd2d",
+      "gpus": 2,
+      "timings_seconds": {
+        "boltz_neuro-drd2_0": 626.8,
+        "boltz_neuro-drd2_1": 21688.5,
+        "task_neuro-drd2": 22415.7,
+        "total": 22545.9
+      }
+    }
+  },
+  "tasks": {
+    "neuro-drd2": {
+      "biology_plan": {
+        "attached": [
+          "/kaggle/working/molecule/artifacts/cache/esm2/shards/shard_attached",
+          "/kaggle/working/molecule/artifacts/cache/mace/shards/shard_attached",
+          "/kaggle/working/molecule/artifacts/cache/rdkit_strain/shards/shard_attached"
+        ],
+        "biology": [
+          "boltz2:command=/tmp/boltz_venv/bin/boltz,accelerator=gpu,diffusion_samples=1,seed=0,use_msa_server=true,msa_dir=/kaggle/working/cache/step6/msa"
+        ],
+        "n_cpu": 4,
+        "n_gpu": 2,
+        "phases": [
+          [
+            {
+              "cmd": [
+                "/usr/bin/python3",
+                "-m",
+                "molcompat",
+                "features",
+                "precompute",
+                "--backend",
+                "boltz2:command=/tmp/boltz_venv/bin/boltz,accelerator=gpu,diffusion_samples=1,seed=0,use_msa_server=true,msa_dir=/kaggle/working/cache/step6/msa",
+                "--cache-dir",
+                "/kaggle/working/cache/step6/biology/neuro-drd2/boltz2/shards/shard_000",
+                "--batch-size",
+                "16",
+                "--molecules",
+                "/kaggle/working/cache/step6/biology/neuro-drd2/boltz2/molecules/seed_000.csv",
+                "--targets",
+                "/kaggle/working/cache/step6/targets/neuro-drd2.json",
+                "--report",
+                "/kaggle/working/cache/step6/biology/neuro-drd2/boltz2/reports/seed_000.json"
+              ],
+              "env": {
+                "CUDA_VISIBLE_DEVICES": "0",
+                "MKL_NUM_THREADS": "4",
+                "NUMEXPR_NUM_THREADS": "4",
+                "OMP_NUM_THREADS": "4",
+                "OPENBLAS_NUM_THREADS": "4"
+              },
+              "label": "boltz2/seed",
+              "log": "/kaggle/working/cache/step6/biology/neuro-drd2/boltz2/logs/seed_000.log",
+              "n_molecules": 1
+            }
+          ],
+          [
+            {
+              "cmd": [
+                "/usr/bin/python3",
+                "-m",
+                "molcompat",
+                "features",
+                "precompute",
+                "--backend",
+                "boltz2:command=/tmp/boltz_venv/bin/boltz,accelerator=gpu,diffusion_samples=1,seed=0,use_msa_server=true,msa_dir=/kaggle/working/cache/step6/msa",
+                "--cache-dir",
+                "/kaggle/working/cache/step6/biology/neuro-drd2/boltz2/shards/shard_000",
+                "--batch-size",
+                "16",
+                "--molecules",
+                "/kaggle/working/cache/step6/biology/neuro-drd2/boltz2/molecules/shard_000.csv",
+                "--targets",
+                "/kaggle/working/cache/step6/targets/neuro-drd2.json",
+                "--report",
+                "/kaggle/working/cache/step6/biology/neuro-drd2/boltz2/reports/shard_000.json"
+              ],
+              "env": {
+                "CUDA_VISIBLE_DEVICES": "0",
+                "MKL_NUM_THREADS": "2",
+                "NUMEXPR_NUM_THREADS": "2",
+                "OMP_NUM_THREADS": "2",
+                "OPENBLAS_NUM_THREADS": "2"
+              },
+              "label": "boltz2/gpu0",
+              "log": "/kaggle/working/cache/step6/biology/neuro-drd2/boltz2/logs/shard_000.log",
+              "n_molecules": 60
+            },
+            {
+              "cmd": [
+                "/usr/bin/python3",
+                "-m",
+                "molcompat",
+                "features",
+                "precompute",
+                "--backend",
+                "boltz2:command=/tmp/boltz_venv/bin/boltz,accelerator=gpu,diffusion_samples=1,seed=0,use_msa_server=true,msa_dir=/kaggle/working/cache/step6/msa",
+                "--cache-dir",
+                "/kaggle/working/cache/step6/biology/neuro-drd2/boltz2/shards/shard_001",
+                "--batch-size",
+                "16",
+                "--molecules",
+                "/kaggle/working/cache/step6/biology/neuro-drd2/boltz2/molecules/shard_001.csv",
+                "--targets",
+                "/kaggle/working/cache/step6/targets/neuro-drd2.json",
+                "--report",
+                "/kaggle/working/cache/step6/biology/neuro-drd2/boltz2/reports/shard_001.json"
+              ],
+              "env": {
+                "CUDA_VISIBLE_DEVICES": "1",
+                "MKL_NUM_THREADS": "2",
+                "NUMEXPR_NUM_THREADS": "2",
+                "OMP_NUM_THREADS": "2",
+                "OPENBLAS_NUM_THREADS": "2"
+              },
+              "label": "boltz2/gpu1",
+              "log": "/kaggle/working/cache/step6/biology/neuro-drd2/boltz2/logs/shard_001.log",
+              "n_molecules": 59
+            }
+          ]
+        ],
+        "physics": [],
+        "seeded": [
+          "boltz2:command=/tmp/boltz_venv/bin/boltz,accelerator=gpu,diffusion_samples=1,seed=0,use_msa_server=true,msa_dir=/kaggle/working/cache/step6/msa"
+        ],
+        "serial": [],
+        "shard_dirs": [
+          "/kaggle/working/cache/step6/biology/neuro-drd2/boltz2/shards/shard_000",
+          "/kaggle/working/cache/step6/biology/neuro-drd2/boltz2/shards/shard_001",
+          "/kaggle/working/molecule/artifacts/cache/esm2/shards/shard_attached",
+          "/kaggle/working/molecule/artifacts/cache/mace/shards/shard_attached",
+          "/kaggle/working/molecule/artifacts/cache/rdkit_strain/shards/shard_attached"
+        ],
+        "skipped": {}
+      },
+      "biology_warm": {
+        "boltz2:command=/tmp/boltz_venv/bin/boltz,accelerator=gpu,diffusion_samples=1,seed=0,use_msa_server=true,msa_dir=/kaggle/working/cache/step6/msa": {
+          "detail": "weights are downloaded by the first `boltz predict` (a one-pair seed run does that before the GPU workers start); pass weights_cache= to skip the download",
+          "pending": 120,
+          "seed": true,
+          "status": "unready"
+        }
+      },
+      "boltz_msa": {
+        "bytes": 7622852,
+        "dir": "/kaggle/working/cache/step6/msa",
+        "file": "/kaggle/working/cache/step6/msa/P14416.csv",
+        "mode": "server"
+      },
+      "boltz_signal": [
+        {
+          "feature": "biology.boltz2_affinity_pred_value",
+          "n_all": 119,
+          "n_controls": 30,
+          "roc_auc_all": 0.1448,
+          "roc_auc_controls": 0.125
+        },
+        {
+          "feature": "biology.boltz2_affinity_probability_binary",
+          "n_all": 119,
+          "n_controls": 30,
+          "roc_auc_all": 0.7059,
+          "roc_auc_controls": 0.858
+        },
+        {
+          "feature": "biology.boltz2_confidence_score",
+          "n_all": 119,
+          "n_controls": 30,
+          "roc_auc_all": 0.4752,
+          "roc_auc_controls": 0.5284
+        },
+        {
+          "feature": "biology.boltz2_iptm",
+          "n_all": 119,
+          "n_controls": 30,
+          "roc_auc_all": 0.4591,
+          "roc_auc_controls": 0.5909
+        },
+        {
+          "feature": "biology.boltz2_ligand_iptm",
+          "n_all": 119,
+          "n_controls": 30,
+          "roc_auc_all": 0.4591,
+          "roc_auc_controls": 0.5909
+        },
+        {
+          "feature": "biology.boltz2_complex_iplddt",
+          "n_all": 119,
+          "n_controls": 30,
+          "roc_auc_all": 0.4014,
+          "roc_auc_controls": 0.4943
+        }
+      ],
+      "cheap_objectives": [
+        "chemistry",
+        "physics"
+      ],
+      "constant_objectives": [],
+      "formula": "/kaggle/working/molecule/results/step5_planner/neuro-drd2/formula.json",
+      "label_balance": {
+        "subset_negative": 17,
+        "subset_positive": 103
+      },
+      "objectives": [
+        "chemistry",
+        "physics",
+        "biology"
+      ],
+      "physics_coverage_of_pool": 0.994,
+      "selection": {
+        "n_controls": 30,
+        "n_pool": 1000,
+        "n_selectable": 967,
+        "n_top": 90
+      }
+    }
+  },
+  "tasks_this_run": [
+    "neuro-drd2"
+  ],
+  "timings_seconds": {
+    "boltz_neuro-drd2_0": 626.8,
+    "boltz_neuro-drd2_1": 21688.5,
+    "task_neuro-drd2": 22415.7,
+    "total": 22545.9
+  }
+}

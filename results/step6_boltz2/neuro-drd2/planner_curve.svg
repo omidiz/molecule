@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="440" viewBox="0 0 720 440" font-family="sans-serif" font-size="12">
+<title>Planner replay: neuro-drd2</title>
+<desc>Pareto recall (share of the true Pareto front evaluated) against the share of the pool evaluated. Mean over seeds; true front of 7 molecules among 120 candidates.</desc>
+<rect width="720" height="440" fill="white"/>
+<text x="64" y="22" font-size="14" font-weight="bold">Planner replay: neuro-drd2</text>
+<line x1="64" x2="520" y1="384.0" y2="384.0" stroke="#dddddd"/>
+<text x="56" y="388.0" text-anchor="end">0.00</text>
+<line x1="64" x2="520" y1="298.0" y2="298.0" stroke="#dddddd"/>
+<text x="56" y="302.0" text-anchor="end">0.25</text>
+<line x1="64" x2="520" y1="212.0" y2="212.0" stroke="#dddddd"/>
+<text x="56" y="216.0" text-anchor="end">0.50</text>
+<line x1="64" x2="520" y1="126.0" y2="126.0" stroke="#dddddd"/>
+<text x="56" y="130.0" text-anchor="end">0.75</text>
+<line x1="64" x2="520" y1="40.0" y2="40.0" stroke="#dddddd"/>
+<text x="56" y="44.0" text-anchor="end">1.00</text>
+<text x="64.0" y="402" text-anchor="middle">0%</text>
+<text x="155.2" y="402" text-anchor="middle">12%</text>
+<text x="246.4" y="402" text-anchor="middle">24%</text>
+<text x="337.6" y="402" text-anchor="middle">36%</text>
+<text x="428.8" y="402" text-anchor="middle">48%</text>
+<text x="520.0" y="402" text-anchor="middle">60%</text>
+<text x="292" y="428" text-anchor="middle">share of the pool evaluated (compute spent)</text>
+<text x="16" y="212" text-anchor="middle" transform="rotate(-90 16 212)">Pareto recall</text>
+<polyline fill="none" stroke="#0072B2" stroke-width="2" points="216.0,384.0 266.7,302.1 317.3,269.3 368.0,171.0 418.7,138.3 469.3,89.1 520.0,72.8"/>
+<line x1="534" x2="558" y1="46" y2="46" stroke="#0072B2" stroke-width="2"/>
+<text x="564" y="50">planner:pareto</text>
+<polyline fill="none" stroke="#009E73" stroke-width="2" points="216.0,384.0 266.7,318.5 317.3,236.6 368.0,187.4 418.7,171.0 469.3,105.5 520.0,72.8"/>
+<line x1="534" x2="558" y1="66" y2="66" stroke="#009E73" stroke-width="2"/>
+<text x="564" y="70">planner:hvi</text>
+<polyline fill="none" stroke="#CC79A7" stroke-width="2" points="216.0,384.0 266.7,384.0 317.3,334.9 368.0,318.5 418.7,269.3 469.3,269.3 520.0,269.3"/>
+<line x1="534" x2="558" y1="86" y2="86" stroke="#CC79A7" stroke-width="2"/>
+<text x="564" y="90">planner:random</text>
+<polyline fill="none" stroke="#7f7f7f" stroke-width="2" stroke-dasharray="6 4" points="216.0,322.6 266.7,295.5 317.3,283.3 368.0,251.3 418.7,236.6 469.3,207.1 520.0,182.5"/>
+<line x1="534" x2="558" y1="106" y2="106" stroke="#7f7f7f" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="564" y="110">baseline:random</text>
+<polyline fill="none" stroke="#D55E00" stroke-width="2" stroke-dasharray="6 4" points="216.0,138.3 266.7,138.3 317.3,89.1 368.0,89.1 418.7,40.0 469.3,40.0 520.0,40.0"/>
+<line x1="534" x2="558" y1="126" y2="126" stroke="#D55E00" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="564" y="130">baseline:cheap_only</text>
+</svg>
