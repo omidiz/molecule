@@ -1,0 +1,52 @@
+{
+  "molcompat": "1.0.0",
+  "numpy": "2.1.3",
+  "options": {
+    "alignment": {
+      "estimate_tolerance": {
+        "other": 0.005,
+        "reference": 0.001
+      },
+      "fold_sizes": [
+        208,
+        202,
+        197,
+        197,
+        196
+      ],
+      "max_abs_estimate_difference": {
+        "cns_mpo4": 4.752591126300221e-05,
+        "formula": 2.6608537246841646e-05,
+        "gbm": 5.06685232104509e-08,
+        "logreg": 7.174355426409207e-08,
+        "prevalence": 2.581516453728505e-08,
+        "qed": 8.037115510217685e-05
+      },
+      "n_boot": 1000,
+      "n_splits": 5,
+      "seed": 0
+    },
+    "methods": [
+      "ecfp4-logreg",
+      "tanimoto-nn"
+    ],
+    "n_boot": 1000,
+    "n_jobs": 4,
+    "n_splits": 5,
+    "pairing_check": {
+      "max_abs_difference": 4.4458025334677756e-05,
+      "method": "logreg",
+      "tolerance": 0.005
+    },
+    "seed": 0,
+    "smoke": false,
+    "source": "step5_planner/neuro-5ht2a",
+    "task": "neuro-5ht2a",
+    "tracked_methods": [
+      "formula",
+      "logreg"
+    ]
+  },
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "python": "3.13.18"
+}

@@ -9,10 +9,18 @@ Built by `scripts/build_paper_artifacts.py` from the tracked `results/`; nothing
 - approved-withdrawn: `results/step4_v3_benchmark/approved-withdrawn/benchmark.json`
 - neuro-drd2: `results/step5_planner/neuro-drd2/benchmark.json`
 - neuro-5ht2a: `results/step5_planner/neuro-5ht2a/benchmark.json`
+- approved-withdrawn (ECFP4 baselines): `results/fingerprint_baselines/approved-withdrawn/benchmark.json`
+- clintox-approved (ECFP4 baselines): `results/fingerprint_baselines/clintox-approved/benchmark.json`
+- clintox-tox (ECFP4 baselines): `results/fingerprint_baselines/clintox-tox/benchmark.json`
+- neuro-5ht2a (ECFP4 baselines): `results/fingerprint_baselines/neuro-5ht2a/benchmark.json`
+- neuro-drd2 (ECFP4 baselines): `results/fingerprint_baselines/neuro-drd2/benchmark.json`
 
 ## Caveats that go with the figures
 
 - Replay over precomputed scores of a formula fitted on the pool's own labels (in-sample): it shows how fast the planner recovers the Pareto front for a given amount of expensive evaluation, not that the scores predict activity.
+- ECFP4 baselines (Morgan radius 2, 2048 bits): fitted on the SMILES only, on the same molecules and 5 scaffold folds as the Step 4 / Step 5 run, and paired with the tracked formula's out-of-fold predictions (read back, not refitted) over the same bootstrap resamples. The neuro pool is the 1000-molecule Step 5 sample.
+- `tanimoto-nn` scores a molecule by its highest ECFP4 Tanimoto similarity to the training-fold molecules of the compatible class (label 1; the majority class on the ClinTox and approved-vs-withdrawn tasks, where it is weak by construction); the AUCs use the raw similarity and its Brier, log loss and ECE use a Platt calibration fitted on the training fold.
+- Scaffold-grouped folds keep each Murcko scaffold on one side of a split but not close analogues with another scaffold, which can favour similarity-based methods.
 - Step 5 pools: one target per task, so the ESM-2 Biology objective is the same for every molecule and carries no ranking information; Boltz-2 (Step 6) is what varies per molecule.
 - neuro-drd2: constant objective(s) biology.
 - neuro-5ht2a: constant objective(s) biology.
@@ -67,6 +75,5 @@ Built by `scripts/build_paper_artifacts.py` from the tracked `results/`; nothing
 
 ## Skipped
 
-- fingerprint_baselines: no results/fingerprint_baselines/ yet (python scripts/kaggle_run.py --stage baselines)
 - pareto/step5_planner/neuro-5ht2a/3d: needs three varying objectives, found 2 (chemistry, physics)
 - pareto/step5_planner/neuro-drd2/3d: needs three varying objectives, found 2 (chemistry, physics)

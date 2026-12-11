@@ -1,0 +1,49 @@
+{
+  "arguments": {
+    "artifacts": "/kaggle/working/molecule/artifacts",
+    "dry_run": false,
+    "gpus": null,
+    "jobs": null,
+    "methods": "ecfp4-logreg,tanimoto-nn",
+    "no_repo_cache": false,
+    "out": null,
+    "results": "/kaggle/working/molecule/results",
+    "smoke": false,
+    "sources": [
+      "step4_v3_benchmark",
+      "step5_planner"
+    ],
+    "tasks": null
+  },
+  "cpu_workers": 4,
+  "environment": {
+    "cache_dir": "/kaggle/working/cache",
+    "cuda_available": false,
+    "cuda_devices": [],
+    "data_dir": "/kaggle/input",
+    "numpy": "2.1.3",
+    "on_kaggle": true,
+    "output_dir": "/kaggle/working",
+    "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+    "python": "3.13.18",
+    "rdkit": "2026.09.3",
+    "torch": "2.11.0+cpu"
+  },
+  "git_commit": "42a5b7f94c2b0b7109d8a800689a09991aa880fc",
+  "smoke": false,
+  "sources": {
+    "approved-withdrawn": "step4_v3_benchmark",
+    "clintox-approved": "step4_v3_benchmark",
+    "clintox-tox": "step4_v3_benchmark",
+    "neuro-5ht2a": "step5_planner",
+    "neuro-drd2": "step5_planner"
+  },
+  "timings_seconds": {
+    "approved-withdrawn": 35.5,
+    "clintox-approved": 28.0,
+    "clintox-tox": 28.4,
+    "neuro-5ht2a": 25.2,
+    "neuro-drd2": 25.7,
+    "total": 143.6
+  }
+}
