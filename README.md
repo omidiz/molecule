@@ -171,12 +171,35 @@ numbers for a molecule, a target, or a (molecule, target) pair; a *feature cache
 layer reads whichever backends you give it. So the GPU work happens once on Kaggle, and formula
 fitting and tests run anywhere from the cache, with no GPU, weights or Internet.
 
-| backend | layer | scope | needs | verified here |
+| backend | layer | scope | needs | status |
 | --- | --- | --- | --- | --- |
-| `rdkit_strain` | physics | molecule | RDKit (CPU) | run on 397 ChEMBL approved drugs |
-| `mace` | physics | molecule | torch, `mace-torch`, ASE (GPU) | ASE glue run with a stand-in calculator; **MACE-OFF weights never run** |
-| `esm2` | biology | target | torch, transformers | run for real with ESM-2 8M on CPU; the 650M default was not run |
-| `boltz2` | biology | pair | `boltz` CLI in its own venv, GPU, weights | adapter written to the Boltz 2.0.3 source; **never run** (tests inject a runner) |
+| `rdkit_strain` | physics | molecule | RDKit (CPU) | **ran on Kaggle**: 4339 molecules |
+| `mace` | physics | molecule | torch, `mace-torch`, ASE (GPU) | **ran on Kaggle**: MACE-OFF23 `medium` only, 4339 molecules |
+| `esm2` | biology | target | torch, transformers | **ran on Kaggle**: the 650M model, 2 targets |
+| `boltz2` | biology | pair | `boltz` CLI in its own venv, GPU, weights | **ran on Kaggle** (two Tesla T4s): 240 complexes, Step 6 only |
+
+"Ran" is read from the tracked caches (`artifacts/cache/<backend>/`; each manifest holds the
+config and library versions) and run records (`results/kaggle_runs/*.json`,
+`results/*/environment.json`). The unit tests never load a real model (they inject fakes or a fake
+`boltz` script), so `pytest` exercises none of these real paths.
+
+- `rdkit_strain`: 4339 molecules (what the Step 4 and Step 5 runs needed), 4295 with features and
+  44 cached per-molecule failures (18 too many unspecified stereocentres, 16 without MMFF94
+  parameters, 5 over the 120 s embedding budget, 5 with no embeddable stereoisomer). RDKit 2026.09.3,
+  30 ETKDG conformers, seed 42.
+- `mace`: the same 4339 molecules, 4208 with features and 131 cached failures (88 net-charged
+  molecules and 17 with elements MACE-OFF23 does not cover, the rest stereo / embedding / MMFF94
+  failures). MACE-OFF23 `medium`, float64, no relaxation, mace-torch 0.3.17, ASE 3.30.0, torch
+  2.11.0+cu130. Only `medium` has tracked results.
+- `esm2`: `facebook/esm2_t33_650M_UR50D` (float32, transformers 5.20.2), one row for each target
+  used, DRD2 (P14416) and 5-HT2A (P28223).
+- `boltz2`: 120 molecules for each of DRD2 and 5-HT2A (the biased Step 6 subsets); 239 complexes
+  have features and one DRD2 pair is a cached failure (Boltz wrote no affinity file). Isolated
+  venv, a seed phase then one worker per GPU, the public MSA server (one MSA per target, reused),
+  1 diffusion sample, seed 0. The Boltz version installed in that venv is not recorded in the
+  tracked files (the adapter follows the 2.0.3 source).
+- No tracked real run: the batch-failure fallback of `boltz2` after a real crash, a single-GPU
+  Step 6 run, `--no-warm`, MACE-OFF23 `small` / `large`, and ESM-2 for any other target.
 
 `molcompat features list` shows which are usable in the current environment and why not.
 `rdkit_strain` is *ligand-only* strain: MMFF energy above the molecule's own lowest ETKDG
