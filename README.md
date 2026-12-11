@@ -11,7 +11,12 @@ compatibility score and multi-objective **Pareto** optimization.
 > labels are proxies for compatibility (see below). Step 5 adds target-bound neuroscience tasks
 > (ChEMBL binding data + UniProt sequence / binding site, so the Biology layer has a real target),
 > Pareto ranking / hypervolume across the layer scores (`molcompat.optimization`) and a tiered
-> active-learning planner (`molcompat.planner`) that is *replayed* over precomputed scores.
+> active-learning planner (`molcompat.planner`) that is *replayed* over precomputed scores. Step 6
+> runs Boltz-2 on bounded subsets so that the Biology objective varies per molecule.
+>
+> Version 1.0.0 means the planned Steps 1-6, the Kaggle runs behind them and the publication tables
+> and figures are complete and tracked (`results/`, `artifacts/`); it does not mean the formula's
+> shapes are validated thresholds. The numbers, with their caveats, are under "Results so far".
 
 ## Results so far
 
@@ -363,7 +368,7 @@ Heavy runs happen on Kaggle, not locally. In a notebook with Internet on (add a 
 `GITHUB_TOKEN`, fine-grained to this repo with Contents read/write, and attach it to the notebook):
 
 ```python
-!git clone -b <branch> https://github.com/omidiz/molecule.git && cd molecule && \
+!git clone https://github.com/omidiz/molecule.git && cd molecule && \
     pip install -q -e ".[chem,fit,ml,parquet]"
 !cd molecule && python scripts/run_step4_kaggle.py --dry-run      # the plan: shards, workers, GPUs
 !cd molecule && python scripts/run_step4_kaggle.py                # everything
@@ -380,7 +385,8 @@ It is resumable (a re-run skips whatever any shard already holds) and writes sma
 `oof_predictions.csv`, `formula.json`, `run.json`, plus `summary.md` and `environment.json`
 (hardware, timings, skipped backends). Feature caches stay in the cache directory, outside git.
 
-`kaggle_push_results.py` commits only `results/` and pushes the current branch (never forced; it
+`kaggle_push_results.py` commits only `results/` and pushes the current branch (the default one
+after a plain clone; add `-b <branch>` to the clone to push to a work branch instead; never forced; it
 rebases onto new remote commits). It aborts before committing if a file is not json/csv/md/png/svg/txt,
 is large, looks like a secret or contains the token. The token is passed to git through its
 environment, never on a command line, in `.git/config` or in any output. If you cloned with a

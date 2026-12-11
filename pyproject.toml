@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "molcompat"
-version = "0.6.0"
+version = "1.0.0"
 description = "Three-layer (Physics / Chemistry / Biology) molecular compatibility scoring and multi-objective Pareto optimization."
 readme = "README.md"
 # Kaggle images ship Python 3.11/3.12. Do not use syntax newer than 3.11.
