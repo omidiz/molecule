@@ -6,6 +6,7 @@ the two JSON files per pair that the real CLI writes) stands in for the isolated
 3-objective replay are exercised end to end. The numbers it returns are a hash of the SMILES:
 fixture plumbing, never results. The real Boltz-2 / GPU path runs on Kaggle."""
 
+import csv
 import importlib.util
 import json
 import sys
@@ -289,6 +290,49 @@ def test_boltz_signal_reports_the_direction_on_all_rows_and_on_the_controls_alon
     assert affinity["n_all"] == 39 and affinity["n_controls"] == 20  # NaN row 3 is a top row
     assert affinity["roc_auc_controls"] < 0.1
     assert 0.2 < rows["biology.boltz2_iptm"]["roc_auc_all"] < 0.8  # noise
+
+
+def test_the_signal_orients_each_feature_by_its_direction_and_counts_its_classes():
+    table = boltz_table()
+    roles = np.array(["top"] * 20 + ["control"] * 20, dtype=object)
+    rows = {r["feature"]: r for r in run6.boltz_signal(table, roles)}
+    affinity, iptm = rows["biology.boltz2_affinity_pred_value"], rows["biology.boltz2_iptm"]
+    # lower is better: the plain AUC is far below 0.5 and the directional one is its mirror image
+    assert affinity["direction"] == "down" and iptm["direction"] == "up"
+    assert affinity["roc_auc_all"] < 0.05 and affinity["directional_roc_auc_all"] > 0.95
+    assert affinity["roc_auc_controls"] < 0.1 and affinity["directional_roc_auc_controls"] > 0.9
+    assert affinity["directional_roc_auc_all"] == pytest.approx(
+        1 - affinity["roc_auc_all"], abs=2e-4
+    )
+    # higher is better: nothing is flipped
+    assert iptm["directional_roc_auc_all"] == iptm["roc_auc_all"]
+    # the class counts add up to n (row 3 of the affinity column is NaN: a top row, y = 1)
+    for row in rows.values():
+        for group in ("all", "controls"):
+            assert row[f"n_pos_{group}"] + row[f"n_neg_{group}"] == row[f"n_{group}"]
+    assert (affinity["n_pos_all"], affinity["n_neg_all"]) == (19, 20)
+    assert (affinity["n_pos_controls"], affinity["n_neg_controls"]) == (10, 10)
+    assert list(affinity) == list(run6.SIGNAL_FIELDS)
+
+
+def test_the_direction_is_the_formulas_own_and_only_the_affinity_value_is_lower_is_better():
+    from molcompat.formula.spec import DEFAULT_SHAPES
+
+    boltz = [(name, d) for name, _shape, d in DEFAULT_SHAPES if name.startswith("biology.boltz2_")]
+    assert {name for name, d in boltz if d == "down"} == {"biology.boltz2_affinity_pred_value"}
+    for name, d in boltz:
+        assert run6.feature_direction(name) == ("down" if d == "down" else "up")
+    assert run6.feature_direction("biology.boltz2_something_new") == "up"  # unnamed: as stored
+
+
+def test_the_directional_auc_is_none_with_one_class_and_the_plain_one_stays_in_the_csv(tmp_path):
+    table = boltz_table()
+    roles = np.array(["top"] * 20 + ["control"] * 20, dtype=object)
+    table.y[20:] = 1.0
+    (affinity, _) = run6.boltz_signal(table, roles)
+    assert affinity["directional_roc_auc_controls"] is None and affinity["n_neg_controls"] == 0
+    path = run6.write_rows(tmp_path / "s.csv", run6.boltz_signal(table, roles))
+    assert path.read_text().splitlines()[0] == ",".join(run6.SIGNAL_FIELDS)
 
 
 def test_boltz_signal_is_none_when_a_group_has_one_class_only():
@@ -1094,3 +1138,100 @@ def test_one_target_per_run_keeps_the_other_and_merges_summary_and_environment(
     assert env["task_runs"]["neuro-drd2"] == first_env["task_runs"]["neuro-drd2"]  # its own run
     assert env["task_runs"]["neuro-5ht2a"]["arguments"]["targets"] == ["5ht2a"]
     assert env["task_runs"]["neuro-drd2"]["arguments"]["targets"] == ["drd2"]
+
+
+# --- directional signal in the summary, and rewriting old results offline -------------------------
+
+
+def written_task(out, name="neuro-drd2", n=40):
+    """A task directory as a run leaves it: boltz2_features.csv, and an environment.json whose
+    signal is in the OLD format (plain ROC-AUC only)."""
+    table = boltz_table(n=n)
+    roles = np.array(["top"] * (n // 2) + ["control"] * (n // 2), dtype=object)
+    task_dir = out / name
+    task_dir.mkdir(parents=True)
+    run6.write_boltz_features(task_dir / "boltz2_features.csv", table, roles)
+    old = [
+        {
+            k: v
+            for k, v in row.items()
+            if not k.startswith(("direction", "directional", "n_p", "n_n"))
+        }
+        for row in run6.boltz_signal(table, roles)
+    ]
+    entry = task_entry(boltz_signal=old)
+    entry["boltz_signal"] = old
+    return entry, run6.boltz_signal(table, roles)
+
+
+def test_the_summary_shows_the_directional_auc_the_counts_and_what_the_plain_one_means(tmp_path):
+    entry, rows = written_task(tmp_path)
+    entry["boltz_signal"] = rows
+    text = run6.write_summary(tmp_path, ["neuro-drd2"], {"neuro-drd2": entry}).read_text()
+    affinity = next(r for r in rows if r["feature"].endswith("affinity_pred_value"))
+    line = next(
+        x for x in text.splitlines() if x.startswith("| biology.boltz2_affinity_pred_value")
+    )
+    cells = [c.strip() for c in line.strip("|").split("|")]
+    assert cells[1] == "lower"
+    assert cells[2].startswith(f"{affinity['directional_roc_auc_all']:.3f} (n=39: 19 pos, 20 neg)")
+    assert cells[3].startswith(f"{affinity['directional_roc_auc_controls']:.3f} (n=20: 10 pos")
+    assert cells[4] == f"{affinity['roc_auc_all']:.3f} / {affinity['roc_auc_controls']:.3f}"
+    assert "plain 0.145 on `affinity_pred_value` is a directional 0.855" in text
+
+
+def test_a_signal_written_before_the_directional_columns_still_renders(tmp_path):
+    text = run6.write_summary(tmp_path, ["neuro-drd2"], {"neuro-drd2": task_entry()}).read_text()
+    assert "| biology.boltz2_iptm | n/a | n/a (n=8) | n/a (n=2) | 0.610 / n/a |" in text
+
+
+def test_refreshing_old_results_adds_the_direction_without_touching_anything_else(tmp_path):
+    entry, rows = written_task(tmp_path)
+    other = {"n_pool": 5, "n_top": 1}
+    runs = {"neuro-drd2": {"git_commit": "abc", "gpus": 2}}
+    environment_record(
+        tmp_path / "environment.json",
+        {"neuro-drd2": entry},
+        gpus=2,
+        task_runs=runs,
+        arguments={"seed": 3},
+        extra=other,
+    )
+    messages = []
+    assert run6.refresh_reports(tmp_path, emit=messages.append) == ["neuro-drd2"]
+    after = json.loads((tmp_path / "environment.json").read_text())
+    assert after["tasks"]["neuro-drd2"]["boltz_signal"] == rows
+    assert after["tasks"]["neuro-drd2"]["selection"] == entry["selection"]
+    assert after["task_runs"] == runs and after["gpus"] == 2 and after["extra"] == other
+    assert after["arguments"] == {"seed": 3}
+    csv_rows = list(csv.DictReader((tmp_path / "neuro-drd2" / "boltz2_signal.csv").open()))
+    assert list(csv_rows[0]) == list(run6.SIGNAL_FIELDS) and len(csv_rows) == len(rows)
+    assert "directional ROC-AUC, controls only" in (tmp_path / "summary.md").read_text()
+    assert not [m for m in messages if "no longer matches" in m]
+
+
+def test_refresh_reports_is_a_cli_mode_that_needs_no_runner_setup_or_boltz(tmp_path, capsys):
+    entry, rows = written_task(tmp_path)
+    environment_record(tmp_path / "environment.json", {"neuro-drd2": entry})
+    assert run6.main(["--refresh-reports", "--out", str(tmp_path)]) == 0
+    assert "signal tables and summary.md rewritten" in capsys.readouterr().out
+    assert (
+        json.loads((tmp_path / "environment.json").read_text())["tasks"]["neuro-drd2"][
+            "boltz_signal"
+        ]
+        == rows
+    )
+
+
+def test_refreshing_says_so_when_the_recorded_value_no_longer_matches(tmp_path):
+    entry, _ = written_task(tmp_path)
+    entry["boltz_signal"][0]["roc_auc_all"] = 0.5  # the recorded plain AUC disagrees with the data
+    environment_record(tmp_path / "environment.json", {"neuro-drd2": entry})
+    messages = []
+    run6.refresh_reports(tmp_path, emit=messages.append)
+    assert any("no longer matches the recorded value" in m for m in messages)
+
+
+def test_refreshing_an_empty_directory_is_an_error(tmp_path):
+    with pytest.raises(SystemExit, match="nothing to refresh"):
+        run6.refresh_reports(tmp_path)

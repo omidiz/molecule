@@ -17,6 +17,8 @@ Built by `scripts/build_paper_artifacts.py` from the tracked `results/`; nothing
 - neuro-drd2: constant objective(s) biology.
 - neuro-5ht2a: constant objective(s) biology.
 - Step 6 subsets: the top of the cheap Pareto ranking plus random controls, so a BIASED sample, with Boltz-2 run on that subset only. Benchmark numbers on it are not estimates for the pool and are left out of the master table.
+- Boltz-2 `affinity_pred_value` is lower-is-better, so its PLAIN ROC-AUC against the binder label is below 0.5 when it works; `results/step6_boltz2/summary.md` reports the directional ROC-AUC (1 minus the plain one for that feature) next to it, with the class counts: the controls hold only a handful of non-binders, so those values are imprecise.
+- The 3-D Pareto figures start each axis at the 5th percentile of the candidates (every front member is always inside the box); the caption on each figure counts the dominated candidates left outside it.
 
 ## Files
 
@@ -24,6 +26,8 @@ Built by `scripts/build_paper_artifacts.py` from the tracked `results/`; nothing
 - `ablation_groups.tex`
 - `ablation_versions.md`
 - `ablation_versions.tex`
+- `boltz2_signal.md`
+- `boltz2_signal.tex`
 - `fig_pareto2d_step5_planner_neuro-5ht2a.pdf`
 - `fig_pareto2d_step5_planner_neuro-5ht2a.svg`
 - `fig_pareto2d_step5_planner_neuro-drd2.pdf`

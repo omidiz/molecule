@@ -32,12 +32,20 @@ PLANNER_NOTE = (
 CAVEATS = {
     "step5_planner": (
         "Step 5 pools: one target per task, so the ESM-2 Biology objective is the same for every "
-        "molecule and carries no ranking information; Boltz-2 (Step 6) is what varies per molecule."
+        "molecule and carries no ranking information; Boltz-2 (Step 6) is what varies per "
+        "molecule.",
     ),
     "step6_boltz2": (
         "Step 6 subsets: the top of the cheap Pareto ranking plus random controls, so a BIASED "
         "sample, with Boltz-2 run on that subset only. Benchmark numbers on it are not estimates "
-        "for the pool and are left out of the master table."
+        "for the pool and are left out of the master table.",
+        "Boltz-2 `affinity_pred_value` is lower-is-better, so its PLAIN ROC-AUC against the "
+        "binder label is below 0.5 when it works; `results/step6_boltz2/summary.md` reports the "
+        "directional ROC-AUC (1 minus the plain one for that feature) next to it, with the class "
+        "counts: the controls hold only a handful of non-binders, so those values are imprecise.",
+        "The 3-D Pareto figures start each axis at the 5th percentile of the candidates (every "
+        "front member is always inside the box); the caption on each figure counts the dominated "
+        "candidates left outside it.",
     ),
 }
 
@@ -126,7 +134,7 @@ def build_figures(
             continue
         order = tables.ordered_tasks([run.label for run in runs])
         runs.sort(key=lambda r: order.index(r.label))
-        notes = [CAVEATS[experiment]] if experiment in CAVEATS else []
+        notes = list(CAVEATS.get(experiment, ()))
         for run in runs:
             constant = run.data.get("constant_objectives") or []
             if constant:
@@ -179,6 +187,20 @@ def _pareto(
     _top_table(report, out, stem, cands, top)
 
 
+def code_span(text: object) -> str:
+    """``text`` as a Markdown code span that is safe inside a table cell. A SMILES such as
+    ``[C@H]`` or ``[N+]`` is otherwise read as a link reference or emphasis by GitHub and other
+    renderers; inside a code span it is shown verbatim. A pipe would end the cell, so it is
+    escaped (GitHub unescapes ``\\|`` in a table code span), and a backtick in the text needs a
+    longer fence."""
+    body = str(text).replace("|", "\\|")
+    fence = "`"
+    while fence in body:
+        fence += "`"
+    pad = " " if body.startswith("`") or body.endswith("`") else ""
+    return f"{fence}{pad}{body}{pad}{fence}"
+
+
 def _top_table(
     report: PaperReport, out: Path, stem: str, cands: figures.Candidates, top: int
 ) -> None:
@@ -203,12 +225,16 @@ def _top_table(
         writer.writerow(header)
         writer.writerows(rows)
     report.written.append(path)
+    shown = [
+        [code_span(c) if name == "smiles" else c for name, c in zip(header, row, strict=True)]
+        for row in rows
+    ]
     lines = [
         f"### Top {len(best)} Pareto-front candidates: {stem}",
         "",
         "| " + " | ".join(header) + " |",
         "|" + "|".join(["---"] * len(header)) + "|",
-        *["| " + " | ".join(str(c) for c in row) + " |" for row in rows],
+        *["| " + " | ".join(str(c) for c in row) + " |" for row in shown],
         "",
         "- Ranked by the equal-weight mean of the objectives that vary, among front members: a "
         "presentation order, not a validated ranking.",
@@ -266,6 +292,9 @@ def build_paper(
     report = PaperReport(out)
     runs, report.problems = tables.discover(results)
     chosen = build_tables(runs, out, report)
+    signal, signal_problems = tables.boltz_signal_table(results)
+    report.problems.extend(signal_problems)
+    _table(report, out, signal, "boltz2_signal: no Step 6 boltz2_signal.csv found")
     caveats: dict[str, list[str]] = {}
     if make_figures:
         caveats = build_figures(results, out, report, top, dpi)

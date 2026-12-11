@@ -11,6 +11,7 @@ import math
 import sys
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 pytest.importorskip("matplotlib")
@@ -155,10 +156,41 @@ def results(tmp_path):
             ["smiles", "label", "role", "chemistry", "physics", "biology", "cns_mpo4", "on_front"]
         )
         writer.writerows(rows)
+    write_signal(subset)
     return root
 
 
 # --- tables --------------------------------------------------------------------------------
+
+
+SIGNAL_HEADER = [
+    "feature",
+    "direction",
+    "n_all",
+    "n_pos_all",
+    "n_neg_all",
+    "roc_auc_all",
+    "directional_roc_auc_all",
+    "n_controls",
+    "n_pos_controls",
+    "n_neg_controls",
+    "roc_auc_controls",
+    "directional_roc_auc_controls",
+]
+
+
+def write_signal(directory, header=SIGNAL_HEADER, rows=None):
+    """A Step 6 ``boltz2_signal.csv``: the affinity value (lower is better: plain 0.145, so
+    directional 0.855) and ipTM (higher is better)."""
+    rows = rows or [
+        ["biology.boltz2_affinity_pred_value", "down", 119, 102, 17, 0.1448, 0.8552, 30, 22, 8]
+        + [0.125, 0.875],
+        ["biology.boltz2_iptm", "up", 119, 102, 17, 0.4591, 0.4591, 30, 22, 8, 0.5909, 0.5909],
+    ]
+    with (Path(directory) / "boltz2_signal.csv").open("w", newline="") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(header)
+        writer.writerows(rows)
 
 
 def test_the_master_table_lists_every_method_with_intervals_and_bolds_the_best(results):
@@ -345,6 +377,8 @@ def test_build_writes_tables_figures_top_candidates_and_an_index(results, tmp_pa
     index = (out / "index.md").read_text()
     assert "BIASED" in index and "in-sample" in index and "constant objective(s) biology" in index
     assert "results/step4_v3_benchmark/clintox-tox/benchmark.json" in index
+    assert "PLAIN ROC-AUC" in index and "directional ROC-AUC" in index
+    assert "5th percentile of the candidates" in index
     rows = list(csv.DictReader((out / "top_candidates_step6_boltz2_neuro-drd2.csv").open()))
     # the front is CCO, CCN, CCCl (CCC and CCCC are dominated); the equal-weight means are
     # 0.50, 0.63 and 0.62, so the best two are CCN then CCCl
@@ -352,6 +386,9 @@ def test_build_writes_tables_figures_top_candidates_and_an_index(results, tmp_pa
     assert (
         rows[0]["cns_mpo4"] == "2.5" and rows[0]["role"] == "top" and rows[1]["role"] == "control"
     )
+    # the CSV keeps the bare SMILES; the Markdown table shows it as a code span
+    md = (out / "top_candidates_step6_boltz2_neuro-drd2.md").read_text()
+    assert "| 1 | `CCN` |" in md and "| 2 | `CCCl` |" in md
     long = list(csv.DictReader((out / "master_benchmark.csv").open()))
     assert {r["experiment"] for r in long} == {"step4_v3_benchmark", "step5_planner"}
     assert sum(p.stat().st_size for p in report.written) < 1_500_000  # compact enough to track
@@ -435,3 +472,189 @@ def test_the_script_reports_errors_as_a_message_and_a_nonzero_exit(tmp_path, cap
     assert script.main(["--results", str(tmp_path / "nowhere")]) == 1
     assert "error:" in capsys.readouterr().err
     assert script.build_parser().parse_args([]).results.endswith("results")
+
+
+@pytest.mark.parametrize(
+    ("smiles", "span"),
+    [
+        ("CCO", "`CCO`"),
+        # stereo / charge atoms that a Markdown renderer would read as a link reference or mention
+        ("C[C@H](N)C(=O)[O-]", "`C[C@H](N)C(=O)[O-]`"),
+        ("C[N+](C)(C)C", "`C[N+](C)(C)C`"),
+        # a pipe would end the table cell
+        ("CC |c:1|", "`CC \\|c:1\\|`"),
+        # a backtick needs a longer fence, padded when the text starts or ends with one
+        ("a`b", "``a`b``"),
+        ("`a", "`` `a ``"),
+    ],
+)
+def test_code_span_keeps_a_smiles_verbatim_in_a_markdown_table_cell(smiles, span):
+    from molcompat.reporting.paper import code_span
+
+    assert code_span(smiles) == span
+
+
+# --- the 3-D view is cropped to the candidates, and says how much it left out --------------------
+
+
+def zoom_candidates(low_front_member=True):
+    """60 dominated candidates in a tight cluster in [0.85, 0.90]^3, 3 far outliers (0.10-0.12 on
+    the first objective) and a 4-member front; the 4th member is low (0.3) in the first objective
+    when ``low_front_member``, otherwise it sits next to the others."""
+    from molcompat.pareto import non_dominated_mask
+
+    rng = np.random.default_rng(0)
+    cluster = 0.85 + 0.05 * rng.random((60, 3))
+    outliers = np.array([[0.1 + 0.01 * i, 0.9, 0.9] for i in range(3)])
+    last = [0.3, 1.0, 1.0] if low_front_member else [0.96, 0.98, 0.98]
+    front = np.array([[0.99, 0.93, 0.93], [0.93, 0.99, 0.93], [0.93, 0.93, 0.99], last])
+    values = np.vstack([cluster, outliers, front])
+    on_front = np.zeros(len(values), dtype=bool)
+    on_front[-4:] = True
+    assert (non_dominated_mask(values) == on_front).all()  # the fixture's front is the real one
+    names = ["chemistry", "physics", "biology"]
+    smiles = [f"C{i}" for i in range(len(values))]
+    return figs.Candidates(smiles, ["1"] * len(values), names, values, on_front, {}, True)
+
+
+def test_the_zoom_box_never_crops_a_front_member_and_counts_what_it_drops():
+    cands = zoom_candidates(low_front_member=True)
+    zoom = figs.zoom_box(cands, [0, 1, 2], percentile=5.0)
+    assert zoom.n_dominated == 63 and zoom.cropped
+    assert zoom.inside[-4:].all()  # the whole front is inside, however low a member is
+    lo, hi = zoom.limits[0]
+    assert lo < 0.3 and hi > 0.99  # the box reaches down to the low front member (padded)
+    assert zoom.inside[60:63].sum() == 0  # the three far outliers are below it: cropped
+    assert zoom.n_hidden == int((~zoom.inside[:63]).sum())
+    assert f"{zoom.n_hidden} of 63 dominated candidates" in zoom.caption()
+    assert "front member is inside the box" in zoom.caption()
+
+
+def test_the_zoom_box_follows_the_cluster_when_no_front_member_is_low():
+    cands = zoom_candidates(low_front_member=False)
+    zoom = figs.zoom_box(cands, [0, 1, 2], percentile=5.0)
+    lo, hi = zoom.limits[0]
+    assert 0.8 < lo < 0.9 and hi > 0.99  # the box is the cluster, not the outliers at 0.1
+    assert zoom.inside[60:63].sum() == 0 and zoom.inside[-4:].all()
+    assert 3 <= zoom.n_hidden <= 0.2 * zoom.n_dominated  # the outliers plus a thin lower tail
+
+
+def test_a_zero_percentile_keeps_every_candidate_and_says_so():
+    cands = zoom_candidates()
+    zoom = figs.zoom_box(cands, [0, 1, 2], percentile=0)
+    assert zoom.n_hidden == 0 and not zoom.cropped and zoom.inside.all()
+    assert zoom.limits[0][0] < 0.1
+    assert zoom.caption() == "Axes span the full range of the candidates."
+    with pytest.raises(ValueError, match="percentile"):
+        figs.zoom_box(cands, [0, 1, 2], percentile=60)
+
+
+def test_a_cropped_candidate_is_not_drawn_because_a_3d_axis_does_not_clip():
+    from matplotlib.figure import Figure
+
+    cands = zoom_candidates(low_front_member=False)
+    zoom = figs.zoom_box(cands, [0, 1, 2], percentile=5.0)
+    ax = Figure().add_subplot(projection="3d")
+    figs._draw(ax, cands, [0, 1, 2], cands.top(2), drawn=zoom.inside)
+    # collections: dominated, front, top-ring; the dominated one holds what the box keeps
+    assert len(ax.collections[0].get_offsets()) == zoom.n_dominated - zoom.n_hidden
+    ax2 = Figure().add_subplot(projection="3d")
+    figs._draw(ax2, cands, [0, 1, 2], cands.top(2))
+    assert len(ax2.collections[0].get_offsets()) == 63  # without a mask all are drawn
+
+
+def test_the_3d_figure_is_written_with_the_crop_and_without_it(tmp_path, monkeypatch):
+    cands = zoom_candidates(low_front_member=False)
+    seen = {}
+    real = figs._draw
+
+    def spy(ax, *args, **kwargs):
+        seen["ax"], seen["drawn"] = ax, kwargs.get("drawn")
+        return real(ax, *args, **kwargs)
+
+    monkeypatch.setattr(figs, "_draw", spy)
+    for percentile, name in ((5.0, "zoomed"), (0.0, "full")):
+        written = figs.pareto_figure_3d(
+            cands, tmp_path / name, "t", top=2, dpi=60, zoom_percentile=percentile
+        )
+        assert {p.suffix for p in written} == {".svg", ".pdf", ".png"}
+        assert all(p.stat().st_size > 0 for p in written)
+        zoom = figs.zoom_box(cands, [0, 1, 2], percentile)
+        # the figure draws only what the box keeps, and its axes ARE the box
+        assert (seen["drawn"] == zoom.inside).all()
+        for got, want in zip(
+            (seen["ax"].get_xlim(), seen["ax"].get_ylim(), seen["ax"].get_zlim()),
+            zoom.limits,
+            strict=True,
+        ):
+            assert got == pytest.approx(want)
+    assert seen["drawn"].all()  # the last (full-range) figure hides nothing
+
+
+def test_the_figure_font_is_pinned_so_a_machines_matplotlibrc_cannot_change_the_output():
+    import matplotlib
+
+    figs._matplotlib()
+    assert matplotlib.rcParams["font.family"] == ["DejaVu Sans"]
+
+
+# --- the Boltz-2 signal table ------------------------------------------------------------------
+
+
+def test_the_signal_table_shows_the_directional_auc_beside_the_plain_one(results):
+    table, problems = tbl.boltz_signal_table(results)
+    assert problems == []
+    md = table.markdown()
+    # the affinity value: lower is better; plain 0.145 / 0.125 are directional 0.855 / 0.875
+    assert (
+        "| DRD2 binders | affinity_pred_value | lower | 0.855 | 0.875 | 22 / 8 | 0.145 / 0.125 |"
+        in md
+    )
+    assert "| DRD2 binders | iptm | higher | 0.459 | 0.591 | 22 / 8 | 0.459 / 0.591 |" in md
+    assert "strong signal, not a weak one" in md and "no significance claim" in md
+
+    # the paper's task order (DRD2 before 5-HT2A), not the alphabetical order of the directories
+    other = results / "step6_boltz2" / "neuro-5ht2a"
+    other.mkdir()
+    write_signal(other)
+    tasks = [row[0].md for row in tbl.boltz_signal_table(results)[0].rows]
+    assert tasks == ["DRD2 binders"] * 2 + ["5-HT2A binders"] * 2
+    tex = table.latex()
+    assert r"\label{tab:boltz2_signal}" in tex and "affinity\\_pred\\_value" in tex
+    body = tex.split(r"\midrule", 1)[1]
+    for line in body.splitlines():
+        if line.endswith(r"\\"):
+            assert line.count("&") == len(table.header) - 1, line
+
+
+def test_the_paper_build_writes_the_signal_table(results, tmp_path):
+    report = build_paper(results, tmp_path / "paper", make_figures=False)
+    names = {p.name for p in report.written}
+    assert {"boltz2_signal.md", "boltz2_signal.tex"} <= names
+    assert "boltz2_signal" not in report.skipped and report.problems == []
+
+
+def test_a_signal_file_without_the_directional_columns_is_reported_not_skipped_silently(
+    results, tmp_path
+):
+    legacy = [
+        h for h in SIGNAL_HEADER if not h.startswith(("direction", "directional", "n_p", "n_n"))
+    ]
+    write_signal(
+        results / "step6_boltz2" / "neuro-drd2",
+        header=legacy,
+        rows=[["biology.boltz2_iptm", 119, 0.4591, 30, 0.5909]],
+    )
+    table, problems = tbl.boltz_signal_table(results)
+    assert table is None
+    assert len(problems) == 1 and "--refresh-reports" in problems[0]
+    report = build_paper(results, tmp_path / "paper", make_figures=False)
+    assert "boltz2_signal" in report.skipped and any(
+        "--refresh-reports" in p for p in report.problems
+    )
+    assert "--refresh-reports" in (tmp_path / "paper" / "index.md").read_text()
+
+
+def test_no_signal_file_means_no_table_and_no_problem(tmp_path):
+    (tmp_path / "step6_boltz2" / "neuro-drd2").mkdir(parents=True)
+    assert tbl.boltz_signal_table(tmp_path) == (None, [])

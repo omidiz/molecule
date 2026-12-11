@@ -146,14 +146,19 @@ python scripts/build_paper_artifacts.py       # tables (md/tex) + figures (svg/p
   before the loaders run; `setup_runner` is what every runner calls first (reads the repo
   caches and `/kaggle/input/datasets/<user>/<slug>/` attachments). Weights, logs and raw Boltz
   MSA / CIF are never tracked. `MOLCOMPAT_ARTIFACTS_DIR` redirects the directory; `tests/conftest.py`
-  points it at an empty one so committed Kaggle caches never change a test.
+  points it at an empty one (per session AND per test: module-scoped fixtures run before any
+  function-scoped one, so a per-test fixture alone let them read the real `artifacts/cache`) so
+  committed Kaggle caches never change a test.
 - `src/molcompat/planner/select.py`: `select_subset` (NSGA-II top of the cheap ranking + seeded
   random controls, label-blind) for Step 6. `src/molcompat/backends/biology/boltz_env.py`:
   `ensure_boltz_env` / `resolve_boltz_command` (Boltz-2 in an isolated venv, never the notebook's).
-- `src/molcompat/reporting/`: `tables` (master benchmark table, version and ablation tables; md +
-  LaTeX from one structure), `figures` (planner efficiency, 2D / 3D Pareto plots; deterministic
-  svg / pdf), `paper.build_paper` (what `scripts/build_paper_artifacts.py` calls). Reads tracked
-  `results/` only; nothing is recomputed.
+- `src/molcompat/reporting/`: `tables` (master benchmark table, version and ablation tables, the
+  Boltz-2 signal table; md + LaTeX from one structure), `figures` (planner efficiency, 2D / 3D
+  Pareto plots; deterministic svg / pdf, font pinned to DejaVu Sans; the 3D view is cropped by
+  `zoom_box` to the 5th percentile per axis, front members always inside, and the figure states
+  how many dominated candidates fall outside), `paper.build_paper` (what
+  `scripts/build_paper_artifacts.py` calls; SMILES go into Markdown tables as code spans via
+  `code_span`). Reads tracked `results/` only; nothing is recomputed.
 - `scripts/`: Kaggle entry points (`kaggle_run.py`, `run_step4_kaggle.py`, `run_step5_kaggle.py`,
   `run_step6_boltz2_kaggle.py`, `kaggle_push_results.py`) and `build_paper_artifacts.py`; they are
   tested by importing them from `tests/`. `results/<experiment>/`: small tracked outputs;
@@ -244,10 +249,17 @@ python scripts/build_paper_artifacts.py       # tables (md/tex) + figures (svg/p
   `--targets drd2`, later `--targets 5ht2a`, same `--out`: a run writes only its own task
   directories and MERGES `summary.md` / `environment.json` with what is already there
   (`environment.json`: `tasks` = every target, `task_runs` = the run that made each, `tasks_this_run`;
-  a skipped re-run never replaces a completed target). The venv / uv / `--no_kernels` path ran on a
-  Kaggle T4 smoke test (one worker); the server-mode MSA layout and the seed / two-GPU phases were
-  never run against a real boltz. Only compact scalar features enter the tracked cache. Tests use a
-  fake `boltz` script: the real Boltz-2 / GPU path is verified only on Kaggle.
+  a skipped re-run never replaces a completed target). The venv / uv / `--no_kernels` path, the
+  seed phase + two-GPU split and the server-mode shared MSA ran for real on two Kaggle T4s (DRD2
+  and 5-HT2A, about 6.2-6.4 h each); the batch-failure fallback on a real crash and a single-GPU
+  Step 6 run never did. Only compact scalar features enter the tracked cache. Tests use a fake
+  `boltz` script: the real Boltz-2 / GPU path is verified only on Kaggle. `boltz2_signal.csv` holds
+  each feature's `direction` (from `DEFAULT_SHAPES`; only `affinity_pred_value` is lower-is-better),
+  the PLAIN ROC-AUC of the stored value and the DIRECTIONAL one (negated for lower-is-better, so 0.5
+  is no signal and above is signal: a plain 0.145 is a directional 0.855), and the class counts;
+  report both and the counts, since the controls hold only a handful of non-binders.
+  `--refresh-reports --out results/step6_boltz2` rewrites that file and `summary.md` from the tracked
+  `boltz2_features.csv` without any recomputation.
 - Paper artifacts (`results/paper/`): built from tracked results, never invented. Bold in the
   master table is the best point estimate, not a significance claim; the ablation table uses the
   paired intervals. Version differences (v1 / v2 / v3) come from separate runs and are not paired.

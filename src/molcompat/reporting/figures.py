@@ -55,6 +55,10 @@ def _matplotlib():
             "svg.hashsalt": "molcompat",
             "svg.fonttype": "path",
             "pdf.fonttype": 42,
+            # pinned: DejaVu Sans ships with matplotlib, whereas a machine's matplotlibrc may name
+            # another font (and the glyph outlines go into the svg / pdf), so a rebuild elsewhere
+            # would otherwise change every figure
+            "font.family": ["DejaVu Sans"],
             "font.size": 9,
             "axes.edgecolor": MUTED,
             "axes.labelcolor": INK,
@@ -195,6 +199,71 @@ class Candidates:
         return [int(i) for i in order[:n]]
 
 
+#: The 3-D view starts each axis at this percentile of the candidates (the upper end stays at the
+#: maximum): a handful of low-scoring candidates would otherwise stretch the box until the front
+#: and ~95% of the pool sit in one corner. 0 keeps the full range.
+ZOOM_PERCENTILE = 5.0
+
+
+@dataclass(frozen=True)
+class Zoom:
+    """A cropped plotting box: ``limits`` per axis (padded), and how many of the DOMINATED
+    candidates lie outside it (those are not drawn; front members never are cropped)."""
+
+    limits: list[tuple[float, float]]
+    inside: np.ndarray  # per row: drawn (True) or cropped (False); front rows are always True
+    n_hidden: int
+    n_dominated: int
+    percentile: float
+
+    @property
+    def cropped(self) -> bool:
+        return self.n_hidden > 0
+
+    def caption(self) -> str:
+        """One line for the figure: what was cropped and how much."""
+        if self.percentile <= 0 or not self.n_dominated:
+            return "Axes span the full range of the candidates."
+        share = self.n_hidden / self.n_dominated
+        return (
+            f"Axes start at the {self.percentile:g}th percentile of each objective (every Pareto "
+            f"front member is inside the box): {self.n_hidden} of {self.n_dominated} dominated "
+            f"candidates ({share:.0%}) lie outside it and are not drawn."
+        )
+
+
+def zoom_box(
+    cands: Candidates,
+    axes: Sequence[int],
+    percentile: float = ZOOM_PERCENTILE,
+    pad: float = 0.04,
+) -> Zoom:
+    """The plotting box for ``axes``: from the ``percentile`` of the finite candidates (or the
+    lowest front member, whichever is lower) up to their maximum, padded by ``pad`` of its span.
+    Dominated candidates outside the box are counted in the result and left out of ``inside``."""
+    if not 0 <= percentile < 50:
+        raise ValueError(f"percentile must be in [0, 50), got {percentile}")
+    pts = cands.values[:, list(axes)]
+    ok = np.isfinite(pts).all(axis=1)
+    front = ok & cands.on_front
+    limits, floor = [], []
+    for k in range(pts.shape[1]):
+        column = pts[ok, k]
+        low = float(np.percentile(column, percentile)) if percentile > 0 else float(column.min())
+        if front.any():
+            low = min(low, float(pts[front, k].min()))
+        high = float(column.max())
+        margin = pad * (high - low) if high > low else 0.05
+        limits.append((low - margin, high + margin))
+        floor.append(low)
+    inside = ok & (pts >= np.array(floor) - 1e-12).all(axis=1)
+    inside |= front
+    dominated = ok & ~cands.on_front
+    return Zoom(
+        limits, inside, int((dominated & ~inside).sum()), int(dominated.sum()), float(percentile)
+    )
+
+
 def load_candidates(directory: Path, objectives: Sequence[str]) -> Candidates | None:
     """``objectives.csv`` (every candidate) if present, else ``pareto_front.csv`` (the front)."""
     path = directory / "objectives.csv"
@@ -255,9 +324,19 @@ def pareto_figure_2d(cands: Candidates, base: Path, title: str, top: int, dpi: i
     return save(fig, base, dpi)
 
 
-def _draw(ax, cands: Candidates, axes: Sequence[int], best: Sequence[int]) -> None:
+def _draw(
+    ax,
+    cands: Candidates,
+    axes: Sequence[int],
+    best: Sequence[int],
+    drawn: np.ndarray | None = None,
+) -> None:
+    """``drawn``: rows to show (default all); a 3-D axis does not clip, so rows outside a cropped
+    box have to be left out here."""
     pts = cands.values[:, list(axes)]
     ok = np.isfinite(pts).all(axis=1)
+    if drawn is not None:
+        ok &= drawn
     rest = ok & ~cands.on_front
     front = ok & cands.on_front
     three = len(axes) == 3
@@ -301,18 +380,50 @@ def _draw(ax, cands: Candidates, axes: Sequence[int], best: Sequence[int]) -> No
                     )
 
 
-def pareto_figure_3d(cands: Candidates, base: Path, title: str, top: int, dpi: int = 300):
-    """The three-objective view; only drawn when all three objectives vary."""
+def pareto_figure_3d(
+    cands: Candidates,
+    base: Path,
+    title: str,
+    top: int,
+    dpi: int = 300,
+    zoom_percentile: float = ZOOM_PERCENTILE,
+):
+    """The three-objective view; only drawn when all three objectives vary. The box is cropped to
+    ``zoom_box`` (a few low-scoring candidates would otherwise compress the front into a corner)
+    and the figure says how many dominated candidates that leaves out; ``zoom_percentile=0``
+    shows the full range."""
     Figure = _matplotlib()
     if len(cands.varying) < 3 or cands.values.shape[1] < 3:
         return []
-    fig = Figure(figsize=(6.2, 5.6), layout="constrained")
+    fig = Figure(figsize=(6.2, 5.9), layout="constrained")
     ax = fig.add_subplot(projection="3d")
     axes = cands.varying[:3]
-    _draw(ax, cands, axes, cands.top(top))
+    zoom = zoom_box(cands, axes, zoom_percentile)
+    _draw(ax, cands, axes, cands.top(top), drawn=zoom.inside)
     for setter, j in zip((ax.set_xlabel, ax.set_ylabel, ax.set_zlabel), axes, strict=True):
         setter(OBJECTIVE_NAMES.get(cands.names[j], cands.names[j]) + " score")
+    ax.set_xlim(*zoom.limits[0])
+    ax.set_ylim(*zoom.limits[1])
+    ax.set_zlim(*zoom.limits[2])
     ax.view_init(elev=22, azim=-58)
-    fig.legend(*ax.get_legend_handles_labels(), loc="outside lower center", ncol=2, frameon=False)
     fig.suptitle(title, fontsize=10, fontweight="bold")
+    # a strip under the plot holds the legend and, below it, the crop caption: constrained layout
+    # is told to leave it free, and both are placed in it by hand
+    fig.get_layout_engine().set(rect=(0, 0.15, 1, 0.85))
+    fig.legend(
+        *ax.get_legend_handles_labels(),
+        loc="lower center",
+        bbox_to_anchor=(0.5, 0.055),
+        ncol=2,
+        frameon=False,
+    )
+    fig.text(
+        0.5,
+        0.012,
+        "\n".join(textwrap.wrap(zoom.caption(), 100)),
+        ha="center",
+        va="bottom",
+        fontsize=7,
+        color=MUTED,
+    )
     return save(fig, base, dpi, png=True)

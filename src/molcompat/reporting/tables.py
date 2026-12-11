@@ -340,6 +340,113 @@ def master_csv(chosen: dict[str, Run], path: Path) -> Path:
     return path
 
 
+# --- Boltz-2 signal (Step 6) ----------------------------------------------------------------
+
+SIGNAL_FILE = "boltz2_signal.csv"
+SIGNAL_COLUMNS = (
+    "feature",
+    "direction",
+    "directional_roc_auc_all",
+    "directional_roc_auc_controls",
+    "n_pos_controls",
+    "n_neg_controls",
+    "roc_auc_all",
+    "roc_auc_controls",
+)
+
+
+def _float(text: str | None) -> float:
+    try:
+        return float(text) if text not in (None, "") else math.nan
+    except ValueError:
+        return math.nan
+
+
+def boltz_signal_table(results: str | Path) -> tuple[Table | None, list[str]]:
+    """How well each Boltz-2 feature ranks binders on the Step 6 subsets, from every tracked
+    ``<experiment>/<task>/boltz2_signal.csv``: the DIRECTIONAL ROC-AUC (a lower-is-better feature
+    such as ``affinity_pred_value`` is negated, so above 0.5 always means signal) on all subset
+    rows and on the random controls, the controls' class counts, and the plain ROC-AUC of the
+    stored value. ``(None, problems)`` when there is no file; a file written before the directional
+    columns is a problem (``--refresh-reports`` rewrites it), not a silent skip."""
+    problems: list[str] = []
+    files = [
+        path
+        for path in sorted(Path(results).glob(f"*/*/{SIGNAL_FILE}"))
+        if not path.parent.parent.name.startswith(("_", "paper"))
+    ]
+    order = ordered_tasks([path.parent.name for path in files])  # the paper's task order
+    files.sort(key=lambda path: (order.index(path.parent.name), path.parent.parent.name))
+    header = [
+        "Task",
+        "Boltz-2 feature",
+        "Better when",
+        "Directional ROC-AUC, all subset",
+        "Directional ROC-AUC, controls",
+        "Controls (binders / non-binders)",
+        "Plain ROC-AUC, all / controls",
+    ]
+    rows: list[list[Cell]] = []
+    rules: set[int] = set()
+    several = len({path.parent.parent.name for path in files}) > 1
+    for path in files:
+        try:
+            with path.open(newline="") as handle:
+                reader = csv.DictReader(handle)
+                body = list(reader)
+                missing = [c for c in SIGNAL_COLUMNS if c not in (reader.fieldnames or [])]
+        except (OSError, csv.Error) as exc:
+            problems.append(f"{path}: {exc}")
+            continue
+        if missing:
+            problems.append(
+                f"{path}: no {', '.join(missing)} column (written before the directional "
+                "ROC-AUC; `scripts/run_step6_boltz2_kaggle.py --refresh-reports` rewrites it)"
+            )
+            continue
+        task, experiment = path.parent.name, path.parent.parent.name
+        label = TASK_LABELS.get(task, task) + (f" ({experiment})" if several else "")
+        for row in body:
+            plain = [_float(row["roc_auc_all"]), _float(row["roc_auc_controls"])]
+            rows.append(
+                [
+                    Cell.text(label),
+                    Cell.text(row["feature"].removeprefix("biology.boltz2_")),
+                    Cell.text({"up": "higher", "down": "lower"}.get(row["direction"], "n/a")),
+                    Cell.number(_float(row["directional_roc_auc_all"])),
+                    Cell.number(_float(row["directional_roc_auc_controls"])),
+                    Cell.text(f"{row['n_pos_controls']} / {row['n_neg_controls']}"),
+                    Cell.text(" / ".join("n/a" if math.isnan(v) else f"{v:.3f}" for v in plain)),
+                ]
+            )
+        if body:
+            rules.add(len(rows) - 1)
+    if not rows:
+        return None, problems
+    return (
+        Table(
+            "boltz2_signal",
+            "Boltz-2 features against the binder label on the Step 6 subsets",
+            header,
+            rows,
+            [
+                "Directional ROC-AUC orients each feature so that its expected direction ranks "
+                "binders first: affinity_pred_value is lower-is-better and is negated (its plain "
+                "ROC-AUC is 1 minus the directional one, so a plain value far below 0.5 is a "
+                "strong signal, not a weak one); the other features are used as stored. 0.5 is no "
+                "signal.",
+                "The subset is the top of the cheap Pareto ranking plus random controls, a BIASED "
+                "sample; the controls (random, chosen without labels or Boltz-2 scores) are the "
+                "unbiased rows. Each target has only a handful of non-binders among its controls "
+                "(counts shown), so the control ROC-AUCs are imprecise: no significance claim.",
+                "iptm and ligand_iptm carry identical values in these runs.",
+            ],
+            rules,
+        ),
+        problems,
+    )
+
+
 # --- ablations -----------------------------------------------------------------------------
 
 

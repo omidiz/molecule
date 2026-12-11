@@ -1,112 +1,100 @@
 # Handoff
 
 Where the project stands and what to do next. Read this first in a fresh session; update it when a
-milestone lands (the rules and layout stay in `CLAUDE.md`).
+milestone lands (the rules and layout stay in `CLAUDE.md`). The numbers below are read from the
+tracked `results/`; `README.md` ("Results so far") has the same numbers with their intervals.
 
 ## State
 
-- Branch `claude/tender-carson-63mitn`. Last Kaggle commits: `885df15` (migrated cache + snapshots
-  into `artifacts/`) and `032fa47` (Step 4 v3 + ablations + paper files). The code commit on top of
-  them adds the four Step 6 improvements below; its verification line is in the commit message and
-  in the session report (`python -m pytest` green, `ruff check .` / `ruff format --check .` clean).
-- Everything under "Done" was verified **offline on fixtures and fakes** (fake `boltz`, fake `uv`,
-  temporary directories standing in for `/kaggle/input`). The real Boltz-2 / GPU path has been run
-  exactly once, as the Kaggle T4 smoke test described below.
+- Branch `claude/tender-carson-63mitn`. Kaggle result commits: `885df15` (cache + snapshots
+  migrated into `artifacts/`), `032fa47` (Step 4 v3 + ablations + paper files), `c8c2817` (Step 6
+  DRD2) and `56dc431` (Step 6 5-HT2A; 240 Boltz-2 complexes in `artifacts/cache/boltz2/`). The code
+  commit on top of them is the publication polish below.
+- Steps 1-6 are all run on real data. Everything in `src/` and `scripts/` is tested offline on
+  fixtures and fakes (a fake `boltz`, a fake `uv`, temporary directories for `/kaggle/input`); the
+  real Boltz-2 / GPU path ran on Kaggle only. The suite is `python -m pytest` (the session report
+  quotes the exact count), `ruff check .` and `ruff format --check .` are clean.
 
 ## Done
 
 | Milestone | Where |
 |---|---|
 | Steps 1-3: feature backends (`rdkit_strain`, `mace`, `esm2`, `boltz2`) + offline cache, unified formula + scaffold-CV benchmark | `backends/`, `formula/`, `benchmark/` |
-| Step 4: ClinTox / approved-vs-withdrawn benchmark, v1, v2 and **v3** results tracked | `results/step4_benchmark`, `results/step4_v2_benchmark`, `results/step4_v3_benchmark` |
-| Step 5: DRD2 / 5-HT2A neuro tasks, Pareto optimization, tiered planner (results tracked) | `results/step5_planner` |
-| GitOps: tracked compact cache `artifacts/` (8,680 rows migrated: ESM-2, MACE, RDKit) + 8 dataset snapshots; no Kaggle attachments needed any more | `molcompat.artifacts`, `scripts/kaggle_run.py` |
-| Paper artifacts (20 files) built from tracked results | `results/paper/`, `scripts/build_paper_artifacts.py` |
-| Step 6 code: Boltz-2 on a bounded subset, 3-objective replay; venv on Kaggle's Python 3.13 via `uv` + Python 3.12; `--no_kernels` on pre-Ampere GPUs | `scripts/run_step6_boltz2_kaggle.py`, `backends/biology/boltz_env.py`, `boltz2.py` |
-| Boltz-2 on ALL GPUs: seed phase (one pair, GPU 0, fetches weights + the shared MSA), then one worker per GPU on an even share, each with its own shard dir | `parallel.plan_precompute` / `warm_backends`, `FeatureBackend.needs_seed()`, `precompute.pending_molecules` |
-| Boltz-2 batching audit + robust MSA discovery (recursive, validated, logged `MSA reuse OK` / `FAILED`) | `boltz2.find_msa_files`, `_harvest`, `_recover` |
-| Incremental per-target Step 6 runs: `--targets drd2`, later `--targets 5ht2a`, same `--out`, merged `summary.md` / `environment.json` | `run_step6_boltz2_kaggle.read_previous` / `merge_results` |
-| Paper table label for v3 corrected (anchored identity-link selection, no calibration) | `reporting/tables.py` `VERSION_LABELS[3]` |
+| Step 4: ClinTox / approved-vs-withdrawn benchmark, v1, v2 and **v3** (anchored identity link) | `results/step4_benchmark`, `results/step4_v2_benchmark`, `results/step4_v3_benchmark` |
+| Step 5: DRD2 / 5-HT2A neuro tasks, Pareto optimization, tiered planner | `results/step5_planner` |
+| GitOps: tracked compact cache `artifacts/` + 8 dataset snapshots (no Kaggle attachments needed) | `molcompat.artifacts`, `scripts/kaggle_run.py` |
+| Step 6: Boltz-2 on a 120-molecule subset per target, two T4s (seed phase, then one worker per GPU), one shared MSA file per target, one target per Kaggle commit, merged `summary.md` / `environment.json` | `scripts/run_step6_boltz2_kaggle.py`, `results/step6_boltz2` |
+| Publication polish: SMILES in code spans in `top_candidates_*.md`; directional ROC-AUC + class counts in the Step 6 signal (`boltz2_signal.csv`, `summary.md`, new paper table `boltz2_signal.md`); 3-D Pareto plots cropped to the 5th percentile with the number of cropped dominated candidates on the figure; figure font pinned to DejaVu Sans (a machine's matplotlibrc could change it); `--refresh-reports` | `reporting/`, `run_step6_boltz2_kaggle.py` |
+| Test isolation fix: the tracked `artifacts/` cache is hidden from module-scoped fixtures too (session-scoped fixture in `tests/conftest.py`) | `tests/conftest.py`, `tests/test_artifacts.py` |
 
-Real results so far (tracked, formula ROC-AUC, clintox-tox / clintox-approved / approved-withdrawn):
-v1 0.621 / 0.663 / 0.651; v2 0.556 / 0.611 / 0.600; **anchored v3 0.604 / 0.659 / 0.640**
-(+0.040 to +0.048 over v2; v1 / v2 / v3 are separate runs, not paired). v3 ran in 18.5 min.
+## What the results say (and do not)
 
-Step 6 smoke test on a Kaggle T4 (reported by the owner, not reproducible from here): `uv` + Python
-3.12 + `boltz[cuda]` + `--no_kernels` + train + planner all exited 0 for 24 DRD2 + 24 5-HT2A
-molecules. 48 molecules took **344.7 min (about 6.8 min / molecule)**, and only `boltz2/gpu0` ran:
-`gpu1` idled (2x Tesla T4). That is what the seed phase fixes (never run on two real GPUs yet).
+**Step 4 v3 ROC-AUC** (clintox-tox / clintox-approved / approved-withdrawn): formula 0.604 / 0.659 /
+0.640; v2 0.556 / 0.611 / 0.600; v1 0.621 / 0.663 / 0.651 (separate runs, not paired).
+- Clearly better than QED / CNS-MPO4 only on approved-withdrawn (both baselines rank below chance
+  there, 0.39); on ClinTox the paired intervals include 0.
+- **Not** better than the learned baselines: logreg and gbm win on point estimates everywhere, and
+  the paired difference excludes 0 for logreg on both ClinTox tasks and for gbm on clintox-tox and
+  approved-withdrawn. The formula is the interpretable score.
+- Ablations: removing Physics changes ROC-AUC by +0.025 / +0.031 / +0.004 (all intervals include 0);
+  removing the metabolite features by +0.018 / +0.002 / +0.009 (only the last excludes 0). So no
+  measurable benefit from Physics on these linear toxicity / approval labels; the signal there is
+  the Chemistry descriptors. No chemistry-only / physics-only variant exists.
 
-## Time budget for the full Step 6 run (an ESTIMATE from the smoke test, not a measurement)
+**Step 5** (pools of 1000): formula ROC-AUC 0.612 (DRD2) / 0.648 (5-HT2A), logreg 0.655 / 0.626, gbm
+0.655 / 0.663, QED 0.412 / 0.546. The Biology objective is constant (one target, ESM-2), so the
+fronts are two-objective. Replay at 20%: 5-HT2A `planner:hvi` = `planner:pareto` = cheap-only = 0.71
+recall (random sampling 0.23); DRD2 0.60 against 0.80 for cheap-only, but hypervolume ratio 0.999
+against 0.643.
 
-Default subset is 120 molecules per target, so 240 in all. At ~6.8 min / molecule on ONE GPU that is
-27 h. Perfectly split over two T4s: about 6.8 h per target, about 13.6 h for both, which is over
-Kaggle's 12 h commit limit. Hence **one target per commit run** (the incremental mode below). The
-smoke figure may not carry over (it includes the one-time venv build and model download, and a
-single-GPU worker pays the seed pair separately); if the first target runs much slower than 6.8 h,
-lower `--n-molecules` instead of retrying. No wall-clock budget flag exists yet.
+**Step 6** (biased subsets; replays are in-sample):
+- Boltz-2 `affinity_pred_value` is lower-is-better, so its plain ROC-AUC (0.145 / 0.116) is a
+  directional **0.855 / 0.884** on all subset rows and **0.875 / 0.875** on the random controls. It
+  has the highest point estimate in every column, above ipTM and ipLDDT on the full subset. The
+  controls hold only 22 / 8 (DRD2) and 26 / 4 (5-HT2A) binders / non-binders, so 0.875 is
+  imprecise (a one-off stratified bootstrap during the polish session gave roughly 0.74-0.98 and
+  0.69-1.00; not tracked): on DRD2 the binary affinity probability (0.858) is as good, on 5-HT2A
+  ipTM (0.760) is not distinguishable from it.
+- DRD2 front: 7 members, 7 binders, but 86% of the subset are binders (about a third of random
+  7-picks would also be all binders); 5-HT2A front: 19 members, 15 binders (79%, subset 85%). Not
+  evidence of enrichment. Among front members the Boltz-2 Biology objective varies (DRD2 0.608-1.000,
+  5-HT2A 0.376-0.998) and Physics hardly does (0.997-1.000, 0.968-0.982), so the data do not show
+  Physics driving the trade-offs.
+- Planner replay at 60% of the subset: DRD2 (front 7) `hvi` / `pareto` 0.90 ± 0.07, cheap-only 1.00;
+  5-HT2A (front 19) `hvi` 0.75 ± 0.02, cheap-only 0.74, `pareto` 0.67 ± 0.14, random sampling
+  0.57 ± 0.11. `hvi` ties cheap-only on 5-HT2A (0.01 = a fifth of one front member) and cheap-only
+  is ahead at 20% / 40%; it is also favoured by construction (the subset is the top of the cheap
+  ranking). Supported: planner and cheap-only recover the front far faster than random sampling.
+  Not supported: that the planner beats cheap-only.
 
-## Next step (on Kaggle, then analyse here)
+## Run record (Step 6, two Tesla T4s, owner-run on Kaggle)
 
-In a Kaggle notebook (Internet on, `GITHUB_TOKEN` in Kaggle Secrets, accelerator = GPU T4 x2; no
-dataset / notebook attachments needed), on this branch:
+- Per target: seed phase 9-10 min, then the two GPU workers about 6.0-6.2 h; the whole task 6.2 h
+  (DRD2) and 6.4 h (5-HT2A). That is about 3.0 min per complex of wall clock, against the earlier
+  one-GPU smoke test's 6.8 min per molecule, i.e. consistent with both GPUs working. The per-GPU
+  shard directories were not inspected from here.
+- Earlier estimate (6.8 h per target) was close; both targets together (about 12.6 h) do not fit
+  one 12 h commit, hence one target per run.
+- 240 rows cached, 239 with features; one DRD2 pair is a cached failure (n = 119 in the DRD2 stats).
+- A shared MSA file was written for each target (`environment.json`, `tasks.<task>.boltz_msa`:
+  7.6 MB and 6.1 MB). The "MSA reuse OK" log line is not in the tracked results.
 
-```python
-!git clone -b claude/tender-carson-63mitn https://github.com/omidiz/molecule.git
-%cd molecule
-# 1. read the plan first: it prints `biology_plan` = seed phase, then boltz2/gpu0 and boltz2/gpu1
-!python scripts/kaggle_run.py --stage step6 --dry-run --step6-args "--max-molecules 1000 --auto-venv --boltz-msa-server --targets drd2"
-# 2. DRD2 (about 6.8 h on two T4s, estimate); exports the new Boltz-2 rows to artifacts/ and pushes
-!python scripts/kaggle_run.py --stage step6 --step6-args "--max-molecules 1000 --auto-venv --boltz-msa-server --targets drd2 --out results/step6_boltz2"
-# 3. a LATER notebook run: 5-HT2A into the same directory (the DRD2 results are kept and merged)
-!python scripts/kaggle_run.py --stage step6 --step6-args "--max-molecules 1000 --auto-venv --boltz-msa-server --targets 5ht2a --out results/step6_boltz2"
-```
+## Next steps
 
-`--boltz-msa-server` is opt-in because it sends the (public UniProt) target sequences to the public
-MSA server; without it Boltz runs single-sequence. `--smoke` writes to `results/_smoke`
-(git-ignored). A re-run of a target that already completed is skipped and never replaces it.
-
-### Checklist for the first two-GPU run (each is an unverified assumption on real hardware)
-
-1. `--dry-run`: `biology_plan` lists a `boltz2/seed` phase and then `boltz2/gpu0`, `boltz2/gpu1`
-   with a roughly even split of the pending molecules; `expensive_plan` shows 0 pending MACE.
-2. After the seed pair the log prints an `[msa]` line and `MSA reuse OK` (the MSA was found under
-   the seed run's output and written to `<cache root>/msa`). If it says `MSA reuse FAILED (it
-   holds: ...)`, every other pair asks the MSA server again (slow, and rate-limited): send that
-   listing back so `find_msa_files` can learn the real layout, or pass `--boltz-msa-dir`.
-3. Both GPUs are busy (`nvidia-smi`; both `shard_000` and `shard_001` under the task's
-   `biology/<task>` cache root keep growing).
-4. `results/step6_boltz2/environment.json`: `tasks.<task>.boltz_msa` holds the shared-MSA state
-   (file, bytes, directory), `tasks` lists every target run so far and `task_runs.<task>` the run
-   (commit, GPUs, timings, arguments) that produced each.
-5. `artifacts/cache/boltz2/` (scalar affinity features only) was exported and pushed after the run.
-6. T4: `--no_kernels` appears in the `boltz predict` command only if `boltz predict --help` lists
-   it; if Boltz-2 still fails on a T4, try `--boltz-kernels off`, then look at precision.
-
-### Never exercised against a real `boltz` (fakes only)
-
-- The server-mode MSA layout that `find_msa_files` searches (found by recursive search of the seed
-  run's whole output; verified only on fake layouts).
-- The seed phase and the two-GPU split (`CUDA_VISIBLE_DEVICES=0/1`) on two real GPUs.
-- The batch-failure fallback on a real crash (salvage of predictions the crashed run wrote, then
-  pair-by-pair re-run).
-- With `--no-warm` the seed phase is off too (nothing is known about the backends then); with one
-  GPU in server mode the first batch pays the seed's model load twice.
-
-Then, in a **fresh Claude Code session**: `git pull`, read `results/kaggle_runs/*`,
-`results/step6_boltz2/summary.md` and `<task>/boltz2_signal.csv`, and `results/paper/index.md`.
-Report fold spread and say when a difference is not supported; Step 6 numbers are a biased subset
-and an in-sample replay, never pool estimates.
+- Writing: `results/paper/` (tables as md + tex, figures as svg / pdf / png) is the source of
+  truth for the paper; `results/paper/index.md` lists the caveats that go with each figure.
+- If a tighter Boltz-2 estimate is wanted: more random controls (`--control-fraction`, or a larger
+  `--n-molecules`) so that the control ROC-AUC rests on more than 4-8 non-binders; at about 3 min
+  per complex on two T4s, 60 extra controls per target is about 3 h.
+- Optional, not implemented: a wall-clock budget for Step 6 (stop cleanly before the 12 h limit and
+  keep what was computed; the cache already makes a re-run resume).
+- A rebuild of `results/paper/` in a different matplotlib version rewrites the 2-D and
+  planner-efficiency figures byte-wise without changing what they show (they were last built with
+  matplotlib 3.10.0 on Kaggle, the polished 3-D ones and the new table here with 3.11.2).
 
 ## Open items
 
-- Boltz-2 on a T4 (no native bf16, 16 GB): speed, memory and precision are only known from the
-  one smoke run above.
-- Optional, not implemented: a wall-clock budget for the Step 6 run (stop cleanly before the 12 h
-  limit and keep what was computed; the cache already makes a re-run resume).
-- Test isolation note: `tests/conftest.py` points `MOLCOMPAT_ARTIFACTS_DIR` at an empty folder per
-  test AND per session. The session-scoped part matters: module-scoped fixtures (the Step 5 / 6
-  smoke runs) are set up before any function-scoped fixture and used to read the real
-  `artifacts/cache`, which made `test_a_rerun_reuses_the_cache_and_gives_identical_numbers` fail
-  once the Kaggle cache had been committed. Guarded by
-  `tests/test_artifacts.py::test_module_scoped_fixtures_see_an_empty_tracked_cache`.
+- Never exercised against a real `boltz`: the batch-failure fallback on a real crash, a single-GPU
+  Step 6 run, and `--no-warm` (which also turns the seed phase off).
+- `save()` in `reporting/figures.py` builds file names with `Path.with_suffix`, so a figure base
+  name that contains a dot would lose its tail; the current names have none.

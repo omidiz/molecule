@@ -51,6 +51,7 @@ import os
 import sys
 import tempfile
 import time
+from collections.abc import Sequence
 from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
@@ -99,6 +100,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--out", default=str(DEFAULT_OUT), help="results directory (tracked in git)")
+    p.add_argument(
+        "--refresh-reports",
+        action="store_true",
+        help="rewrite boltz2_signal.csv, the signal in environment.json and summary.md in --out "
+        "from the tracked boltz2_features.csv of each task, then exit: no Boltz-2, no GPU, no "
+        "cache, nothing else is recomputed",
+    )
     p.add_argument("--targets", nargs="+", choices=ALL_TARGETS, default=list(ALL_TARGETS))
     p.add_argument("--activities-path", action="append", default=[], metavar="KEY=PATH")
     p.add_argument("--uniprot-path", action="append", default=[], metavar="KEY=PATH")
@@ -444,29 +452,75 @@ def write_selection(path: Path, table, selection, cheap_names, cheap) -> Path:
     return path
 
 
-def boltz_signal(table, roles: np.ndarray) -> list[dict]:
+def feature_direction(name: str) -> str:
+    """``"up"`` when a HIGHER value of the feature means more compatible, ``"down"`` when a LOWER
+    one does: the direction the default formula gives it (``DEFAULT_SHAPES``, the one place this
+    is written down; for Boltz-2 only ``affinity_pred_value`` is ``"down"``: a lower value = a
+    tighter predicted binder). A feature the table does not name counts as ``"up"``."""
+    import fnmatch
+
+    from molcompat.formula.spec import DEFAULT_SHAPES
+
+    for pattern, _shape, direction in DEFAULT_SHAPES:
+        if fnmatch.fnmatchcase(name, pattern):
+            return "down" if direction == "down" else "up"
+    return "up"
+
+
+#: Columns of ``boltz2_signal.csv``, in this order. ``roc_auc_*`` is the PLAIN ROC-AUC of the stored
+#: value against the label (1 = compatible / binder), so a feature where lower is better reads
+#: BELOW 0.5 when it works; ``directional_roc_auc_*`` is the same after orienting the feature
+#: (negating a ``"down"`` one), so 0.5 is always no signal and above 0.5 always a working signal.
+SIGNAL_FIELDS = (
+    "feature",
+    "direction",
+    "n_all",
+    "n_pos_all",
+    "n_neg_all",
+    "roc_auc_all",
+    "directional_roc_auc_all",
+    "n_controls",
+    "n_pos_controls",
+    "n_neg_controls",
+    "roc_auc_controls",
+    "directional_roc_auc_controls",
+)
+
+
+def signal_rows(
+    names: Sequence[str], X: np.ndarray, y: np.ndarray, roles: np.ndarray
+) -> list[dict]:
     """Ranking power of every Boltz-2 feature on the subset: ROC-AUC against the label on all
-    rows and on the random controls alone (the controls are the unbiased part). 0.5 is no signal;
-    for ``affinity_pred_value`` LOWER means tighter binding, so a value below 0.5 is the
-    expected direction there."""
+    rows and on the random controls alone (the controls are the unbiased part), as the plain value
+    and oriented by the feature's direction (see ``SIGNAL_FIELDS``), with the class counts behind
+    each (a handful of non-binders makes an AUC imprecise)."""
     from molcompat.benchmark.metrics import roc_auc
 
     rows = []
     controls = roles == "control"
-    for j, name in enumerate(table.names):
+    for j, name in enumerate(names):
         if not name.startswith("biology.boltz2_"):
             continue
-        column = table.X[:, j]
-        entry = {"feature": name}
+        column = X[:, j]
+        sign = -1.0 if feature_direction(name) == "down" else 1.0
+        entry: dict = {"feature": name, "direction": feature_direction(name)}
         for label, mask in (("all", np.ones(len(column), dtype=bool)), ("controls", controls)):
             ok = mask & np.isfinite(column)
-            has_both = len(np.unique(table.y[ok])) == 2
+            has_both = len(np.unique(y[ok])) == 2
             entry[f"n_{label}"] = int(ok.sum())
-            entry[f"roc_auc_{label}"] = (
-                round(roc_auc(table.y[ok], column[ok]), 4) if has_both else None
+            entry[f"n_pos_{label}"] = int((y[ok] == 1).sum())
+            entry[f"n_neg_{label}"] = int((y[ok] == 0).sum())
+            entry[f"roc_auc_{label}"] = round(roc_auc(y[ok], column[ok]), 4) if has_both else None
+            entry[f"directional_roc_auc_{label}"] = (
+                round(roc_auc(y[ok], sign * column[ok]), 4) if has_both else None
             )
-        rows.append(entry)
+        rows.append({field: entry[field] for field in SIGNAL_FIELDS})
     return rows
+
+
+def boltz_signal(table, roles: np.ndarray) -> list[dict]:
+    """``signal_rows`` of a ``FeatureTable`` (the subset's table) and its per-row roles."""
+    return signal_rows(table.names, table.X, table.y, roles)
 
 
 def write_rows(path: Path, rows: list[dict]) -> Path | None:
@@ -481,6 +535,29 @@ def write_rows(path: Path, rows: list[dict]) -> Path | None:
 
 def fmt(value) -> str:
     return "n/a" if value is None else f"{value:.3f}"
+
+
+def _better_when(row: dict) -> str:
+    return {"up": "higher", "down": "lower"}.get(row.get("direction"), "n/a")
+
+
+def _counts(row: dict, group: str) -> str:
+    """``(n=30: 22 pos, 8 neg)``; just ``(n=30)`` for a row written before the class counts."""
+    n = row[f"n_{group}"]
+    pos, neg = row.get(f"n_pos_{group}"), row.get(f"n_neg_{group}")
+    return f"(n={n})" if pos is None or neg is None else f"(n={n}: {pos} pos, {neg} neg)"
+
+
+SIGNAL_NOTE = (
+    "Directional ROC-AUC orients each feature so that its expected direction ranks the compatible "
+    "class first (label 1, a binder): `affinity_pred_value` is negated (a lower value = a tighter "
+    "predicted binder), every other feature is used as stored. 0.5 = no signal, 1 = perfect. The "
+    "plain ROC-AUC is that of the stored value, so for a lower-is-better feature it is 1 minus the "
+    "directional one: a plain 0.145 on `affinity_pred_value` is a directional 0.855, a strong "
+    "signal and not a weak one. The controls are random molecules chosen without labels, the "
+    "unbiased part of the subset; their ROC-AUCs rest on the few negatives counted above and are "
+    "imprecise."
+)
 
 
 def _percent(value) -> str:
@@ -583,14 +660,18 @@ def write_summary(out: Path, tasks: list[str], info: dict) -> Path:
         if entry.get("boltz_signal"):
             lines += [
                 "",
-                "| Boltz-2 feature | ROC-AUC (all subset) | ROC-AUC (controls only) |",
-                "|---|---|---|",
+                "| Boltz-2 feature | better when | directional ROC-AUC, all subset | "
+                "directional ROC-AUC, controls only | plain ROC-AUC, all / controls |",
+                "|---|---|---|---|---|",
             ]
             for row in entry["boltz_signal"]:
                 lines.append(
-                    f"| {row['feature']} | {fmt(row['roc_auc_all'])} (n={row['n_all']}) | "
-                    f"{fmt(row['roc_auc_controls'])} (n={row['n_controls']}) |"
+                    f"| {row['feature']} | {_better_when(row)} | "
+                    f"{fmt(row.get('directional_roc_auc_all'))} {_counts(row, 'all')} | "
+                    f"{fmt(row.get('directional_roc_auc_controls'))} {_counts(row, 'controls')} | "
+                    f"{fmt(row['roc_auc_all'])} / {fmt(row['roc_auc_controls'])} |"
                 )
+            lines += ["", SIGNAL_NOTE]
         if entry.get("skipped"):
             lines += ["", f"**Skipped.** {entry['skipped']}"]
         planner = out / task / "planner.json"
@@ -623,8 +704,59 @@ def write_summary(out: Path, tasks: list[str], info: dict) -> Path:
     return path
 
 
+def read_boltz_features(path: Path) -> tuple[list[str], np.ndarray, np.ndarray, np.ndarray]:
+    """``(feature names, X, y, roles)`` from a task's ``boltz2_features.csv`` (an empty cell is a
+    missing value)."""
+    with path.open(newline="") as handle:
+        rows = list(csv.reader(handle))
+    header, body = rows[0], rows[1:]
+    names = header[3:]
+    X = np.array([[float(v) if v != "" else np.nan for v in r[3:]] for r in body], dtype=float)
+    X = X.reshape(len(body), len(names))
+    y = np.array([float(r[2]) for r in body], dtype=float)
+    roles = np.array([r[1] for r in body], dtype=object)
+    return names, X, y, roles
+
+
+def refresh_reports(out: Path, emit=print) -> list[str]:
+    """Rebuild the signal tables of the tasks in ``out`` from their tracked
+    ``boltz2_features.csv`` (``boltz2_signal.csv``, the ``boltz_signal`` of ``environment.json``,
+    ``summary.md``), for results written before the signal carried its direction and class counts.
+    Nothing else in ``environment.json`` changes; the planner section of ``summary.md`` is
+    re-read from each task's ``planner.json``. Returns the refreshed tasks."""
+    previous = read_previous(out, emit)
+    path = out / "environment.json"
+    if not previous["tasks"]:
+        raise SystemExit(f"nothing to refresh: {path} records no Step 6 task")
+    data = json.loads(path.read_text())
+    refreshed = []
+    for task in previous["tasks"]:
+        features = out / task / "boltz2_features.csv"
+        if not features.is_file():
+            emit(f"[refresh] {task}: no boltz2_features.csv, left as it was")
+            continue
+        names, X, y, roles = read_boltz_features(features)
+        rows = signal_rows(names, X, y, roles)
+        for new, old in zip(rows, previous["tasks"][task].get("boltz_signal", []), strict=False):
+            gap = abs((new["roc_auc_all"] or 0) - (old.get("roc_auc_all") or 0))
+            if new["feature"] != old.get("feature") or gap > 5e-4:
+                emit(f"[refresh] {task}: {new['feature']} no longer matches the recorded value")
+        write_rows(out / task / "boltz2_signal.csv", rows)
+        data["tasks"][task]["boltz_signal"] = rows
+        previous["tasks"][task]["boltz_signal"] = rows
+        refreshed.append(task)
+    order, merged, _ = merge_results(previous, {}, {})
+    path.write_text(json.dumps(data, indent=2, sort_keys=True, default=str) + "\n")
+    write_summary(out, order, merged)
+    emit(f"[refresh] {', '.join(refreshed) or 'nothing'}: signal tables and summary.md rewritten")
+    return refreshed
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.refresh_reports:
+        refresh_reports(Path(args.out))
+        return 0
     started = time.time()
     workspace = setup_runner(args)
     validate(args)

@@ -13,6 +13,85 @@ compatibility score and multi-objective **Pareto** optimization.
 > Pareto ranking / hypervolume across the layer scores (`molcompat.optimization`) and a tiered
 > active-learning planner (`molcompat.planner`) that is *replayed* over precomputed scores.
 
+## Results so far
+
+Everything here is read from the tracked `results/` (nothing is re-run), so each number can be
+checked in the file named next to it. Steps 4 and 5 are scaffold-CV estimates (ranking metrics are
+the mean over folds, 95% scaffold-cluster bootstrap intervals in brackets); Step 6 is a replay on a
+biased 120-molecule subset per target. Labels are proxies for "compatible" (ClinTox toxicity / FDA
+approval, approved vs withdrawn, ChEMBL binder at a working pChEMBL cut-off), and the formula's
+shapes are fitted working values, not validated thresholds.
+
+**Step 4 (v3 = anchored identity-link selection), ROC-AUC**, `results/step4_v3_benchmark/summary.md`:
+
+| task | formula | QED | CNS-MPO4 | logreg | gbm |
+|---|---|---|---|---|---|
+| clintox-tox | 0.604 [0.530, 0.676] | 0.559 | 0.552 | 0.689 | 0.660 |
+| clintox-approved | 0.659 [0.542, 0.753] | 0.569 | 0.581 | 0.749 | 0.685 |
+| approved-withdrawn | 0.640 [0.608, 0.687] | 0.392 | 0.387 | 0.666 | 0.691 |
+
+- v3 recovers +0.040 to +0.048 ROC-AUC over v2 (0.556 / 0.611 / 0.600) and its point estimates lie inside
+  the v1 intervals (0.621 / 0.663 / 0.651). v1, v2 and v3 are separate runs, so these are not paired.
+- Against QED and CNS-MPO4 the formula is clearly better only on approved-withdrawn (paired
+  +0.248 [+0.187, +0.360] and +0.253 [+0.200, +0.349]; both baselines rank *below* chance there).
+  On the two ClinTox tasks the paired intervals include 0.
+- The formula does **not** beat the learned baselines: logreg is better on clintox-tox (paired
+  formula - logreg -0.086 [-0.134, -0.028]) and clintox-approved (-0.090 [-0.173, -0.010]), gbm on
+  clintox-tox (-0.056 [-0.111, -0.002]) and approved-withdrawn (-0.050 [-0.076, -0.010]). It is the
+  interpretable score, not the best ranker.
+- Ablations (`results/paper/ablation_groups.md`, paired, variant minus full formula): dropping
+  Physics changes ROC-AUC by +0.025 [-0.018, +0.056], +0.031 [-0.009, +0.083] and +0.004
+  [-0.008, +0.012]; dropping the metabolite features by +0.018, +0.002 and +0.009 (only the last
+  excludes 0, at [+0.000, +0.017]). So the Physics features show **no measurable benefit** for
+  these linear toxicity / approval labels (the point estimates even favour dropping them), and the
+  ranking signal there comes from the Chemistry-layer descriptors. No chemistry-only or
+  physics-only variant was run, so this says nothing about what Physics could add on other labels.
+
+**Step 5 (DRD2 / 5-HT2A pools of 1000), ROC-AUC**, `results/step5_planner/summary.md`: formula
+0.612 [0.567, 0.658] / 0.648 [0.597, 0.698]; logreg 0.655 / 0.626; gbm 0.655 / 0.663; QED 0.412 /
+0.546; CNS-MPO4 0.392 / 0.477. With one target the ESM-2 Biology objective is constant, so these
+fronts have two varying objectives (Chemistry, Physics). Planner replay at 20% of the pool: on
+5-HT2A `planner:hvi` and `planner:pareto` recall 0.71 of the true front, the same as the
+cheap-only ranking (0.71) and far above random sampling (0.23); on DRD2 they recall 0.60 against
+0.80 for cheap-only (and 0.21 for random sampling), with hypervolume ratio 0.999 against 0.643.
+
+**Step 6 (Boltz-2 on a bounded subset, two Tesla T4s)**, `results/step6_boltz2/summary.md`: 120
+complexes per target, 6.2 h (DRD2) and 6.4 h (5-HT2A) of wall clock including the seed phase; one
+shared MSA file per target was collected (`environment.json`, `boltz_msa`); 239 of the 240
+complexes produced features (one DRD2 pair failed and is cached as a failure, hence n=119 there). ROC-AUC against the binder label,
+**directional** (a lower-is-better feature is negated, so above 0.5 always means signal; the
+affinity value's *plain* ROC-AUC is 0.145 / 0.116, which is a strong signal read the wrong way
+round, not a weak one), `results/paper/boltz2_signal.md`:
+
+| feature | DRD2 all subset | DRD2 controls (22 / 8) | 5-HT2A all subset | 5-HT2A controls (26 / 4) |
+|---|---|---|---|---|
+| `affinity_pred_value` (lower = tighter) | **0.855** | **0.875** | **0.884** | **0.875** |
+| `affinity_probability_binary` | 0.706 | 0.858 | 0.794 | 0.683 |
+| `ipTM` | 0.459 | 0.591 | 0.581 | 0.760 |
+| `complex_ipLDDT` | 0.401 | 0.494 | 0.556 | 0.490 |
+| `confidence_score` | 0.475 | 0.528 | 0.560 | 0.654 |
+
+- The affinity value has the highest point estimate in every column and is clearly above ipTM and
+  ipLDDT on the full subset. The controls (random molecules chosen without labels) are the
+  unbiased rows, but they hold only 8 and 4 non-binders, so their 0.875 values are imprecise: on
+  DRD2 the binary affinity probability (0.858) is as good, and on 5-HT2A ipTM (0.760) is not
+  distinguishable from 0.875.
+- Pareto fronts of the three-objective replay (in-sample, formula fitted on the subset's own
+  labels): the DRD2 front has 7 members, all binders (7/7), but 86% of the subset are binders, so
+  roughly a third of random 7-member picks would be all binders too; the 5-HT2A front has 19
+  members, 15 of them binders (79%, against 85% in the subset). The fronts are spread along the
+  Boltz-2 Biology objective (DRD2 0.608-1.000, 5-HT2A 0.376-0.998 among front members) while the
+  Physics objective is almost flat there (0.997-1.000 and 0.968-0.982).
+- Planner replay at 60% of the subset evaluated (3 seeds): on DRD2 (front 7) `planner:hvi` and
+  `planner:pareto` recall 0.90 ± 0.07, cheap-only 1.00, random acquisition 0.33 ± 0.18, random
+  sampling 0.59 ± 0.16. On 5-HT2A (front 19) `planner:hvi` recalls 0.75 ± 0.02, cheap-only 0.74,
+  `planner:pareto` 0.67 ± 0.14, random acquisition 0.65 ± 0.02, random sampling 0.57 ± 0.11. That is
+  a tie with cheap-only, not a win (a difference of 0.01 is a fifth of one front member), and
+  cheap-only is ahead at 20% and 40% of the budget; it is also favoured by construction, because
+  the subset is the top of the cheap ranking. What the replay supports is that the planner and
+  cheap-only both recover the front far faster than random sampling, not that the scores predict
+  activity.
+
 ## Install
 
 ```bash
@@ -220,9 +299,10 @@ On synthetic rare-class fixtures (never real results) the fixed method ranks lik
 within 0.01, and identical whenever it keeps the incumbent) and 0.03-0.07 ROC-AUC better than v2
 in the weak-signal regimes; it does **not** beat v1 there. In a strong-signal regime (ROC-AUC
 about 0.88) v2's baseline link was better (about +0.017 ROC-AUC, lower log loss) and the fixed
-method only matched v1. The real effect is measured by re-running Step 4 on Kaggle (the
+method only matched v1. The real effect was measured by re-running Step 4 on Kaggle (the
 ablation methods `formula-baseline`, `formula-no-physics`, `formula-no-metabolites` are in the
-default method list).
+default method list): v3 gives ROC-AUC 0.604 / 0.659 / 0.640 against v2's 0.556 / 0.611 / 0.600
+(see "Results so far").
 Human-GEM metabolite-likeness features (`chemistry.metabolite_*`, identical metabolites excluded)
 are part of the Chemistry layer of every benchmark unless `--no-metabolites` is given.
 
@@ -356,8 +436,12 @@ and reuses that MSA for every ligand; `--boltz-msa-dir` keeps it for later runs.
 scalar features reach the tracked cache, and the planner is replayed with three real objectives. Results: `results/step6_boltz2/<task>/`
 (`selection.csv`, `boltz2_features.csv`, `boltz2_signal.csv`, `objectives.csv`, the benchmark files,
 `planner.*`, `pareto_front.csv`). The subset is a *biased* sample, so its benchmark numbers are not
-estimates for the pool and the planner replay is in-sample; the Boltz-2 / GPU path itself has only
-been exercised through a fake `boltz` executable.
+estimates for the pool and the planner replay is in-sample. The unit tests use a fake `boltz`
+executable; the real path ran on Kaggle (two T4s, one target per run: `--targets drd2`, later
+`--targets 5ht2a` with the same `--out`, which merges the two). `boltz2_signal.csv` carries each
+feature's direction, the directional and the plain ROC-AUC and the class counts;
+`python scripts/run_step6_boltz2_kaggle.py --refresh-reports --out results/step6_boltz2` rewrites it
+and `summary.md` from the tracked `boltz2_features.csv` (nothing is recomputed).
 
 **Publication artifacts** (`scripts/build_paper_artifacts.py`, offline, reads the tracked
 `results/`): `results/paper/` gets the master benchmark table over all five tasks (95% scaffold
@@ -365,9 +449,13 @@ bootstrap intervals), the formula-version table (v1 / v2 / v3) and the paired fe
 ablation table (no Physics, no metabolites, baseline link, hard veto), each as Markdown and
 LaTeX; SVG + PDF figures of the planner efficiency curves (Pareto recall and hypervolume ratio vs.
 compute fraction) and of the 2D / 3D Pareto fronts with the top candidates highlighted
-(`top_candidates_*.md`); and an `index.md` that lists the sources and the caveats (in-sample
+(`top_candidates_*.md`, SMILES in code spans so `[C@H]` / `[N+]` are not read as links); the
+Boltz-2 signal table (`boltz2_signal.md`, directional and plain ROC-AUC with class counts); and an
+`index.md` that lists the sources and the caveats (in-sample
 replays, constant Step 5 Biology objective, biased Step 6 subset). A table or figure whose input
-is missing is skipped and listed. `pip install -e ".[paper]"` for matplotlib.
+is missing is skipped and listed. The 3-D Pareto plots start each axis at the 5th percentile of the
+candidates (every front member stays inside the box) and say on the figure how many dominated
+candidates fall outside it. `pip install -e ".[paper]"` for matplotlib.
 
 Everything on Kaggle goes through one entry point, which also rebuilds `results/paper/` and pushes:
 
@@ -392,9 +480,12 @@ read automatically, so nothing already computed is computed again (`--attached-c
 more; `--dry-run` shows how much is reused). Heavy runs belong on Kaggle: verification here is
 offline `pytest` on tiny fixtures.
 
-Not verified in this repository: the MACE, ESM-2 and Boltz-2 paths of the Kaggle scripts (their
-plan is unit-tested and Boltz-2 is exercised through a fake `boltz` executable; the models were
-never run here), the real ChEMBL / UniProt downloads, the isolated-venv installation of `boltz` (the `uv` route to Python 3.12 included), the `--no_kernels`
-decision on a real T4, the MSA-server reuse against a real boltz, the Kaggle `/kaggle/input` mounts
-themselves (faked with temporary directories), and any full-size real-data run or planner replay (only synthetic pools and tiny fixtures). The
-formula-selection fix was verified on synthetic fixtures only.
+Verified on real hardware (Kaggle, owner-reported and recorded in `results/`): the isolated `boltz`
+venv via `uv` + Python 3.12, `--no_kernels` on a T4, the seed phase followed by one Boltz-2 worker
+per GPU on two T4s, and one shared MSA file collected through the MSA server, for both targets.
+Not verified from this repository: the MACE and ESM-2 paths (their rows come from Kaggle runs), the batch-failure fallback of
+`boltz2` on a real crash (never observed), a single-GPU Step 6 run, the real ChEMBL / UniProt
+downloads from this repository, the Kaggle `/kaggle/input` mounts (faked with temporary
+directories in the tests), and any full-size real-data run from this repository (only synthetic
+pools and tiny fixtures here). The formula-selection fix was verified on synthetic fixtures first,
+then on the Step 4 v3 run above.

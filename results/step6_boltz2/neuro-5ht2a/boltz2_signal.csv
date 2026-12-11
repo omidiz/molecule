@@ -1,7 +1,7 @@
-feature,n_all,roc_auc_all,n_controls,roc_auc_controls
-biology.boltz2_affinity_pred_value,120,0.1155,30,0.125
-biology.boltz2_affinity_probability_binary,120,0.7936,30,0.6827
-biology.boltz2_confidence_score,120,0.5605,30,0.6538
-biology.boltz2_iptm,120,0.5812,30,0.7596
-biology.boltz2_ligand_iptm,120,0.5812,30,0.7596
-biology.boltz2_complex_iplddt,120,0.5561,30,0.4904
+feature,direction,n_all,n_pos_all,n_neg_all,roc_auc_all,directional_roc_auc_all,n_controls,n_pos_controls,n_neg_controls,roc_auc_controls,directional_roc_auc_controls
+biology.boltz2_affinity_pred_value,down,120,102,18,0.1155,0.8845,30,26,4,0.125,0.875
+biology.boltz2_affinity_probability_binary,up,120,102,18,0.7936,0.7936,30,26,4,0.6827,0.6827
+biology.boltz2_confidence_score,up,120,102,18,0.5605,0.5605,30,26,4,0.6538,0.6538
+biology.boltz2_iptm,up,120,102,18,0.5809,0.5809,30,26,4,0.7596,0.7596
+biology.boltz2_ligand_iptm,up,120,102,18,0.5809,0.5809,30,26,4,0.7596,0.7596
+biology.boltz2_complex_iplddt,up,120,102,18,0.5561,0.5561,30,26,4,0.4904,0.4904
