@@ -28,8 +28,13 @@ Built by `scripts/build_paper_artifacts.py` from the tracked `results/`; nothing
 - `fig_pareto2d_step5_planner_neuro-5ht2a.svg`
 - `fig_pareto2d_step5_planner_neuro-drd2.pdf`
 - `fig_pareto2d_step5_planner_neuro-drd2.svg`
+- `fig_pareto2d_step6_boltz2_neuro-5ht2a.pdf`
+- `fig_pareto2d_step6_boltz2_neuro-5ht2a.svg`
 - `fig_pareto2d_step6_boltz2_neuro-drd2.pdf`
 - `fig_pareto2d_step6_boltz2_neuro-drd2.svg`
+- `fig_pareto3d_step6_boltz2_neuro-5ht2a.pdf`
+- `fig_pareto3d_step6_boltz2_neuro-5ht2a.png`
+- `fig_pareto3d_step6_boltz2_neuro-5ht2a.svg`
 - `fig_pareto3d_step6_boltz2_neuro-drd2.pdf`
 - `fig_pareto3d_step6_boltz2_neuro-drd2.png`
 - `fig_pareto3d_step6_boltz2_neuro-drd2.svg`
@@ -46,6 +51,8 @@ Built by `scripts/build_paper_artifacts.py` from the tracked `results/`; nothing
 - `top_candidates_step5_planner_neuro-5ht2a.md`
 - `top_candidates_step5_planner_neuro-drd2.csv`
 - `top_candidates_step5_planner_neuro-drd2.md`
+- `top_candidates_step6_boltz2_neuro-5ht2a.csv`
+- `top_candidates_step6_boltz2_neuro-5ht2a.md`
 - `top_candidates_step6_boltz2_neuro-drd2.csv`
 - `top_candidates_step6_boltz2_neuro-drd2.md`
 

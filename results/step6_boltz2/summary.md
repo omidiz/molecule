@@ -24,3 +24,26 @@ Planner replay over the subset (120 candidates, true front 7, objectives chemist
 | planner:hvi | 0.90 | 1.000 |
 | planner:pareto | 0.90 | 1.000 |
 | planner:random | 0.33 | 0.999 |
+
+## neuro-5ht2a
+
+Pool 1000 molecules (972 selectable); subset 90 top + 30 controls; cheap objectives chemistry, physics.
+
+| Boltz-2 feature | ROC-AUC (all subset) | ROC-AUC (controls only) |
+|---|---|---|
+| biology.boltz2_affinity_pred_value | 0.116 (n=120) | 0.125 (n=30) |
+| biology.boltz2_affinity_probability_binary | 0.794 (n=120) | 0.683 (n=30) |
+| biology.boltz2_confidence_score | 0.560 (n=120) | 0.654 (n=30) |
+| biology.boltz2_iptm | 0.581 (n=120) | 0.760 (n=30) |
+| biology.boltz2_ligand_iptm | 0.581 (n=120) | 0.760 (n=30) |
+| biology.boltz2_complex_iplddt | 0.556 (n=120) | 0.490 (n=30) |
+
+Planner replay over the subset (120 candidates, true front 19, objectives chemistry, physics, biology): recall at 60% evaluated.
+
+| method | recall | hypervolume ratio |
+|---|---|---|
+| baseline:cheap_only | 0.74 | 1.000 |
+| baseline:random | 0.57 | 0.999 |
+| planner:hvi | 0.75 | 1.000 |
+| planner:pareto | 0.67 | 1.000 |
+| planner:random | 0.65 | 1.000 |
