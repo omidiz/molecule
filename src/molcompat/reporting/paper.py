@@ -8,21 +8,27 @@
   bootstrap intervals; ``tasks.{md,tex}`` says which run each row comes from;
 * ``ablation_versions.{md,tex}``: the formula across Step 4 versions; ``ablation_groups.{md,tex}``:
   paired ablations (no Physics, no metabolites, baseline link, hard veto);
+* ``paired_baselines.{md,tex}``: the formula minus QED, CNS MPO4, logistic regression and gradient
+  boosting with the paired intervals stored in each ``benchmark.json``;
+* ``boltz2_signal.{md,tex}``: the Boltz-2 features against the binder label on the Step 6 subsets
+  (directional and plain ROC-AUC); ``boltz2_intervals.{md,tex}``: the same with stratified
+  bootstrap intervals and the paired affinity-minus-ipTM difference (see ``boltz_intervals``);
 * ``fig_planner_efficiency_<experiment>.{svg,pdf}``: Pareto recall and hypervolume ratio against
   the fraction of the pool evaluated by the expensive tier;
 * ``fig_pareto2d_<experiment>_<task>.{svg,pdf}`` and ``fig_pareto3d_...{svg,pdf,png}``: the Pareto
   front with the top candidates highlighted, and ``top_candidates_<experiment>_<task>.{md,csv}``;
 * ``index.md``: what was built from which runs, and the caveats that belong with every figure.
 
-Nothing is recomputed and nothing is invented: a table or figure whose input is missing is
-skipped and listed in ``index.md`` with the reason."""
+Nothing is re-run and nothing is invented: a table or figure whose input is missing is skipped
+and listed in ``index.md`` with the reason. The one computation is the seeded bootstrap of
+``boltz2_intervals`` over the tracked per-molecule ``boltz2_features.csv``."""
 
 import csv
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from molcompat.reporting import figures, tables
+from molcompat.reporting import boltz_intervals, figures, tables
 
 PLANNER_NOTE = (
     "Replay over precomputed scores of a formula fitted on the pool's own labels (in-sample): it "
@@ -43,6 +49,10 @@ CAVEATS = {
         "binder label is below 0.5 when it works; `results/step6_boltz2/summary.md` reports the "
         "directional ROC-AUC (1 minus the plain one for that feature) next to it, with the class "
         "counts: the controls hold only a handful of non-binders, so those values are imprecise.",
+        "`boltz2_intervals` puts stratified-bootstrap intervals on those values: they resample "
+        "molecules, not scaffolds, and the controls hold 4-8 non-binders, so they are rough "
+        "guides. Whether the Step 6 molecules appear in Boltz-2's own training data was not "
+        "checked, so the signal is not evidence of zero-shot generalization.",
         "The 3-D Pareto figures start each axis at the 5th percentile of the candidates (every "
         "front member is always inside the box); the caption on each figure counts the dominated "
         "candidates left outside it.",
@@ -104,6 +114,12 @@ def build_tables(runs: list[tables.Run], out: Path, report: PaperReport) -> dict
         out,
         tables.ablation_table(runs),
         "ablation_groups: no Step 4 results",
+    )
+    _table(
+        report,
+        out,
+        tables.baseline_paired_table(chosen),
+        "paired_baselines: no benchmark.json with paired differences against the formula",
     )
     return chosen
 
@@ -251,7 +267,9 @@ def write_index(
         "# Publication artifacts",
         "",
         "Built by `scripts/build_paper_artifacts.py` from the tracked `results/`; nothing here is "
-        "recomputed or invented, and a missing input skips its table or figure (listed below).",
+        "re-run or invented, and a missing input skips its table or figure (listed below). The one "
+        "computation is the seeded bootstrap behind `boltz2_intervals`, over the tracked "
+        "per-molecule `boltz2_features.csv`.",
         "",
         "## Sources",
         "",
@@ -295,6 +313,9 @@ def build_paper(
     signal, signal_problems = tables.boltz_signal_table(results)
     report.problems.extend(signal_problems)
     _table(report, out, signal, "boltz2_signal: no Step 6 boltz2_signal.csv found")
+    intervals, interval_problems = boltz_intervals.interval_table(results)
+    report.problems.extend(interval_problems)
+    _table(report, out, intervals, "boltz2_intervals: no Step 6 boltz2_features.csv found")
     caveats: dict[str, list[str]] = {}
     if make_figures:
         caveats = build_figures(results, out, report, top, dpi)

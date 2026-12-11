@@ -574,3 +574,76 @@ def ablation_table(runs: Sequence[Run]) -> Table | None:
         )
         return Table("ablation_groups", "Feature-group and link ablations", header, [], notes)
     return Table("ablation_groups", "Feature-group and link ablations", header, rows, notes, rules)
+
+
+# --- the formula against the baselines -------------------------------------------------------
+
+#: The methods the formula is compared with in the paired table (in this order).
+PAIRED_BASELINES = ("qed", "cns_mpo4", "logreg", "gbm")
+#: ``(key in paired_vs_reference, column header)``; every entry is the formula minus the method.
+PAIRED_METRICS = (
+    ("roc_auc", "Δ ROC-AUC"),
+    ("pr_auc", "Δ PR-AUC (compatible)"),
+    ("pr_auc_neg", "Δ PR-AUC (incompatible)"),
+    ("log_loss", "Δ Log loss"),
+)
+
+
+def baseline_paired_table(chosen: dict[str, Run]) -> Table | None:
+    """The formula minus each baseline (QED, CNS MPO4, logistic regression, gradient boosting) on
+    every task, with the paired 95% scaffold-cluster bootstrap interval stored in
+    ``benchmark.json`` (``paired_vs_reference``; the reference is the formula, so a stored
+    difference is already ``formula - method`` and is NOT sign-flipped here, unlike the ablation
+    table, which reports ``variant - formula``). ``None`` when no run has such a comparison."""
+    header = ["Task", "Baseline", *[label for _, label in PAIRED_METRICS]]
+    rows: list[list[Cell]] = []
+    rules: set[int] = set()
+    for task in ordered_tasks(chosen):
+        run = chosen[task]
+        if run.data.get("reference") != "formula":
+            continue
+        paired = run.data.get("paired_vs_reference", {})
+        first = True
+        for method in PAIRED_BASELINES:
+            if method not in paired:
+                continue
+            cells = []
+            for key, _ in PAIRED_METRICS:
+                entry = paired[method].get(key)
+                complete = isinstance(entry, dict) and all(
+                    k in entry for k in ("diff", "low", "high")
+                )
+                cells.append(paired_cell(entry, flip=False) if complete else Cell("n/a", "n/a"))
+            rows.append(
+                [
+                    Cell.text(TASK_LABELS.get(task, task) if first else ""),
+                    label_cell(method),
+                    *cells,
+                ]
+            )
+            first = False
+        if not first:
+            rules.add(len(rows) - 1)
+    if not rows:
+        return None
+    return Table(
+        "paired_baselines",
+        "The formula against the baselines: paired differences",
+        header,
+        rows,
+        [
+            "Each cell is the formula minus the baseline, from the same scaffold-cluster bootstrap "
+            "resamples (95% interval, paired). * marks an interval that excludes 0.",
+            "Read the sign by metric: for the three AUCs a positive value means the formula "
+            "ranks better, for log loss a negative value does. QED and CNS MPO4 are fixed scores; "
+            "logistic regression and gradient boosting are fitted on the same feature table as "
+            "the formula.",
+            "The intervals resample scaffolds of the out-of-fold predictions (the models are not "
+            "refitted per resample), so they reflect test-set sampling only, from one 5-fold "
+            "partition per task. No correction for multiple comparisons is applied across tasks, "
+            "baselines and metrics: a lone * is suggestive, not confirmed.",
+            "The labels are proxies (see the master table), so a difference is a difference in "
+            "ranking those labels, not in compatibility.",
+        ],
+        rules,
+    )

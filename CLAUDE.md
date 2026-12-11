@@ -154,12 +154,15 @@ python scripts/build_paper_artifacts.py       # tables (md/tex) + figures (svg/p
   random controls, label-blind) for Step 6. `src/molcompat/backends/biology/boltz_env.py`:
   `ensure_boltz_env` / `resolve_boltz_command` (Boltz-2 in an isolated venv, never the notebook's).
 - `src/molcompat/reporting/`: `tables` (master benchmark table, version and ablation tables, the
-  Boltz-2 signal table; md + LaTeX from one structure), `figures` (planner efficiency, 2D / 3D
+  Boltz-2 signal table, the paired formula-vs-baselines table; md + LaTeX from one structure),
+  `boltz_intervals` (seeded stratified-bootstrap 95% intervals of the directional Boltz-2 ROC-AUC
+  and the paired affinity-minus-ipTM difference, from the tracked `boltz2_features.csv`, checked
+  against `boltz2_signal.csv`; molecules, not scaffolds, are resampled), `figures` (planner efficiency, 2D / 3D
   Pareto plots; deterministic svg / pdf, font pinned to DejaVu Sans; the 3D view is cropped by
   `zoom_box` to the 5th percentile per axis, front members always inside, and the figure states
   how many dominated candidates fall outside), `paper.build_paper` (what
   `scripts/build_paper_artifacts.py` calls; SMILES go into Markdown tables as code spans via
-  `code_span`). Reads tracked `results/` only; nothing is recomputed.
+  `code_span`). Reads tracked `results/` only; the one computation is that seeded bootstrap.
 - `scripts/`: Kaggle entry points (`kaggle_run.py`, `run_step4_kaggle.py`, `run_step5_kaggle.py`,
   `run_step6_boltz2_kaggle.py`, `kaggle_push_results.py`) and `build_paper_artifacts.py`; they are
   tested by importing them from `tests/`. `results/<experiment>/`: small tracked outputs;
@@ -264,6 +267,10 @@ python scripts/build_paper_artifacts.py       # tables (md/tex) + figures (svg/p
 - Paper artifacts (`results/paper/`): built from tracked results, never invented. Bold in the
   master table is the best point estimate, not a significance claim; the ablation table uses the
   paired intervals. Version differences (v1 / v2 / v3) come from separate runs and are not paired.
+  `paired_baselines` shows the stored formula-minus-baseline differences unflipped (the ablation
+  table flips them to variant-minus-formula). `boltz2_intervals` resamples molecules, not
+  scaffolds, and shows unrounded values (one cell differs from `boltz2_signal` in the last digit
+  because the signal file stores four decimals; the table says which).
 - Heavy scripts take one cache root PER TARGET for target / pair backends (their worker files are
   named by shard number only); molecule-scope backends share one root across tasks.
 - No hardcoded paths: use `molcompat.runtime.data_dir()` / `output_dir()`.

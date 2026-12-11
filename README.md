@@ -81,6 +81,13 @@ round, not a weak one), `results/paper/boltz2_signal.md`:
   unbiased rows, but they hold only 8 and 4 non-binders, so their 0.875 values are imprecise: on
   DRD2 the binary affinity probability (0.858) is as good, and on 5-HT2A ipTM (0.760) is not
   distinguishable from 0.875.
+- With 95% stratified-bootstrap intervals (`results/paper/boltz2_intervals.md`; molecules are
+  resampled one by one, not by scaffold, so they are probably too narrow): the affinity value minus
+  ipTM, paired on the same resamples, is +0.40 [+0.23, +0.56] (DRD2) and +0.30 [+0.13, +0.47]
+  (5-HT2A) on the full subsets, but only +0.28 [-0.01, +0.57] and +0.12 [-0.17, +0.40] on the
+  controls, whose intervals include 0. That table shows 0.885 where the table above shows 0.884 for
+  the 5-HT2A full-subset affinity value: the exact value is 0.88453, the signal file stores 0.8845,
+  and rounding that a second time gives 0.884.
 - Pareto fronts of the three-objective replay (in-sample, formula fitted on the subset's own
   labels): the DRD2 front has 7 members, all binders (7/7), but 86% of the subset are binders, so
   roughly a third of random 7-member picks would be all binders too; the 5-HT2A front has 19
@@ -479,8 +486,12 @@ ablation table (no Physics, no metabolites, baseline link, hard veto), each as M
 LaTeX; SVG + PDF figures of the planner efficiency curves (Pareto recall and hypervolume ratio vs.
 compute fraction) and of the 2D / 3D Pareto fronts with the top candidates highlighted
 (`top_candidates_*.md`, SMILES in code spans so `[C@H]` / `[N+]` are not read as links); the
-Boltz-2 signal table (`boltz2_signal.md`, directional and plain ROC-AUC with class counts); and an
-`index.md` that lists the sources and the caveats (in-sample
+Boltz-2 signal table (`boltz2_signal.md`, directional and plain ROC-AUC with class counts); the
+paired differences of the formula against QED, CNS MPO4, logistic regression and gradient boosting
+(`paired_baselines.md`, from the paired intervals stored in each `benchmark.json`); the Boltz-2
+signal table with 95% stratified-bootstrap intervals and the paired affinity-minus-ipTM difference
+(`boltz2_intervals.md`; the one computation in the build: a seeded bootstrap over the tracked
+`boltz2_features.csv`, checked against `boltz2_signal.csv`); and an `index.md` that lists the sources and the caveats (in-sample
 replays, constant Step 5 Biology objective, biased Step 6 subset). A table or figure whose input
 is missing is skipped and listed. The 3-D Pareto plots start each axis at the 5th percentile of the
 candidates (every front member stays inside the box) and say on the figure how many dominated

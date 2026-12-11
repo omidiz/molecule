@@ -1,6 +1,6 @@
 # Publication artifacts
 
-Built by `scripts/build_paper_artifacts.py` from the tracked `results/`; nothing here is recomputed or invented, and a missing input skips its table or figure (listed below).
+Built by `scripts/build_paper_artifacts.py` from the tracked `results/`; nothing here is re-run or invented, and a missing input skips its table or figure (listed below). The one computation is the seeded bootstrap behind `boltz2_intervals`, over the tracked per-molecule `boltz2_features.csv`.
 
 ## Sources
 
@@ -18,6 +18,7 @@ Built by `scripts/build_paper_artifacts.py` from the tracked `results/`; nothing
 - neuro-5ht2a: constant objective(s) biology.
 - Step 6 subsets: the top of the cheap Pareto ranking plus random controls, so a BIASED sample, with Boltz-2 run on that subset only. Benchmark numbers on it are not estimates for the pool and are left out of the master table.
 - Boltz-2 `affinity_pred_value` is lower-is-better, so its PLAIN ROC-AUC against the binder label is below 0.5 when it works; `results/step6_boltz2/summary.md` reports the directional ROC-AUC (1 minus the plain one for that feature) next to it, with the class counts: the controls hold only a handful of non-binders, so those values are imprecise.
+- `boltz2_intervals` puts stratified-bootstrap intervals on those values: they resample molecules, not scaffolds, and the controls hold 4-8 non-binders, so they are rough guides. Whether the Step 6 molecules appear in Boltz-2's own training data was not checked, so the signal is not evidence of zero-shot generalization.
 - The 3-D Pareto figures start each axis at the 5th percentile of the candidates (every front member is always inside the box); the caption on each figure counts the dominated candidates left outside it.
 
 ## Files
@@ -26,6 +27,8 @@ Built by `scripts/build_paper_artifacts.py` from the tracked `results/`; nothing
 - `ablation_groups.tex`
 - `ablation_versions.md`
 - `ablation_versions.tex`
+- `boltz2_intervals.md`
+- `boltz2_intervals.tex`
 - `boltz2_signal.md`
 - `boltz2_signal.tex`
 - `fig_pareto2d_step5_planner_neuro-5ht2a.pdf`
@@ -49,6 +52,8 @@ Built by `scripts/build_paper_artifacts.py` from the tracked `results/`; nothing
 - `master_benchmark.csv`
 - `master_benchmark.md`
 - `master_benchmark.tex`
+- `paired_baselines.md`
+- `paired_baselines.tex`
 - `tasks.md`
 - `tasks.tex`
 - `top_candidates_step5_planner_neuro-5ht2a.csv`

@@ -90,6 +90,15 @@ hypervolume ratio 0.999 against 0.643.
   `index.md` carry the caveats (in-sample replays, constant Step 5 Biology objective, biased Step 6
   subset, plain vs directional ROC-AUC, 3-D plots cropped at the 5th percentile with the cropped
   count on the figure).
+- `paired_baselines.md` (formula minus QED, CNS MPO4, logreg, gbm, paired scaffold-bootstrap
+  intervals) and `boltz2_intervals.md` (stratified-bootstrap intervals on the Step 6 signal, molecule
+  resampling, so probably too narrow) complete the statistics; neither has a multiplicity correction.
+- Step 6 ran `logreg` (not `gbm`) next to the formula, QED and CNS MPO4, and it is fitted on ALL 43
+  feature columns of the subset (24 Chemistry, 13 Physics, 6 Boltz-2: `affinity_pred_value`,
+  `affinity_probability_binary`, `confidence_score`, `iptm`, `ligand_iptm`, `complex_iplddt`), so
+  it sees Boltz-2. Its Step 6 AUC is a mean over 3 folds on a biased subset; the single-feature
+  directional AUCs of the signal table are pooled over rows: do not set them side by side as if
+  comparable.
 - Report fold spread and say when a difference is not supported; Step 6 numbers are never pool
   estimates; the neuro binder cut-offs (pChEMBL) are working defaults.
 - The 2-D and planner-efficiency figures were built with matplotlib 3.10.0 on Kaggle, the 3-D
