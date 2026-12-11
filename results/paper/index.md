@@ -67,5 +67,6 @@ Built by `scripts/build_paper_artifacts.py` from the tracked `results/`; nothing
 
 ## Skipped
 
+- fingerprint_baselines: no results/fingerprint_baselines/ yet (python scripts/kaggle_run.py --stage baselines)
 - pareto/step5_planner/neuro-5ht2a/3d: needs three varying objectives, found 2 (chemistry, physics)
 - pareto/step5_planner/neuro-drd2/3d: needs three varying objectives, found 2 (chemistry, physics)

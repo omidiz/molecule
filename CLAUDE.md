@@ -40,7 +40,9 @@ To save Claude Code usage and limits, the scope of local verification is deliber
    the environment or Kaggle Secrets (never printed, never in argv or `.git/config`, never
    committed). It skips (with a warning) any file over 25 MB and refuses anything that is not a
    whitelisted lightweight format. `scripts/kaggle_run.py --stage step4|step5|step6|all` is the
-   one entry point on Kaggle: setup checks, the stage runners, cache export, push.
+   one entry point on Kaggle: setup checks, the stage runners, cache export, push. `--stage
+   baselines` (CPU-only fingerprint baselines on the tracked Step 4 / 5 predictions) is also run
+   there; it is not part of `all`.
 4. Say plainly in reports what was NOT run here (the real-data and GPU paths) and what was
    verified only on fixtures. Never present fixture numbers as results.
 
@@ -63,6 +65,8 @@ python scripts/run_step4_kaggle.py --dry-run   # Kaggle: full Step 4 benchmark (
 python scripts/run_step5_kaggle.py --dry-run   # Kaggle: Step 5 neuro benchmark + planner replay
 python scripts/run_step6_boltz2_kaggle.py --dry-run   # Kaggle: Boltz-2 on a bounded subset, 3-objective replay
 python scripts/kaggle_run.py --stage all --dry-run   # Kaggle: setup + every stage + export + push, one command
+python scripts/kaggle_run.py --stage baselines --dry-run   # Kaggle, CPU only: ECFP4 + Tanimoto baselines on the tracked splits (plan + alignment check)
+python scripts/run_fingerprint_baselines.py --smoke   # the same runner, tiny plumbing check -> results/_smoke/baselines
 python scripts/kaggle_push_results.py --dry-run   # Kaggle: what would be pushed from results/ + artifacts/
 python scripts/build_paper_artifacts.py       # tables (md/tex) + figures (svg/pdf) from results/ -> results/paper/
 ```
@@ -119,6 +123,15 @@ python scripts/build_paper_artifacts.py       # tables (md/tex) + figures (svg/p
   compatible), `table` (`FeatureTable`, `build_table`), `methods` (qed, cns_mpo4,
   formula, logreg, gbm, symbolic, prevalence), `cv` (nested scaffold CV), `report`, `pipeline`
   (what `molcompat train` / `evaluate` and the Kaggle script call).
+  `fingerprint` (`ecfp4-logreg`: Morgan radius 2, 2048 bits + L2 logistic regression with `C` by an
+  inner scaffold CV; `tanimoto-nn`: max ECFP4 Tanimoto to the TRAINING compatible molecules, a
+  molecule never its own neighbour; both read `FeatureTable.smiles` only; registered in
+  `methods.FINGERPRINT_METHODS`, not in the defaults) and `baselines` (runs them on the tracked
+  Step 4 v3 / Step 5 splits: `load_tracked` reads `oof_predictions.csv` + `benchmark.json`,
+  `check_alignment` proves the rows and rebuilt scaffold folds are the benchmark's before anything
+  is paired, the tracked `formula` / `logreg` predictions enter `run_cv` read-only as
+  `TrackedPredictions`, `check_pairing` reproduces the tracked logreg interval, `run_task` writes
+  `results/fingerprint_baselines/<task>/` and refuses to write into the tracked experiments).
 - `src/molcompat/optimization.py`: Pareto ranking for maximized objectives (`non_dominated_sort`,
   `crowding_distance`, `pareto_ranking`, `nsga2_select`) and exact `hypervolume` (+ contributions,
   improvement); `pareto.py` keeps the plain `non_dominated_mask`.
@@ -163,8 +176,13 @@ python scripts/build_paper_artifacts.py       # tables (md/tex) + figures (svg/p
   how many dominated candidates fall outside), `paper.build_paper` (what
   `scripts/build_paper_artifacts.py` calls; SMILES go into Markdown tables as code spans via
   `code_span`). Reads tracked `results/` only; the one computation is that seeded bootstrap.
+  `tables.fingerprint_runs` merges the two ECFP4 rows of `results/fingerprint_baselines/` into the
+  master and paired tables only when that run matches the chosen Step 4 / 5 run (same molecules,
+  folds, seed, resamples and formula ROC-AUC; else a reported problem and left out); absent, the
+  tables are unchanged and `index.md` lists it as skipped.
 - `scripts/`: Kaggle entry points (`kaggle_run.py`, `run_step4_kaggle.py`, `run_step5_kaggle.py`,
-  `run_step6_boltz2_kaggle.py`, `kaggle_push_results.py`) and `build_paper_artifacts.py`; they are
+  `run_step6_boltz2_kaggle.py`, `run_fingerprint_baselines.py` (CPU only), `kaggle_push_results.py`)
+  and `build_paper_artifacts.py`; they are
   tested by importing them from `tests/`. `results/<experiment>/`: small tracked outputs;
   `results/paper/`: the publication tables and figures.
 - `src/molcompat/chem/`: RDKit helpers (`standardize`, `scaffold`, `descriptors`, `alerts`,
@@ -264,6 +282,17 @@ python scripts/build_paper_artifacts.py       # tables (md/tex) + figures (svg/p
   report both and the counts, since the controls hold only a handful of non-binders.
   `--refresh-reports --out results/step6_boltz2` rewrites that file and `summary.md` from the tracked
   `boltz2_features.csv` without any recomputation.
+- Fingerprint baselines (`results/fingerprint_baselines/`): run on the tracked splits, never on a
+  re-derived partition: `check_alignment` must pass first (a failure writes nothing); the tracked
+  formula is read back, not refitted; the outputs of `step4_v3_benchmark` / `step5_planner` are
+  never written. `tanimoto-nn` on ClinTox / approved-withdrawn measures similarity to the MAJORITY
+  class (label 1): say so. Scaffold folds do not remove close analogues with other scaffolds.
+  Fixture runs (192 synthetic molecules) are plumbing, never results; the real numbers come from
+  the Kaggle `--stage baselines` run.
+- Boltz-2 and its training data: the affinity head was trained on public affinity data including
+  ChEMBL and BindingDB with an unpublished filtered record list (Passaro et al., 2025; the
+  owner's literature check), so overlap with the ChEMBL-derived DRD2 / 5-HT2A subsets cannot be
+  ruled out: never call Step 6 "zero-shot".
 - Paper artifacts (`results/paper/`): built from tracked results, never invented. Bold in the
   master table is the best point estimate, not a significance claim; the ablation table uses the
   paired intervals. Version differences (v1 / v2 / v3) come from separate runs and are not paired.

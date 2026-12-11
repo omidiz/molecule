@@ -433,6 +433,17 @@ warning; weights, logs and raw Boltz MSA / CIF are never tracked):
 !cd molecule && python scripts/kaggle_run.py --stage step4           # or step5, step6, all
 ```
 
+`--stage baselines` is a fifth, CPU-only stage that is not part of `all`: ECFP4 + logistic
+regression and nearest-active Tanimoto on the tracked Step 4 v3 / Step 5 scaffold folds (it reads
+their `oof_predictions.csv`; no dataset, GPU or feature cache), paired against the tracked formula
+into `results/fingerprint_baselines/`. It checks that the rebuilt folds are the benchmark's before
+it fits anything. **Status: implemented and tested on fixtures; not yet run on Kaggle.**
+
+```python
+!cd molecule && python scripts/kaggle_run.py --stage baselines --dry-run   # plan + alignment check
+!cd molecule && python scripts/kaggle_run.py --stage baselines             # fit, rebuild results/paper, push
+```
+
 `artifacts/cache/<backend>/shards/shard_<step>/...` holds compact feature caches (`rdkit_strain`,
 `mace`, `esm2`, scalar `boltz2` features; immutable per-step files, only new rows are exported) and
 `artifacts/snapshots/` the compact dataset snapshots (ClinTox, ChEMBL approved drugs, DRD2 / 5-HT2A
@@ -488,7 +499,9 @@ compute fraction) and of the 2D / 3D Pareto fronts with the top candidates highl
 (`top_candidates_*.md`, SMILES in code spans so `[C@H]` / `[N+]` are not read as links); the
 Boltz-2 signal table (`boltz2_signal.md`, directional and plain ROC-AUC with class counts); the
 paired differences of the formula against QED, CNS MPO4, logistic regression and gradient boosting
-(`paired_baselines.md`, from the paired intervals stored in each `benchmark.json`); the Boltz-2
+(`paired_baselines.md`, from the paired intervals stored in each `benchmark.json`; once
+`results/fingerprint_baselines/` exists, the master and paired tables also carry the two ECFP4
+baselines); the Boltz-2
 signal table with 95% stratified-bootstrap intervals and the paired affinity-minus-ipTM difference
 (`boltz2_intervals.md`; the one computation in the build: a seeded bootstrap over the tracked
 `boltz2_features.csv`, checked against `boltz2_signal.csv`); and an `index.md` that lists the sources and the caveats (in-sample

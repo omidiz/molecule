@@ -10,6 +10,11 @@
   paired ablations (no Physics, no metabolites, baseline link, hard veto);
 * ``paired_baselines.{md,tex}``: the formula minus QED, CNS MPO4, logistic regression and gradient
   boosting with the paired intervals stored in each ``benchmark.json``;
+* once ``scripts/kaggle_run.py --stage baselines`` has written ``results/fingerprint_baselines/``,
+  the master and paired tables also carry the two ECFP4 baselines (``ecfp4-logreg``,
+  ``tanimoto-nn``) of every task whose fingerprint run matches the chosen Step 4 / Step 5 run; a
+  stale run is reported under "Unreadable inputs" and left out, and without the directory
+  everything else is built as before;
 * ``boltz2_signal.{md,tex}``: the Boltz-2 features against the binder label on the Step 6 subsets
   (directional and plain ROC-AUC); ``boltz2_intervals.{md,tex}``: the same with stratified
   bootstrap intervals and the paired affinity-minus-ipTM difference (see ``boltz_intervals``);
@@ -36,6 +41,19 @@ PLANNER_NOTE = (
     "evaluation, not that the scores predict activity."
 )
 CAVEATS = {
+    "fingerprint_baselines": (
+        "ECFP4 baselines (Morgan radius 2, 2048 bits): fitted on the SMILES only, on the same "
+        "molecules and 5 scaffold folds as the Step 4 / Step 5 run, and paired with the tracked "
+        "formula's out-of-fold predictions (read back, not refitted) over the same bootstrap "
+        "resamples. The neuro pool is the 1000-molecule Step 5 sample.",
+        "`tanimoto-nn` scores a molecule by its highest ECFP4 Tanimoto similarity to the "
+        "training-fold molecules of the compatible class (label 1; the majority class on the "
+        "ClinTox and approved-vs-withdrawn tasks, where it is weak by construction); the AUCs use "
+        "the raw similarity and its Brier, log loss and ECE use a Platt calibration fitted on "
+        "the training fold.",
+        "Scaffold-grouped folds keep each Murcko scaffold on one side of a split but not close "
+        "analogues with another scaffold, which can favour similarity-based methods.",
+    ),
     "step5_planner": (
         "Step 5 pools: one target per task, so the ESM-2 Biology objective is the same for every "
         "molecule and carries no ranking information; Boltz-2 (Step 6) is what varies per "
@@ -68,6 +86,7 @@ class PaperReport:
     written: list[Path] = field(default_factory=list)
     skipped: dict[str, str] = field(default_factory=dict)
     problems: list[str] = field(default_factory=list)
+    fingerprints: list[str] = field(default_factory=list)  # tasks whose ECFP4 rows were merged
 
     def to_dict(self) -> dict:
         return {
@@ -75,6 +94,7 @@ class PaperReport:
             "written": [str(p) for p in self.written],
             "skipped": self.skipped,
             "problems": self.problems,
+            "fingerprints": self.fingerprints,
         }
 
 
@@ -100,9 +120,15 @@ def build_tables(runs: list[tables.Run], out: Path, report: PaperReport) -> dict
     if not chosen:
         report.skipped["master_benchmark"] = "no benchmark.json found under results/"
         return chosen
-    _table(report, out, tables.master_table(chosen), "master_benchmark")
+    fingerprints, fingerprint_problems = tables.fingerprint_runs(runs, chosen)
+    report.problems.extend(fingerprint_problems)
+    if not fingerprints and not fingerprint_problems:
+        report.skipped["fingerprint_baselines"] = (
+            "no results/fingerprint_baselines/ yet (python scripts/kaggle_run.py --stage baselines)"
+        )
+    _table(report, out, tables.master_table(chosen, fingerprints), "master_benchmark")
     _table(report, out, tables.tasks_table(chosen), "tasks")
-    report.written.append(tables.master_csv(chosen, out / "master_benchmark.csv"))
+    report.written.append(tables.master_csv(chosen, out / "master_benchmark.csv", fingerprints))
     _table(
         report,
         out,
@@ -118,9 +144,10 @@ def build_tables(runs: list[tables.Run], out: Path, report: PaperReport) -> dict
     _table(
         report,
         out,
-        tables.baseline_paired_table(chosen),
+        tables.baseline_paired_table(chosen, fingerprints),
         "paired_baselines: no benchmark.json with paired differences against the formula",
     )
+    report.fingerprints = sorted(fingerprints)
     return chosen
 
 
@@ -277,7 +304,15 @@ def write_index(
     for task in tables.ordered_tasks(chosen):
         run = chosen[task]
         lines.append(f"- {task}: `results/{run.experiment}/{task}/benchmark.json`")
+    for task in report.fingerprints:
+        lines.append(
+            f"- {task} (ECFP4 baselines): "
+            f"`results/{tables.FINGERPRINT_EXPERIMENT}/{task}/benchmark.json`"
+        )
     lines += ["", "## Caveats that go with the figures", "", f"- {PLANNER_NOTE}"]
+    caveats = dict(caveats)
+    if report.fingerprints:
+        caveats[tables.FINGERPRINT_EXPERIMENT] = list(CAVEATS[tables.FINGERPRINT_EXPERIMENT])
     for notes in (caveats[name] for name in sorted(caveats)):
         lines += [f"- {n}" for n in notes]
     lines += ["", "## Files", ""]

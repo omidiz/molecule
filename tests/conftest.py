@@ -189,3 +189,87 @@ def make_table():
         )
 
     return _make
+
+
+@pytest.fixture(scope="session")
+def ecfp_rows():
+    """192 distinct real molecules (16 ring systems x 12 acyclic substituents) with their Murcko
+    scaffold and a label that depends on the SUBSTITUENT (polar -> mostly 1), so a fingerprint
+    model can learn it across scaffolds. RDKit needed. Synthetic, not a dataset: plumbing only."""
+    pytest.importorskip("rdkit")
+    import numpy as np
+    from rdkit import Chem
+
+    from molcompat.chem.scaffold import murcko_scaffold
+
+    cores = [
+        "c1ccccc1", "c1ccncc1", "c1cncnc1", "c1ccsc1", "c1ccoc1", "C1CCCCC1", "c1ccc2ccccc2c1",
+        "c1ccc2[nH]ccc2c1", "c1ccc2ncccc2c1", "C1CCNCC1", "c1cc[nH]c1", "c1c[nH]cn1", "C1CCOCC1",
+        "c1ccc2occc2c1", "C1CCCC1", "c1ccc(cc1)-c1ccccc1",
+    ]  # fmt: skip
+    groups_r = ["C", "CC", "CCC", "F", "Cl", "CC(C)C", "O", "N", "OC", "C(=O)O", "N#C", "S"]
+    polar = {"O", "N", "OC", "C(=O)O", "N#C", "S"}
+    rng = np.random.default_rng(0)
+    smiles, scaffolds, labels = [], [], []
+    for core in cores:
+        for r in groups_r:
+            raw = r + core
+            smiles.append(Chem.MolToSmiles(Chem.MolFromSmiles(raw)))
+            scaffolds.append(murcko_scaffold(raw))
+            labels.append(float(rng.random() < (0.85 if r in polar else 0.15)))
+    return tuple(smiles), tuple(scaffolds), np.array(labels)
+
+
+@pytest.fixture
+def make_tracked(ecfp_rows):
+    """Write a tracked benchmark run like the Kaggle ones (``benchmark.json`` + the
+    ``oof_predictions.csv``) for the synthetic ``ecfp_rows``: a tracked ``formula`` and ``logreg``
+    (stored predictions read back through ``TrackedPredictions``) and a score method ``qed``,
+    scaffold 5-fold, seed 0, reference ``formula``. Returns the task directory."""
+    import numpy as np
+
+    from molcompat.benchmark.baselines import TrackedPredictions
+    from molcompat.benchmark.cv import run_cv
+    from molcompat.benchmark.methods import Fitted, Method
+    from molcompat.benchmark.report import write_results
+    from molcompat.benchmark.table import FeatureTable
+
+    class HeteroatomScore(Method):
+        """A score method: the number of N / O / S atoms (a stand-in for QED)."""
+
+        kind = "score"
+
+        def __init__(self):
+            object.__setattr__(self, "name", "qed")
+
+        def fit(self, train, seed):
+            return Fitted(
+                lambda t: np.array([sum(c in "NOS" for c in s) + 0.01 * len(s) for s in t.smiles])
+            )
+
+    def make(root, experiment="step4_v3_benchmark", task="clintox-tox", n_boot=40, seed=0):
+        smiles, groups, y = ecfp_rows
+        n = len(y)
+        rng = np.random.default_rng(5)
+        formula = np.clip(0.5 + (y - 0.5) * 0.5 + rng.normal(0, 0.2, n), 0.01, 0.99)
+        logreg = np.clip(0.5 + (y - 0.5) * 0.3 + rng.normal(0, 0.25, n), 0.01, 0.99)
+        table = FeatureTable((), np.empty((n, 0)), y, groups, np.zeros(n), smiles)
+        result = run_cv(
+            table,
+            [
+                TrackedPredictions("formula", dict(zip(smiles, formula, strict=True))),
+                TrackedPredictions("logreg", dict(zip(smiles, logreg, strict=True))),
+                HeteroatomScore(),
+            ],
+            task=task,
+            n_splits=5,
+            seed=seed,
+            n_boot=n_boot,
+            reference="formula",
+            n_jobs=1,
+        )
+        directory = root / experiment / task
+        write_results(result, table, directory)
+        return directory
+
+    return make

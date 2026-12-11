@@ -42,6 +42,8 @@ METHOD_ORDER = (
     "formula-no-metabolites",
     "logreg",
     "gbm",
+    "ecfp4-logreg",
+    "tanimoto-nn",
     "symbolic",
 )
 METHOD_LABELS = {
@@ -55,6 +57,8 @@ METHOD_LABELS = {
     "formula-no-metabolites": "Formula without metabolites",
     "logreg": "Logistic regression",
     "gbm": "Gradient boosting",
+    "ecfp4-logreg": "ECFP4 + logistic regression",
+    "tanimoto-nn": "Nearest-active Tanimoto (ECFP4)",
     "symbolic": "Symbolic regression",
 }
 ABLATIONS = ("formula-no-physics", "formula-no-metabolites", "formula-baseline", "formula-hard")
@@ -67,6 +71,14 @@ VERSION_LABELS = {
 }
 #: Experiments whose benchmark is on a hand-picked subset: never in the master table.
 BIASED_EXPERIMENTS = ("step6_boltz2",)
+#: ``scripts/run_fingerprint_baselines.py`` writes here: the two fingerprint methods fitted on the
+#: tracked Step 4 / Step 5 splits, with the tracked formula read back as the paired reference.
+#: Its runs never represent a task; their fingerprint rows are merged into the tables.
+FINGERPRINT_EXPERIMENT = "fingerprint_baselines"
+FINGERPRINT_METHODS = ("ecfp4-logreg", "tanimoto-nn")  # == benchmark.methods.FINGERPRINT_METHODS
+#: What a fingerprint run must share with the run it is merged next to (else it is stale).
+FINGERPRINT_SAME = ("n_samples", "n_compatible", "n_scaffolds", "n_splits", "seed", "n_boot")
+FINGERPRINT_TOLERANCE = 1e-3  # the tracked formula's ROC-AUC, as re-read from the oof file
 _STEP4 = re.compile(r"^step4(?:_v(\d+))?_benchmark$")
 
 
@@ -126,7 +138,7 @@ def primary_runs(runs: Iterable[Run]) -> dict[str, Run]:
     the Step 5 pool for the neuro tasks. Subset benchmarks (Step 6) never represent a task."""
     chosen: dict[str, Run] = {}
     for run in runs:
-        if run.experiment in BIASED_EXPERIMENTS:
+        if run.experiment in BIASED_EXPERIMENTS or run.experiment == FINGERPRINT_EXPERIMENT:
             continue
         held = chosen.get(run.task)
         if held is None or _rank(run) > _rank(held):
@@ -138,6 +150,59 @@ def _rank(run: Run) -> tuple[int, int, str]:
     if run.step4_version is not None:
         return (2, run.step4_version, run.experiment)
     return (1, 1 if run.experiment == "step5_planner" else 0, run.experiment)
+
+
+def fingerprint_runs(
+    runs: Iterable[Run], chosen: dict[str, Run]
+) -> tuple[dict[str, Run], list[str]]:
+    """The ``fingerprint_baselines`` run of each task that may be merged next to its chosen run,
+    and why the others may not. A fingerprint run is built on the tracked predictions of one
+    Step 4 / Step 5 run; if that run was repeated since (other molecules, folds, seed or
+    resamples, or a formula that no longer scores what the baselines were paired with), the
+    paired differences describe something else, so the run is reported and left out."""
+    found: dict[str, Run] = {}
+    problems: list[str] = []
+    for run in runs:
+        if run.experiment != FINGERPRINT_EXPERIMENT:
+            continue
+        main = chosen.get(run.task)
+        path = run.directory / "benchmark.json"
+        if main is None:
+            problems.append(f"{path}: no Step 4 / Step 5 run of {run.task} to put it next to")
+            continue
+        differ = [k for k in FINGERPRINT_SAME if run.data.get(k) != main.data.get(k)]
+        a, b = run.estimate("formula", "roc_auc"), main.estimate("formula", "roc_auc")
+        if run.data.get("reference") != "formula" or a is None or b is None:
+            differ.append("the formula reference")
+        elif abs(a[0] - b[0]) > FINGERPRINT_TOLERANCE:
+            differ.append("the formula's ROC-AUC")
+        if differ:
+            problems.append(
+                f"{path}: not built on the tracked {main.experiment}/{run.task} run "
+                f"({', '.join(differ)} differ); left out. Re-run "
+                "`python scripts/kaggle_run.py --stage baselines`"
+            )
+            continue
+        found[run.task] = run
+    return found, problems
+
+
+def _sources(run: Run, fingerprint: Run | None) -> dict[str, Run]:
+    """``{method: the run that holds its estimates}``: the chosen run's methods, plus the
+    fingerprint methods of the task's fingerprint run (its copies of the tracked formula and
+    logreg are never used: the chosen run's own, unrounded, estimates stand)."""
+    sources = {method: run for method in run.methods}
+    if fingerprint is not None:
+        for method in fingerprint.methods:
+            if method in FINGERPRINT_METHODS and method not in sources:
+                sources[method] = fingerprint
+    return sources
+
+
+def _in_order(methods: Iterable[str]) -> list[str]:
+    present = set(methods)
+    known = [m for m in METHOD_ORDER if m in present]
+    return known + sorted(present - set(known))
 
 
 def ordered_tasks(tasks: Iterable[str]) -> list[str]:
@@ -253,23 +318,29 @@ def _best(values: dict[str, float], direction: str) -> set[str]:
     return {k for k, v in finite.items() if round(v, 3) == round(target, 3)}
 
 
-def master_table(chosen: dict[str, Run]) -> Table:
-    """Every method on every task: the estimate with its 95% scaffold-cluster bootstrap interval."""
+def master_table(chosen: dict[str, Run], fingerprints: dict[str, Run] | None = None) -> Table:
+    """Every method on every task: the estimate with its 95% scaffold-cluster bootstrap interval.
+    ``fingerprints`` (see ``fingerprint_runs``) adds the two ECFP4 baselines to the tasks that
+    have them."""
     header = ["Task", "Method", *[label for _, label, _ in METRICS]]
     rows: list[list[Cell]] = []
     rules: set[int] = set()
+    merged = False
     for task in ordered_tasks(chosen):
         run = chosen[task]
+        sources = _sources(run, (fingerprints or {}).get(task))
+        merged = merged or any(src is not run for src in sources.values())
         best = {
             key: _best(
-                {m: (run.estimate(m, key) or (math.nan,))[0] for m in run.methods}, direction
+                {m: (src.estimate(m, key) or (math.nan,))[0] for m, src in sources.items()},
+                direction,
             )
             for key, _, direction in METRICS
         }
-        for i, method in enumerate(run.methods):
+        for i, method in enumerate(_in_order(sources)):
             cells = [Cell.text(TASK_LABELS.get(task, task) if i == 0 else ""), label_cell(method)]
             for key, _, _ in METRICS:
-                est = run.estimate(method, key)
+                est = sources[method].estimate(method, key)
                 cells.append(
                     Cell.number(*est, bold=method in best[key]) if est else Cell("n/a", "n/a")
                 )
@@ -290,9 +361,19 @@ def master_table(chosen: dict[str, Run]) -> Table:
             "report.",
             "Labels are proxies (trial toxicity, approval, withdrawal, ChEMBL binder cut-offs), so "
             "a good score is not evidence that a molecule is compatible with a target.",
+            *FINGERPRINT_MASTER_NOTES * merged,
         ],
         rules,
     )
+
+
+FINGERPRINT_MASTER_NOTES = (
+    "The two ECFP4 rows (Morgan radius 2, 2048 bits) read only the SMILES and were fitted on the "
+    "same molecules, scaffold folds and bootstrap resamples as the other rows "
+    "(`results/fingerprint_baselines/`); the nearest-active Tanimoto row scores a molecule by its "
+    "highest similarity to the training molecules of the compatible class, and its Brier, log "
+    "loss and ECE use a Platt calibration fitted on the training fold.",
+)
 
 
 def label_cell(method: str) -> Cell:
@@ -324,18 +405,26 @@ def tasks_table(chosen: dict[str, Run]) -> Table:
     )
 
 
-def master_csv(chosen: dict[str, Run], path: Path) -> Path:
+def master_csv(
+    chosen: dict[str, Run], path: Path, fingerprints: dict[str, Run] | None = None
+) -> Path:
     with path.open("w", newline="") as handle:
         writer = csv.writer(handle)
         writer.writerow(["task", "experiment", "method", "metric", "estimate", "ci_low", "ci_high"])
         for task in ordered_tasks(chosen):
-            run = chosen[task]
-            for method in run.methods:
+            sources = _sources(chosen[task], (fingerprints or {}).get(task))
+            for method in _in_order(sources):
                 for key, _, _ in METRICS:
-                    est = run.estimate(method, key)
+                    est = sources[method].estimate(method, key)
                     if est:
                         writer.writerow(
-                            [task, run.experiment, method, key, *[f"{v:.6g}" for v in est]]
+                            [
+                                task,
+                                sources[method].experiment,
+                                method,
+                                key,
+                                *[f"{v:.6g}" for v in est],
+                            ]
                         )
     return path
 
@@ -589,22 +678,32 @@ PAIRED_METRICS = (
 )
 
 
-def baseline_paired_table(chosen: dict[str, Run]) -> Table | None:
+def baseline_paired_table(
+    chosen: dict[str, Run], fingerprints: dict[str, Run] | None = None
+) -> Table | None:
     """The formula minus each baseline (QED, CNS MPO4, logistic regression, gradient boosting) on
     every task, with the paired 95% scaffold-cluster bootstrap interval stored in
     ``benchmark.json`` (``paired_vs_reference``; the reference is the formula, so a stored
     difference is already ``formula - method`` and is NOT sign-flipped here, unlike the ablation
-    table, which reports ``variant - formula``). ``None`` when no run has such a comparison."""
+    table, which reports ``variant - formula``). ``fingerprints`` (see ``fingerprint_runs``) adds
+    the two ECFP4 baselines, whose differences come from the fingerprint run (same folds and
+    resamples, the tracked formula read back). ``None`` when no run has such a comparison."""
     header = ["Task", "Baseline", *[label for _, label in PAIRED_METRICS]]
     rows: list[list[Cell]] = []
     rules: set[int] = set()
+    merged = False
     for task in ordered_tasks(chosen):
         run = chosen[task]
         if run.data.get("reference") != "formula":
             continue
-        paired = run.data.get("paired_vs_reference", {})
+        paired = dict(run.data.get("paired_vs_reference", {}))
+        fingerprint = (fingerprints or {}).get(task)
+        if fingerprint is not None:
+            extra = fingerprint.data.get("paired_vs_reference", {})
+            paired.update({m: extra[m] for m in FINGERPRINT_METHODS if m in extra})
+            merged = True
         first = True
-        for method in PAIRED_BASELINES:
+        for method in (*PAIRED_BASELINES, *FINGERPRINT_METHODS):
             if method not in paired:
                 continue
             cells = []
@@ -644,6 +743,16 @@ def baseline_paired_table(chosen: dict[str, Run]) -> Table | None:
             "baselines and metrics: a lone * is suggestive, not confirmed.",
             "The labels are proxies (see the master table), so a difference is a difference in "
             "ranking those labels, not in compatibility.",
+            *FINGERPRINT_PAIRED_NOTES * merged,
         ],
         rules,
     )
+
+
+FINGERPRINT_PAIRED_NOTES = (
+    "The two ECFP4 rows come from `results/fingerprint_baselines/`: fitted on the SMILES only, "
+    "on the same molecules and scaffold folds, and paired with the tracked formula's "
+    "out-of-fold predictions (read back, not refitted) over the same bootstrap resamples. "
+    "Scaffold-grouped folds keep each Murcko scaffold on one side of a split but not close "
+    "analogues with another scaffold, which can favour similarity-based methods.",
+)

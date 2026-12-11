@@ -469,3 +469,67 @@ def test_a_run_without_any_benchmark_result_builds_no_paper_files(repos, tmp_pat
     assert run(work, FakeRunner(work, tmp_path, make_backend), "--no-push") == kr.EXIT_OK
     assert not (work / "results" / "paper").exists()  # the fake runner wrote no benchmark.json
     assert kr.build_paper_artifacts(work) == {"skipped": "no benchmark results yet"}
+
+
+# --- the CPU-only fingerprint baselines stage ---------------------------------------------------
+
+
+def test_baselines_is_a_stage_of_its_own_and_not_part_of_all():
+    assert "baselines" in kr.EXTRA_STAGES and "baselines" not in kr.STAGES
+    assert kr.RUNNER_MODULES["baselines"] == "run_fingerprint_baselines"
+    assert callable(kr.default_runner("baselines"))  # the real runner script is importable
+
+
+def test_the_baselines_stage_gets_the_shared_flags_then_its_own_arguments(
+    repos, tmp_path, make_backend
+):
+    _, work = repos
+    runner = FakeRunner(work, tmp_path, make_backend)
+    run(
+        work,
+        runner,
+        "--no-push",
+        "--jobs",
+        "3",
+        "--baselines-args",
+        "--tasks neuro-drd2 --methods tanimoto-nn",
+        stage="baselines",
+    )
+    (argv,) = runner.calls
+    assert argv[:2] == ["--jobs", "3"]
+    assert argv[-4:] == ["--tasks", "neuro-drd2", "--methods", "tanimoto-nn"]
+
+
+def test_the_baselines_results_are_pushed_like_any_other_stage(repos, tmp_path, make_backend):
+    remote, work = repos
+    runner = FakeRunner(work, tmp_path, make_backend)
+    code = run(
+        work,
+        runner,
+        "--baselines-args",
+        f"--out {work / 'results' / 'fingerprint_baselines'}",
+        stage="baselines",
+    )
+    assert code == kr.EXIT_OK
+    assert "results/fingerprint_baselines/benchmark.json" in remote_files(remote)
+    (record,) = [f for f in remote_files(remote) if f.startswith("results/kaggle_runs/")]
+    assert record.endswith("_baselines.json")
+
+
+def test_a_baselines_smoke_run_writes_outside_the_results(repos, tmp_path, make_backend):
+    remote, work = repos
+    runner = FakeRunner(work, tmp_path, make_backend)
+    assert run(work, runner, "--smoke", stage="baselines") == kr.EXIT_OK
+    argv = runner.calls[0]
+    assert "--smoke" in argv and argv[argv.index("--out") + 1].endswith("results/_smoke/baselines")
+    assert remote_files(remote) == {".gitignore", "src.py"}
+
+
+def test_the_baselines_stage_needs_rdkit_and_scikit_learn_but_no_gpu_or_scipy():
+    assert not by_name(checks_for(["baselines"], push=False, missing={"rdkit"}))["dependencies"].ok
+    assert not by_name(checks_for(["baselines"], push=False, missing={"sklearn"}))[
+        "dependencies"
+    ].ok
+    assert by_name(checks_for(["baselines"], push=False, missing={"scipy", "torch"}))[
+        "dependencies"
+    ].ok

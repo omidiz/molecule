@@ -687,6 +687,16 @@ class SymbolicMethod(Method):
 # --- registry ------------------------------------------------------------------------------
 
 DEFAULT_METHODS = ("prevalence", "qed", "cns_mpo4", "formula", "logreg", "gbm")
+#: Structural-fingerprint baselines (SMILES only; ``molcompat.benchmark.fingerprint``). Not in
+#: ``DEFAULT_METHODS``: ``scripts/run_fingerprint_baselines.py`` runs them against the tracked
+#: Step 4 / Step 5 predictions, and ``--methods`` can add them to a ``molcompat train`` run.
+FINGERPRINT_METHODS = ("ecfp4-logreg", "tanimoto-nn")
+
+
+def _fingerprint_method(class_name: str) -> Method:
+    from molcompat.benchmark import fingerprint  # lazy: that module imports this one
+
+    return getattr(fingerprint, class_name)()
 
 
 def build_methods(
@@ -695,7 +705,8 @@ def build_methods(
     """Methods by name: ``prevalence``, ``qed``, ``cns_mpo4``, ``formula``, ``formula-hard``,
     ``formula-baseline`` (the Step 4 v2 link: fitted baseline odds), ``formula-no-physics`` and
     ``formula-no-metabolites`` (ablations: the same formula without that feature group),
-    ``logreg``, ``gbm``, ``symbolic``. Missing optional dependencies fail here, early.
+    ``logreg``, ``gbm``, ``ecfp4-logreg`` and ``tanimoto-nn`` (ECFP4 fingerprint baselines),
+    ``symbolic``. Missing optional dependencies fail here, early.
 
     ``formula`` holds ``FormulaMethod`` settings (grid, ``baseline``, ...) used by every formula
     variant (``formula-baseline`` always sets ``baseline=True``)."""
@@ -717,6 +728,8 @@ def build_methods(
         ),
         "logreg": LogisticMethod,
         "gbm": GBMMethod,
+        "ecfp4-logreg": lambda: _fingerprint_method("Ecfp4LogisticMethod"),
+        "tanimoto-nn": lambda: _fingerprint_method("TanimotoNNMethod"),
         "symbolic": SymbolicMethod,
     }
     unknown = [n for n in names if n not in factories]
@@ -734,6 +747,7 @@ __all__ = [
     "ANCHOR",
     "DEFAULT_L2_GRID",
     "DEFAULT_METHODS",
+    "FINGERPRINT_METHODS",
     "LEGACY_L2_GRID",
     "ColumnBaseline",
     "Fitted",
