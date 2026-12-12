@@ -82,6 +82,10 @@ The [scope review](reviews/001-scientific-scope.md) compares thirteen scientific
 
 The [unit of analysis review](reviews/001-unit-of-analysis.md) distinguishes the item being ranked, the context required for prediction, observed records and independent evidence. It considers five possible assessment units and a sixth option for linking several assessments. Two illustrative label questions produce different unresolved counts in the same exports. No unit, joint criterion, missing-data rule, data schema or experiment was selected.
 
+### 2026-12-12 · Scientific synthesis of stage 001
+
+The [synthesis](reviews/001-synthesis.md) brings together the twelve review documents, maps nine possible claims and distinguishes repository findings from conditional arguments and untested hypotheses. A hypothetical comparison isolates the role of missing-value handling in the two original geometric averaging proposals. It provides no basis for selecting either method. Stage 001 remains open. No V2 endpoint, scoring rule, feature set, architecture, dataset, experiment or next stage was adopted.
+
 ## Final scientific decisions
 
 None recorded. Replace this sentence with the first decision when made. The following template can be used for substantive changes.

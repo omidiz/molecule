@@ -2,7 +2,7 @@
 
 **Date** 2026-12-12 · **Work type** Review of existing evidence · **Status** All three definitions remain open.
 
-[Research question](../README.md) · [Stage 000](000-scope.md) · [Decision log](../DECISIONS.md) · [V1 evidence](../V1-EVIDENCE.md)
+[Research question](../README.md) · [Stage 000](000-scope.md) · [Decision log](../DECISIONS.md) · [V1 evidence](../V1-EVIDENCE.md) · [Scientific synthesis](../reviews/001-synthesis.md)
 
 When comparing two molecules for a specific application, which observation would justify giving one a higher rank? This stage explores the meaning of that ranking. No function, weight, threshold, receptor or dataset has been selected for V2.
 
@@ -173,6 +173,14 @@ The [unit of analysis review](../reviews/001-unit-of-analysis.md) compares a str
 **Interpretation.** One negative label rules out two positives. One positive label establishes at least one positive. The amount of evidence needed depends on the question even when the candidate set stays unchanged.
 
 **Limitation.** The files are sampled. A missing row does not establish a negative result or absence from the original source. Both questions illustrate evidence coverage. Neither is an adopted biological objective.
+
+## Reading the findings together
+
+The [scientific synthesis](../reviews/001-synthesis.md) maps the three definitions against rank, magnitude and probability. The resulting nine claims can share a method, but each requires its own reference evidence. The reviews distinguish mathematical limits, observations from V1 and hypotheses still requiring independent tests.
+
+**Conditional result.** With identical positive inputs, fixed normalized weights and geometric means at both levels, a direct calculation using the corresponding effective weights gives the same result. In a [constructed example](../reviews/001-weight-example.svg), removing a single value leaves one calculation unchanged and reverses the order under a different redistribution of weight. Grouping by itself cannot explain that reversal.
+
+**Discussion.** A useful way to examine the alternatives is to take one pair of candidates and state what remains fixed, what a higher score would assert and which independent observation could overturn the comparison. The synthesis lists possible evidence for each path. None has priority.
 
 ## Decision after discussion
 

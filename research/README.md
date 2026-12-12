@@ -11,16 +11,17 @@ Update this table and the linked stage record whenever the stage changes or resu
 | Topic | Status |
 |---|---|
 | Current stage | [001 · What does a higher score mean?](stages/001-desirability.md) |
-| Latest work | [What receives a score?](reviews/001-unit-of-analysis.md) compares six options and checks what two receptor exports can tell us about 1,959 distinct structures. |
+| Latest work | [Stage 001 synthesis](reviews/001-synthesis.md) maps nine possible claims, separates findings from hypotheses and shows when the two original aggregation ideas agree or diverge. |
 | Definitions under review | Binding, functional effect, and effect considered together with exposure and safety all remain open. None has priority. |
 | Kaggle | This review required no run. No V2 research run has been defined. |
-| Open question | For one comparison, what stays fixed, what may change and what observation could reverse the ranking? |
+| Open question | For one concrete comparison, what would a higher score assert and what independent observation could show that the order was wrong? |
 | Next step | To be decided after interpretation and discussion. No experiment is queued. |
 
 ## Where to continue
 
 | Purpose | Document |
 |---|---|
+| Read the findings together and compare open paths | [Scientific synthesis, conflicts and evidence needed for a first study](reviews/001-synthesis.md) |
 | Revisit the starting point | [000 · Scope and prior evidence](stages/000-scope.md) |
 | Understand why changing the target can reverse a ranking | [Two receptors, tissue context and decision criteria](reviews/001-context.md) |
 | Distinguish a trade-off, a failed requirement and an unknown outcome | [Compensation and incomplete evidence](reviews/001-compensation.md) |

@@ -68,6 +68,12 @@ The [unit of analysis review](reviews/001-unit-of-analysis.md) separates four qu
 
 A task can supply context shared by every row. If reports from several tasks are combined, retain the origin of each row. In V1 the same exact structure string can have opposite labels across tasks. Matching only by structure would erase that distinction. Conversely, counting each row as a new molecule would inflate the number of structures. The examples describe questions for review and leave the storage format open.
 
+## What counts as a different method?
+
+The [stage 001 synthesis](reviews/001-synthesis.md) distinguishes a change in how a score is displayed from a change in how it is calculated. For the two original geometric averaging proposals, identical effective weights on the same transformed inputs yield identical scores. A grouped explanation can accompany a direct calculation.
+
+When comparing proposals, describe which assumptions actually differ. Examples include the inputs allowed to change with the application, the treatment of a missing measurement, a constraint applied before ranking, a feature interaction or the use of local labels for adaptation. The [worked example](reviews/001-weight-example.svg) changes only the redistribution of missing weight. It illustrates how a comparison can isolate one assumption without fixing the V2 architecture.
+
 ## Existing repository components
 
 | Location | Role in V1 | Possible reuse |
