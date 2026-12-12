@@ -12,17 +12,18 @@ Update this table and the linked stage record whenever the stage changes or resu
 
 | Topic | Status |
 |---|---|
-| Current stage | [001 · What does a higher score mean?](stages/001-desirability.md) |
-| Latest work | [Data feasibility review](reviews/001-data-feasibility.md) maps thirteen areas and nine claims to potential references, linkage limits, access, quality, leakage and cost. Actual matched coverage remains unknown. |
-| Definitions under review | Binding, functional effect, and effect considered together with exposure and safety all remain open. None has priority. |
-| Kaggle | This review required no run. No V2 research run has been defined. |
-| Open question | For one concrete comparison, what would a higher score assert and what independent observation could show that the order was wrong? |
-| Discussion point | Stage 001 remains open. Which comparison has an independent reference, and what should remain unresolved? No dataset, method, audit or next stage has been selected. |
+| Current stage | [002 · Empirical data feasibility and coverage analysis](stages/002-data-coverage.md) · Active, design in progress |
+| Latest work | [002.1 · Source assessment](reviews/002-source-assessment.md) compares candidate questions and checks how the denominator changes reported coverage using published V1 counts. |
+| Previous stage | [001 closed provisionally](stages/001-desirability.md#decision-after-discussion) by [T-01](DECISIONS.md#t-01). All nine claims remain open with equal standing. |
+| Open question | How many independent observations survive identity, context, measurement, timing and reuse checks for each claim? |
+| Next discussion | Which bounded input and coverage question should the first audit address? No dataset or scoring method has been selected. |
+| Kaggle | No V2 command, run or result yet. Actual source intersections remain unknown. |
 
 ## Where to continue
 
 | Purpose | Document |
 |---|---|
+| Compare possible first audits | [Stage 002 design](stages/002-data-coverage.md) and [source assessment](reviews/002-source-assessment.md) |
 | Check what the source documentation can establish | [Data feasibility](reviews/001-data-feasibility.md) and [original brief](DATA-FEASIBILITY.md) |
 | Read the findings together and compare open paths | [Scientific synthesis, conflicts and evidence needed for a first study](reviews/001-synthesis.md) |
 | Revisit the starting point | [000 · Scope and prior evidence](stages/000-scope.md) |

@@ -1,6 +1,6 @@
 # Original review brief | Data feasibility
 
-**2026-12-12 · Open stage 001.** The [completed documentation review](reviews/001-data-feasibility.md) addresses this [original proposal](https://github.com/omidiz/molecule/blob/373ed72df07d9a886ec8c7c8bf79f1c3b205d45f/research/DATA-FEASIBILITY.md). The questions and stopping point below are retained for context. No source or run has been selected.
+**2026-12-12 · Historical brief for stage 001.** See the [current coverage design](stages/002-data-coverage.md). The [completed documentation review](reviews/001-data-feasibility.md) addresses this [original proposal](https://github.com/omidiz/molecule/blob/373ed72df07d9a886ec8c7c8bf79f1c3b205d45f/research/DATA-FEASIBILITY.md). The questions and stopping point below are retained for context. No source or run has been selected.
 
 [Session handoff](RESUME.md) · [Scientific synthesis](reviews/001-synthesis.md) · [Scope](reviews/001-scientific-scope.md) · [Decision log](DECISIONS.md)
 

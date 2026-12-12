@@ -94,6 +94,18 @@ The owner asked to preserve the project for a new Codex session. The [handoff](R
 
 The owner requested the [documentation review](reviews/001-data-feasibility.md) described in the [brief](DATA-FEASIBILITY.md). It maps thirteen areas and nine claims. Comparable measurements could test specific orders, while meaningful differences and calibrated event probabilities require additional evidence. Separate group rates cannot establish individual co-occurrence. Catalog counts do not measure eligible overlap or establish reuse rights. No datasets or weights were retrieved and no models ran. The stopping point is joint interpretation. No source, formula, feature, priority, experiment, audit or stage change was adopted.
 
+## Stage decisions
+
+### T-01
+
+**2026-12-12 · Close 001 provisionally and open 002 · Approved by the owner**
+
+- **Decision.** Close [001](stages/001-desirability.md#decision-after-discussion) with a revisable interpretation. Start [002 · Empirical data feasibility and coverage analysis](stages/002-data-coverage.md) with source assessment and design. This changes the stage status recorded in the [previous handoff](https://github.com/omidiz/molecule/blob/4903d09040f6467b89827885c953460fe363d941/research/RESUME.md).
+- **Reason.** The [synthesis](reviews/001-synthesis.md) distinguishes nine claims. The [documentation review](reviews/001-data-feasibility.md) identifies possible references but cannot measure usable overlap. The next uncertainty concerns actual evidence coverage.
+- **Alternatives.** Continuing the audit inside 001 would combine a conceptual question with an empirical one. Selecting a definition first could narrow the search prematurely. The owner chose a separate stage while retaining all nine paths.
+- **Scope and revision.** No source, model, formula, feature set, threshold or Kaggle run was selected. V1 and the earlier reviews remain historical evidence. Revisit 001 if the application, available observations or interpretation changes. Interpret coverage before choosing any later stage.
+- **Next discussion.** Compare [candidate audit questions](reviews/002-source-assessment.md). Agree on a bounded input and permitted outputs before defining a run.
+
 ## Final scientific decisions
 
 None recorded. Replace this sentence with the first decision when made. The following template can be used for substantive changes.

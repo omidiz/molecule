@@ -8,11 +8,11 @@
 
 The owner wants to continue this research across sessions. Speak Persian (Farsi) in the conversation. Write all repository content in English, including diagrams, code comments, generated reports and commit messages.
 
-The [stage 001 synthesis](https://github.com/omidiz/molecule/blob/ee8e4995f9abcc9e4bdcb273f48526fc656f26e3/research/reviews/001-synthesis.md) was completed at [ee8e499](https://github.com/omidiz/molecule/commit/ee8e4995f9abcc9e4bdcb273f48526fc656f26e3). **Stage 001 is still open.** No V2 dataset, biological target, application, scoring architecture, final feature set, weights, threshold, metric, split or experiment was selected. Stage 002 has not started. No V2 Kaggle run was requested or is pending.
+The owner approved [T-01](DECISIONS.md#t-01) after discussing the [synthesis](reviews/001-synthesis.md) and [data feasibility review](reviews/001-data-feasibility.md). **Stage 001 closed with a provisional conclusion. Stage 002 is active.** The [previous handoff](https://github.com/omidiz/molecule/blob/4903d09040f6467b89827885c953460fe363d941/research/RESUME.md) records the position before that decision.
 
-The [data feasibility review](reviews/001-data-feasibility.md) is complete. It addresses the [brief](DATA-FEASIBILITY.md) in the [previous handoff](https://github.com/omidiz/molecule/blob/373ed72df07d9a886ec8c7c8bf79f1c3b205d45f/research/RESUME.md). The source map identifies possible reference observations. Coverage after matching, independence, release-specific reuse conditions and actual costs remain partly unknown. Separate outcome rates leave a joint event unresolved. **Resume with discussion of the findings.** No audit or other computation is queued.
+Resume at [002.1 · Source assessment](reviews/002-source-assessment.md). The design distinguishes identity matches, comparable measurements and independent evidence. The denominator example uses published V1 counts. No new empirical coverage has been measured. Discuss the first bounded audit question and input. No dataset, biological target, application, score, feature set, formula or later stage has been selected. No Kaggle run is queued.
 
-On a later visit, check the latest `main` head and [research status](README.md) for changes since this snapshot. Read [AGENTS.md](../AGENTS.md), the [active stage](stages/001-desirability.md) and [decision log](DECISIONS.md). Follow later recorded decisions and the owner's current instructions if they supersede this snapshot. The [V1 archive](../HANDOFF.md) contains historical manuscript tasks. Preserve its code, results and history.
+On a later visit, check the latest `main` head and [research status](README.md) for changes since this snapshot. Read [AGENTS.md](../AGENTS.md), the [active stage](stages/002-data-coverage.md) and [decision log](DECISIONS.md). Follow later recorded decisions and the owner's current instructions if they supersede this snapshot. The [V1 archive](../HANDOFF.md) contains historical manuscript tasks. Preserve its code, results and history.
 
 ## Research question and original motivation
 
@@ -25,7 +25,7 @@ The owner initially considered one weighted geometric mean per scientific layer 
 | Record | What it preserves |
 |---|---|
 | [000 · Scope and prior evidence](stages/000-scope.md) and [V1 inventory](V1-EVIDENCE.md) | Each step 6 run recorded 43 columns and each final fit used 33. Two biological outputs predict binding, four describe structural confidence. The earlier features do not directly measure the joint outcome in C. |
-| [001 · What does a higher score mean?](stages/001-desirability.md) and [synthesis](reviews/001-synthesis.md) | Twelve reviews, worked examples, conditional arguments, limitations, untested hypotheses and what evidence could change the interpretation. The [research index](README.md#where-to-continue) links every review. |
+| [001 · What does a higher score mean?](stages/001-desirability.md) and [synthesis](reviews/001-synthesis.md) | The synthesis of twelve reviews, worked examples, conditional arguments, limitations, untested hypotheses and what evidence could change the interpretation. The [research index](README.md#where-to-continue) links every review. |
 | [Context](reviews/001-context.md), [unit of analysis](reviews/001-unit-of-analysis.md) and [ground truth](reviews/001-ground-truth.md) | Step 5 contains 2,000 structure–target rows for 1,959 distinct SMILES. Only 41 structures occur in both exports. Nine have different labels. Missing rows remain unknown. A shared binary label cannot determine the order of binding strengths. |
 | [Transfer](reviews/001-generalization.md), [uncertainty](reviews/001-uncertainty.md) and [interpretability](reviews/001-interpretability.md) | V1 fitted tasks separately. Step 6 selected from step 5 pools. Performance intervals do not give uncertainty for a molecule pair. A reconstructed score near 0.983 omitted the entire biology layer. Distinguish the final fit from held-out predictions. |
 | [Scientific scope](reviews/001-scientific-scope.md) and [architecture](ARCHITECTURE.md) | Structure, target, biological system, use and product can define different assessments. Several may be linked. The scientific areas overlap. They do not dictate software layers. |
@@ -42,10 +42,10 @@ All three meanings of desirability have equal standing. A is binding, B is the d
 
 ## Prompt for a new Codex session
 
-This prompt resumes the discussion. The [previous prompt](https://github.com/omidiz/molecule/blob/373ed72df07d9a886ec8c7c8bf79f1c3b205d45f/research/RESUME.md#prompt-for-a-new-codex-session) requested the completed review.
+The [previous prompt](https://github.com/omidiz/molecule/blob/4903d09040f6467b89827885c953460fe363d941/research/RESUME.md#prompt-for-a-new-codex-session) covered discussion of the completed documentation review.
 
 ```text
-Continue MolCompat V2 in omidiz/molecule on the latest main branch. Speak Persian with me and use English for everything on GitHub. Check for newer decisions first. Read AGENTS.md, research/README.md, research/RESUME.md, research/DECISIONS.md, research/ARCHITECTURE.md, stages 000 and 001, research/KAGGLE.md and research/V1-EVIDENCE.md. Review the stage 001 synthesis, research/DATA-FEASIBILITY.md and research/reviews/001-data-feasibility.md with the supporting reviews.
+Continue MolCompat V2 in omidiz/molecule on the latest main branch. Speak Persian with me and use English for everything on GitHub. Check for newer decisions first. Read AGENTS.md, research/README.md, research/RESUME.md, research/DECISIONS.md, research/stages/002-data-coverage.md, research/reviews/002-source-assessment.md and research/KAGGLE.md. Review the stage 001 conclusion, synthesis and data feasibility findings.
 
-If this handoff is current, discuss the data feasibility findings with me. Explain what is documented, what is inferred and what remains unknown across A1 through C3. Keep all paths open. Stop for our discussion before choosing a direction, changing the stage or initiating any audit. Do not download datasets or weights or run models. Keep computational work on Kaggle.
+If T-01 remains current, resume stage 002.1. Compare the candidate audit questions and help me decide what input, population, evidence and permitted outputs would make the first check useful. Keep A1 through C3 open. Do not select a dataset or scientific method without agreement. Keep all downloads and real runs on Kaggle. Preserve V1 and interpret findings before any further stage change.
 ```

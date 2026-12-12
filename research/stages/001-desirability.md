@@ -1,6 +1,6 @@
 # Stage 001 | What does a higher score mean?
 
-**Date** 2026-12-12 · **Work type** Review of existing evidence · **Status** All three definitions remain open.
+**Date** 2026-12-12 · **Work type** Review of existing evidence · **Status** Closed 2026-12-12 with a provisional conclusion · [Stage 002](002-data-coverage.md)
 
 [Research question](../README.md) · [Stage 000](000-scope.md) · [Decision log](../DECISIONS.md) · [V1 evidence](../V1-EVIDENCE.md) · [Scientific synthesis](../reviews/001-synthesis.md)
 
@@ -184,7 +184,7 @@ The [scientific synthesis](../reviews/001-synthesis.md) maps the three definitio
 
 ## Can the nine claims be checked with available evidence?
 
-The [documentation review](../reviews/001-data-feasibility.md) addresses the [original brief](../DATA-FEASIBILITY.md) across all thirteen areas. The [handoff](../RESUME.md) now points to discussion of these findings.
+The [documentation review](../reviews/001-data-feasibility.md) addresses the [original brief](../DATA-FEASIBILITY.md) across all thirteen areas. The [handoff at review time](https://github.com/omidiz/molecule/blob/4903d09040f6467b89827885c953460fe363d941/research/RESUME.md) preserved the findings for discussion.
 
 **Observation.** Sources distinguish molecular forms, assay endpoints, systems, products and study groups. Matching a target and unit can still leave different protocols. V1 step 5 already drew on ChEMBL 37. A second export could reuse the same observations.
 
@@ -193,6 +193,8 @@ The [documentation review](../reviews/001-data-feasibility.md) addresses the [or
 **Limit.** Documentation does not establish usable intersections, permission for every derived output, or runtime on the owner's notebook. An absent reference leaves a claim untested. No data audit or Kaggle run was initiated.
 
 ## Decision after discussion
+
+**Closed provisionally on 2026-12-12.** The owner approved [T-01](../DECISIONS.md#t-01) after interpreting the [synthesis](../reviews/001-synthesis.md) and [data feasibility review](../reviews/001-data-feasibility.md). Desirability depends on the intended use and conditions of assessment. Whether a single interpretable function can generalize remains an open hypothesis. Each claim needs an independent, comparable reference. [Stage 002](002-data-coverage.md) will examine the availability of that evidence before a choice of endpoint or scoring method.
 
 All three definitions and all three meanings of a score remain open. The amount of binding evidence gives binding no priority. Open choices include the following.
 
@@ -203,4 +205,4 @@ All three definitions and all three meanings of a score remain open. The amount 
 - What scope of generalization and local adaptation would serve the application?
 - Which explanations would a reader need and how could their accuracy be checked?
 
-This stage reviewed code, compact reports and scientific sources. No raw datasets were retrieved, no models were run or fitted and no new Kaggle command was needed. No next experiment or stage has been selected.
+This stage reviewed code, compact reports and scientific sources. No raw datasets were retrieved, no models were run or fitted and no new Kaggle command was needed. No experiment was selected. Revisit this conclusion if a concrete application or new evidence changes what a higher score can legitimately claim.
