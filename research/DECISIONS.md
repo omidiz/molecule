@@ -1,64 +1,65 @@
-# سابقهٔ تصمیم‌ها و پرسش‌های باز
+# Decision log and open questions
 
-[وضعیت جاری](README.md) · [مرور آغازین](stages/000-scope.md) · [الگوی مرحله](stages/TEMPLATE.md)
+[Current status](README.md) · [Initial review](stages/000-scope.md) · [Stage template](stages/TEMPLATE.md)
 
-در این دفتر، توافق‌های مربوط به شیوهٔ کار از انتخاب‌های علمی جدا ثبت می‌شوند. در شروع V2 هیچ فرمول یا تصمیم علمی نهایی به تصویب نرسیده است.
+This log separates working agreements from scientific choices. V2 began with no approved formula or final scientific decision.
 
-## مبنای شروع · ۲۰۲۶-۱۲-۱۲
+## Starting agreements · 2026-12-12
 
-منشأ این موارد درخواست آغاز پروژه از سوی صاحب مخزن است. [پروندهٔ ۰۰۰](stages/000-scope.md) شواهد در دسترس هنگام شروع را ثبت می‌کند.
+The project owner requested these working arrangements. [Stage 000](stages/000-scope.md) records the evidence available at the start.
 
-| شناسه | توافق کاری | دلیل و اثر عملی |
+| ID | Agreement | Rationale and practical effect |
 |---|---|---|
-| W-01 | [پرسش اصلی](README.md) مبنای گفتگو است. | وجود یک تابع مناسب فرضیه‌ای برای آزمودن است. نتیجهٔ منفی هم قابل ثبت است. |
-| W-02 | پس از هر مرحله، ابتدا شواهد تفسیر و سپس مسیر انتخاب می‌شود. | اجرای موفق یا رسیدن یک فایل، اجازهٔ علمی برای شروع مرحلهٔ بعد ایجاد نمی‌کند. |
-| W-03 | اسکریپت و تفسیر در مخزن، اجرای واقعی در Kaggle انجام می‌شود. | زمان و منابع محلی صرف دریافت داده، اجرای مدل یا بازتولید محاسبات نمی‌شود. |
-| W-04 | امکان بازنگری در هر زمان حفظ می‌شود. | دلیل تغییر و اثر آن بر شواهد قبلی ثبت می‌شود و سابقه باقی می‌ماند. |
+| W-01 | The [research question](README.md) guides discussion. | The existence of a suitable function is a testable hypothesis. Negative results count. |
+| W-02 | Interpret each stage before choosing a direction. | A successful run or returned file cannot by itself justify starting the next stage. |
+| W-03 | Keep scripts and interpretation in the repository. Run studies on Kaggle. | Save local time and resources by keeping dataset downloads, model execution and computational replication on Kaggle. |
+| W-04 | Allow revision at any time. | Preserve the history and document why a change matters for earlier evidence. |
+| W-05 | Write all GitHub content in English. | The owner requested this for existing and future contributions. The translation preserves the evidence and leaves the scientific choices open. |
 
-## گزینه‌هایی که قبلاً مطرح شده‌اند
+## Options raised so far
 
-ردیف‌های زیر فهرست بحث‌اند. ترتیب آن‌ها اولویت یا نقشهٔ راه نیست. می‌توان ردیفی را کنار گذاشت یا گزینهٔ تازه‌ای افزود.
+These topics are open for discussion. Their order carries no priority. Options may be removed or added.
 
-| موضوع باز | گزینه‌ها یا ابهام‌ها | چه شواهدی به انتخاب کمک می‌کند؟ |
+| Open topic | Options and uncertainties | What would help us decide? |
 |---|---|---|
-| کاربرد | نوع تصمیم، هدف زیستی، اثر مطلوب، بافت و زمان پیش‌بینی | یک مثال واقعی از انتخاب بین دو گزینه و ملاک مستقل برای ارزیابی آن |
-| معنای مطلوبیت | رتبه، امتیاز، احتمال یک پیامد مشخص یا گزارشی چندبعدی | روشن شدن پیامد، کاربرد عدد و هزینهٔ اشتباه |
-| پوشش علمی | شیمی، فیزیک، زیست‌شناسی، فارماکوکینتیک، فارماکودینامیک، انتخاب‌پذیری، ایمنی و تداخلات | دسترسی به دادهٔ مرتبط، کیفیت اندازه‌گیری و ارزش اطلاعات اضافه |
-| توسعهٔ دارو | فرمولاسیون و تولید در دامنهٔ تصمیم یا به‌صورت ارزیابی مجزا | نیاز مشخص کاربرد و دسترسی به داده‌های محصول |
-| نمایش و روش | ترکیب مستقیم، گروه‌بندی، تعامل ویژگی‌ها، روش وابسته به زمینه یا یادگیری چندوظیفه‌ای | مقایسهٔ منصفانه با روش ساده و سنجش سهم هر جزء |
-| محدودیت و عدم قطعیت | برخورد با دادهٔ ناقص، موارد بحرانی، اطمینان و امکان خودداری از امتیازدهی | بررسی نمونه‌های ناقص و خطاهای مهم در کاربرد انتخابی |
-| تعمیم و تفسیر | ساختار جدید، هدف دیگر، منبع مستقل یا زمان متفاوت | آزمونی متناسب با ادعای تعمیم و بررسی ثبات توضیح‌ها |
+| Application | Decision, biological target, desired effect, tissue and prediction time | A real choice between two options and an independent way to assess it |
+| Meaning of desirability | Rank, score, probability of a defined outcome or multidimensional report | A clear outcome, intended use and cost of errors |
+| Scientific scope | Chemistry, physics, biology, pharmacokinetics, pharmacodynamics, selectivity, safety and interactions | Relevant data, measurement quality and the value of additional information |
+| Drug development | Include formulation and manufacturing in the decision or evaluate them separately | Application needs and access to product data |
+| Representation and method | Direct aggregation, grouping, feature interactions, context-dependent methods or multitask learning | Fair comparison with a simple baseline and assessment of each component's contribution |
+| Constraints and uncertainty | Missing data, critical cases, confidence and the option to abstain | Examples with incomplete information and consequential errors in the chosen application |
+| Generalization and interpretation | New structure, different target, independent source or different time period | Tests matched to the claim and checks on explanation stability |
 
-تعداد حوزه‌ها، ۴۳ ستون نسخهٔ اول، ۳۳ ورودی دو فرمول ذخیره‌شده، وزن‌ها، توابع مطلوبیت، آستانه‌ها، روش‌های تقسیم داده و معیارها همگی قابل بازنگری‌اند. هیچ‌یک به‌صرف حضور در پروژهٔ قبل برای V2 انتخاب نشده‌اند. [شواهد این اعداد](V1-EVIDENCE.md) را می‌توان جداگانه بررسی کرد.
+The number of domains, V1's 43 columns, the 33 inputs in each of two saved formulas, weights, desirability functions, thresholds, data splits and metrics are all open to revision. Their use in V1 does not commit V2 to them. See the [evidence behind the counts](V1-EVIDENCE.md).
 
-## سابقهٔ بررسی‌ها
+## Review history
 
-### ۲۰۲۶-۱۲-۱۲ · باز نگه داشتن سه تعریف
+### 2026-12-12 · Keeping three definitions open
 
-در [مرحلهٔ ۰۰۱](stages/001-desirability.md) سه برداشت از امتیاز بالاتر بررسی شد. طبق نظر صاحب پروژه، اتصال، اثر عملکردی، و اثر همراه با مواجهه و ایمنی همگی باز می‌مانند. این ثبت به معنی انتخاب، ترکیب یا تعیین وزن برابر برای این سه برداشت نیست. انتخاب هر مسیر به بحث دربارهٔ کاربرد و شواهد متناسب با آن موکول شد.
+[Stage 001](stages/001-desirability.md) examined three meanings of a higher score. The owner chose to keep binding, functional effect, and effect with exposure and safety open for discussion. This choice assigns no weights or priority and does not combine them. Selection awaits discussion of the application and relevant evidence.
 
-### ۲۰۲۶-۱۲-۱۲ · مرور روش‌های منتشرشده در مرحلهٔ ۰۰۱
+### 2026-12-12 · Published approaches reviewed in stage 001
 
-[مرور علمی](reviews/001-scoring.md) و [جدول شواهد](reviews/001-evidence.md) پیشینهٔ ترکیب ویژگی‌ها و محدودیت انتقال نتیجه بین پیامدهای متفاوت را ثبت می‌کنند. فرضیه‌های مطرح‌شده در مرور برای گفتگو هستند. این بررسی تغییری در وضعیت سه تعریف ایجاد نکرد و هیچ روش، آزمایش یا مرحلهٔ جدیدی انتخاب نشد.
+The [literature review](reviews/001-scoring.md) and [evidence tables](reviews/001-evidence.md) document prior work on combining properties and the limits of transferring conclusions across endpoints. The hypotheses are discussion points. All three definitions remain open. No method, experiment or new stage has been selected.
 
-### ۲۰۲۶-۱۲-۱۲ · بررسی وابستگی رتبه به کاربرد در مرحلهٔ ۰۰۱
+### 2026-12-12 · Application-dependent rankings in stage 001
 
-در [بررسی دو هدف نسخهٔ اول](reviews/001-context.md) نمونه‌هایی یافتیم که برای انطباق با برچسب‌های دو گیرنده، ترتیب دو ساختار باید وارونه شود. محدودیت یک رتبهٔ ثابت در این نمونه‌ها، امکان یک روش مشترک وابسته به کاربرد را باز می‌گذارد. این مشاهده هیچ‌یک از سه تعریف، روش نمایش کاربرد یا معماری امتیازدهی را نهایی نمی‌کند.
+The [two-target review of V1](reviews/001-context.md) found pairs of structures whose order must reverse to match the labels of the two receptors. This limitation of a fixed ranking leaves open the possibility of a shared context-dependent method. It settles neither the definition of desirability nor how to represent the application or design the scoring architecture.
 
-## تصمیم‌های علمی نهایی
+## Final scientific decisions
 
-هنوز موردی ثبت نشده است. هنگام نخستین تصمیم این جمله را با یک مدخل واقعی جایگزین می‌کنیم. برای هر تغییر اساسی می‌توان از الگوی زیر استفاده کرد.
+None recorded. Replace this sentence with the first decision when made. The following template can be used for substantive changes.
 
 ```markdown
-### شناسه و تاریخ | عنوان کوتاه
+### ID and date | Short title
 
-- وضعیت و دامنهٔ اعتبار
-- پیوند به پروندهٔ مرحله، تفسیر و شواهد
-- انتخاب انجام‌شده و دلیل آن
-- گزینه‌های بررسی‌شده و دلیل کنار گذاشتن یا به تعویق انداختن آن‌ها
-- محدودیت، عدم قطعیت و شرط بازنگری
-- تصمیم قبلی که تغییر می‌کند و اثر تغییر بر نتایج گذشته
-- اقدام بعدی در صورت توافق، یا دلیل توقف
+- Status and scope of validity
+- Links to the stage record, interpretation and evidence
+- Choice and rationale
+- Alternatives considered and reasons for rejection or deferral
+- Limitations, uncertainty and conditions for reconsideration
+- Earlier decision affected and implications for prior evidence
+- Next action if agreed, or reason for stopping
 ```
 
-اگر تصمیمی تغییر کرد، متن و استدلال قبلی را حفظ می‌کنیم و پیوند جانشین را کنار آن می‌گذاریم. وضعیت جاری در [صفحهٔ شروع](README.md) به پروندهٔ معتبر اشاره می‌کند.
+When a decision changes, retain the original text and reasoning. Link its replacement beside it. The [research home page](README.md) points to the current record.

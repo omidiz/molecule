@@ -1,8 +1,10 @@
 # Working on MolCompat
 
 Start at [research/README.md](research/README.md). Read the current stage and
-[decisions](research/DECISIONS.md) before choosing work. The research record is in
-Persian. Keep code identifiers and command names in their original form.
+[decisions](research/DECISIONS.md) before choosing work. Write all GitHub content in
+English, including documentation, diagram labels, tables, code comments, generated report
+text, commit messages, issues and pull requests. Preserve code identifiers, command names
+and source data.
 
 - Work on the question chosen for the current stage. Record interpretations and limitations
   separately from observations. A run returning results does not select the next experiment.

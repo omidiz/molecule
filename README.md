@@ -1,10 +1,10 @@
 # molcompat
 
-## MolCompat V2 · پژوهش جاری
+## MolCompat V2 · Current research
 
-**[شروع از اینجا](research/README.md) · [معماری و دیاگرام‌ها](research/ARCHITECTURE.md) · [چرخهٔ Kaggle](research/KAGGLE.md) · [سابقهٔ تصمیم‌ها](research/DECISIONS.md)**
+**[Start here](research/README.md) · [Architecture and diagrams](research/ARCHITECTURE.md) · [Kaggle workflow](research/KAGGLE.md) · [Decision log](research/DECISIONS.md)**
 
-> آیا می‌توان یک تابع ریاضی تفسیرپذیر و تعمیم‌پذیر طراحی کرد که با در نظر گرفتن ویژگی‌های فیزیکی، شیمیایی، زیست‌شناختی و فارماکوکینتیکی، میزان مطلوبیت یک مولکول را برای یک کاربرد زیستی مشخص اندازه‌گیری کند؟
+> Can we design an interpretable, generalizable mathematical function that uses physical, chemical, biological and pharmacokinetic properties to measure how desirable a molecule is for a specific biological application?
 
 V2 is an open research track. [The current record](research/README.md) identifies the
 question under review and whether a Kaggle run is needed. The team interprets the evidence

@@ -1,93 +1,93 @@
-# مرحلهٔ ۰۰۱ | امتیاز بالاتر چه معنایی دارد؟
+# Stage 001 | What does a higher score mean?
 
-**تاریخ** ۲۰۲۶-۱۲-۱۲ &nbsp; · &nbsp; **نوع کار** بررسی شواهد موجود &nbsp; · &nbsp; **وضعیت** هر سه تعریف بازند.
+**Date** 2026-12-12 · **Work type** Review of existing evidence · **Status** All three definitions remain open.
 
-[پرسش اصلی](../README.md) · [پروندهٔ ۰۰۰](000-scope.md) · [دفتر تصمیم‌ها](../DECISIONS.md) · [شواهد نسخهٔ اول](../V1-EVIDENCE.md)
+[Research question](../README.md) · [Stage 000](000-scope.md) · [Decision log](../DECISIONS.md) · [V1 evidence](../V1-EVIDENCE.md)
 
-اگر دو مولکول را برای یک کاربرد مشخص مقایسه کنیم، بعد از دیدن کدام مشاهده می‌توانیم بگوییم رتبهٔ بالاتر موجه بود؟ این مرحله معنای رتبه را بررسی می‌کند. هنوز هیچ تابع، وزن، آستانه، گیرنده یا مجموعه‌داده‌ای برای V2 انتخاب نشده است.
+When comparing two molecules for a specific application, which observation would justify giving one a higher rank? This stage explores the meaning of that ranking. No function, weight, threshold, receptor or dataset has been selected for V2.
 
-## سه تعریف رقیب با وضعیت یکسان
+## Three candidate definitions with equal standing
 
-در هر سه حالت فرض می‌کنیم زمان انتخاب، پیش از مشاهدهٔ نتیجهٔ مورد داوری است. هر آنچه بعداً برای داوری لازم است از ورودی پیش‌بینی همان نمونه جدا می‌ماند. ترتیب ردیف‌ها نشانهٔ اولویت نیست.
+In each case we assume the choice precedes the outcome used for evaluation. Keep the outcome for each sample separate from its prediction inputs. Row order carries no priority.
 
-| تعریف | ادعای رتبهٔ بالاتر | مشاهدهٔ مستقل برای داوری | محدودیت شواهد در مخزن |
+| Definition | Claim behind a higher rank | Independent observation for evaluation | Limits of repository evidence |
 |---|---|---|---|
-| الف · اتصال | انتظار داریم اتصال به یک هدف مشخص در شرایط قابل مقایسه قوی‌تر باشد. | نتیجهٔ مستقل سنجش اتصال به همان هدف با نوع اندازه‌گیری و شرایط معلوم | برچسب‌های دو گیرنده در V1 برای مقایسهٔ دو دسته به کار رفته‌اند. آن‌ها رتبهٔ دقیق دو عضو یک دسته را تعیین نمی‌کنند. |
-| ب · اثر عملکردی | انتظار داریم مولکول در همان زمینه، اثر مورد نظر را با جهت و اندازهٔ مطلوب‌تری ایجاد کند. مواجهه و ایمنی جداگانه گزارش می‌شوند. | نتیجهٔ سنجش عملکردی هم‌سنخ با اثر از پیش توصیف‌شده، همراه با زمینه و زمان مشاهده | در پنج مسئلهٔ بررسی‌شده، مشاهدهٔ عملکردی متناظر برای داوری این ادعا تعریف نشده است. |
-| پ · اثر همراه با مواجهه و ایمنی | انتظار داریم مولکول در شرایط کاربرد مشخص، اثر مطلوب را با میزان مواجههٔ قابل دستیابی و خطر قابل قبول همراه کند. | شواهد قابل تطبیق از اثر، میزان و زمان حضور دارو در محل مرتبط و پیامدهای ایمنی در همان زمینه | گزارش‌های فعلی این سه وجه را برای همان ترکیب‌ها و همان شرایط به هم وصل نمی‌کنند. نحوهٔ سنجش تعارض میان آن‌ها نیز باز است. |
+| A · Binding | We expect stronger binding to a specified target under comparable conditions. | Independent binding measurement for the same target with known measurement type and conditions | The two V1 receptor labels distinguish two classes. They cannot establish the exact order of two members of one class. |
+| B · Functional effect | We expect a response closer to the desired direction and magnitude in the same context. Report exposure and safety separately. | Comparable functional assay matching a previously described effect, with context and observation time | None of the five reviewed tasks defined a corresponding functional observation to evaluate this claim. |
+| C · Effect with exposure and safety | We expect the desired effect at an achievable exposure with acceptable risk under the intended conditions. | Matched evidence of effect, amount and timing of drug exposure at the relevant site, and safety outcomes in the same context | Current reports do not link all three for the same compounds and conditions. How to evaluate trade-offs is also open. |
 
-در تعریف پ، «قابل قبول» هنوز حد عددی ندارد. اگر دادهٔ ایمنی یک مولکول موجود نباشد، از این فقدان به‌تنهایی نمی‌توانیم بی‌خطری یا خطرناک بودن آن را نتیجه بگیریم.
+In definition C, “acceptable” has no numerical threshold yet. Missing safety data alone establish neither safety nor harm.
 
-## یک مثال که تفاوت را آشکار می‌کند
+## An example that separates the definitions
 
-این مثال فرضی است و نتیجهٔ آزمایش نیست. مولکول «آ» در یک سنجش هم‌سنخ اتصال قوی‌تری دارد. مولکول «ب» در سنجش عملکردی به اثر مطلوب نزدیک‌تر است. اطلاعات مواجهه و ایمنی برای مقایسهٔ دو مولکول کافی نیست.
+This is a hypothetical illustration. Molecule A binds more strongly in a comparable assay. Molecule B comes closer to the desired functional effect. Exposure and safety data are insufficient for a comparison.
 
-| پرسش | نتیجه‌ای که مثال پشتیبانی می‌کند |
+| Question | Conclusion supported by the example |
 |---|---|
-| کدام مولکول اتصال قوی‌تری نشان داد؟ | آ |
-| کدام مولکول به اثر مطلوب نزدیک‌تر بود؟ | ب |
-| کدام گزینه از نظر اثر، مواجهه و ایمنی در مجموع مناسب‌تر بود؟ | شواهد برای تعیین برنده کافی نیست. |
+| Which molecule showed stronger binding? | A |
+| Which came closer to the desired effect? | B |
+| Which was more suitable overall in terms of effect, exposure and safety? | Insufficient evidence to choose a winner. |
 
-این اختلاف از تغییر معنای موفقیت می‌آید. با تغییر وزن‌ها به‌تنهایی نمی‌توان تعیین کرد کدام پرسش را باید پاسخ داد.
+The choice changes because success means something different in each question. Changing weights alone cannot tell us which question to answer.
 
-## مشاهده از مخزن
+## Repository observations
 
-در [تعریف آزمون‌های V1](https://github.com/omidiz/molecule/blob/f5e84193ed8e246bdd5a6e186d918ff2f9553454/src/molcompat/benchmark/tasks.py#L49-L102) برچسب هر مسئله طوری جهت‌دهی شده که عدد یک پیامد مطلوب آن مسئله را نشان دهد. معنای این عدد بین مسئله‌ها تغییر می‌کند.
+The [V1 task definitions](https://github.com/omidiz/molecule/blob/f5e84193ed8e246bdd5a6e186d918ff2f9553454/src/molcompat/benchmark/tasks.py#L49-L102) orient each label so that one indicates the preferred outcome for that task. Its meaning varies across tasks.
 
-| مسئلهٔ قبلی | تعداد مولکول‌ها | برچسب منفی در ارزیابی | شمار منفی |
+| Earlier task | Molecules | Negative evaluation label | Negatives |
 |---|---:|---|---:|
-| `clintox-tox` | ۱٬۳۹۸ | ثبت شکست کارآزمایی به علت سمیت | ۱۰۳ |
-| `clintox-approved` | ۱٬۳۹۸ | نداشتن برچسب تأیید در داده | ۳۹ |
-| `approved-withdrawn` | ۲٬۱۷۵ | علامت جمع‌آوری از بازار | ۲۷۰ |
-| `neuro-drd2` | ۱٬۰۰۰ | پایین‌تر از مرز کاری اتصال به DRD2 | ۲۱۸ |
-| `neuro-5ht2a` | ۱٬۰۰۰ | پایین‌تر از مرز کاری اتصال به 5-HT2A | ۱۶۷ |
+| `clintox-tox` | 1,398 | Recorded clinical trial failure due to toxicity | 103 |
+| `clintox-approved` | 1,398 | No approval label in the data | 39 |
+| `approved-withdrawn` | 2,175 | Flagged for market withdrawal | 270 |
+| `neuro-drd2` | 1,000 | Below the working DRD2 binding cutoff | 218 |
+| `neuro-5ht2a` | 1,000 | Below the working 5-HT2A binding cutoff | 167 |
 
-اعداد از [گزارش مرحلهٔ چهارم](https://github.com/omidiz/molecule/blob/f5e84193ed8e246bdd5a6e186d918ff2f9553454/results/step4_v3_benchmark/summary.md)، [گزارش مرحلهٔ پنجم](https://github.com/omidiz/molecule/blob/f5e84193ed8e246bdd5a6e186d918ff2f9553454/results/step5_planner/summary.md) و [جدول مقایسهٔ پنج مسئله](https://github.com/omidiz/molecule/blob/f5e84193ed8e246bdd5a6e186d918ff2f9553454/results/fingerprint_baselines/summary.md) خوانده شده‌اند. تعدادها را نباید برای شمارش مولکول‌های یکتا با هم جمع کرد.
+Counts come from the [step 4 report](https://github.com/omidiz/molecule/blob/f5e84193ed8e246bdd5a6e186d918ff2f9553454/results/step4_v3_benchmark/summary.md), [step 5 report](https://github.com/omidiz/molecule/blob/f5e84193ed8e246bdd5a6e186d918ff2f9553454/results/step5_planner/summary.md) and [five-task comparison](https://github.com/omidiz/molecule/blob/f5e84193ed8e246bdd5a6e186d918ff2f9553454/results/fingerprint_baselines/summary.md). Adding them would double-count molecules.
 
-### یک مجموعه، دو معنای موفقیت
+### One collection, two meanings of success
 
-فهرست‌های `meta.trained_on.molecule_hashes` در [گزارش برازش سمیت](https://github.com/omidiz/molecule/blob/f5e84193ed8e246bdd5a6e186d918ff2f9553454/results/step4_v3_benchmark/clintox-tox/formula.json) و [گزارش برازش تأیید](https://github.com/omidiz/molecule/blob/f5e84193ed8e246bdd5a6e186d918ff2f9553454/results/step4_v3_benchmark/clintox-approved/formula.json) یکسان‌اند. در هر کدام ۱٬۳۹۸ شناسهٔ متمایز ثبت شده است. شناسه‌ها از [هش کوتاه نمایش ساختاری](https://github.com/omidiz/molecule/blob/f5e84193ed8e246bdd5a6e186d918ff2f9553454/src/molcompat/benchmark/pipeline.py#L220-L223) به دست آمده‌اند.
+The `meta.trained_on.molecule_hashes` lists in the [toxicity fit](https://github.com/omidiz/molecule/blob/f5e84193ed8e246bdd5a6e186d918ff2f9553454/results/step4_v3_benchmark/clintox-tox/formula.json) and [approval fit](https://github.com/omidiz/molecule/blob/f5e84193ed8e246bdd5a6e186d918ff2f9553454/results/step4_v3_benchmark/clintox-approved/formula.json) are identical, with 1,398 distinct identifiers each. The identifiers come from [short hashes of structural representations](https://github.com/omidiz/molecule/blob/f5e84193ed8e246bdd5a6e186d918ff2f9553454/src/molcompat/benchmark/pipeline.py#L220-L223).
 
-**استنتاج از شمارها** — حتی اگر هر ۳۹ مورد منفیِ تأیید در میان ۱۰۳ مورد منفیِ سمیت هم باشند، دست‌کم ۶۴ مورد در دو مسئله برچسب متفاوت دارند. این یک کران پایین است. جدول مشترک برچسب‌ها بازسازی نشده و شمار دقیق اختلاف‌ها معلوم نیست.
+**Inference from counts.** Even if all 39 approval negatives were among the 103 toxicity negatives, at least 64 records would have different labels across tasks. This is a lower bound. We did not reconstruct the joint label table, so the exact count remains unknown.
 
-**محدودیت تفسیر** — این نتیجه دربارهٔ برچسب‌های پردازش‌شده است. [آماده‌سازی ClinTox](https://github.com/omidiz/molecule/blob/f5e84193ed8e246bdd5a6e186d918ff2f9553454/src/molcompat/data/datasets.py#L123-L131) پرچم‌های تأیید و سمیت را جداگانه ادغام می‌کند. از این اختلاف نمی‌توان دربارهٔ یک بیمار، علت تأیید یک دارو یا اشتباه بودن رکوردهای منبع قضاوت کرد.
+**Interpretation limit.** This result concerns processed labels. [ClinTox preparation](https://github.com/omidiz/molecule/blob/f5e84193ed8e246bdd5a6e186d918ff2f9553454/src/molcompat/data/datasets.py#L123-L131) aggregates approval and toxicity flags separately. The discrepancy does not tell us about an individual patient, why a drug was approved or whether a source record was incorrect.
 
-### شواهد اتصال چه چیزی را پوشش می‌دهند؟
+### What does the binding evidence cover?
 
-[منطق ساخت برچسب عصبی](https://github.com/omidiz/molecule/blob/f5e84193ed8e246bdd5a6e186d918ff2f9553454/src/molcompat/data/neuro.py#L1-L58) از میانهٔ مقادیر پذیرفته‌شدهٔ `pChEMBL` و یک مرز کاری برای دسته‌بندی استفاده کرده است. در این مسیر سه نوع اندازه‌گیری `Ki`، `Kd` و `IC50` قابل پذیرش بوده‌اند. این توصیف از نسخهٔ اول است و هیچ مرزی را برای پروژهٔ جدید تعیین نمی‌کند.
+The [V1 receptor label logic](https://github.com/omidiz/molecule/blob/f5e84193ed8e246bdd5a6e186d918ff2f9553454/src/molcompat/data/neuro.py#L1-L58) uses the median of accepted `pChEMBL` values and a working classification cutoff. It accepted `Ki`, `Kd` and `IC50` measurements. The cutoff belongs to V1. V2 has no chosen threshold.
 
-طبق [راهنمای ChEMBL](https://chembl.gitbook.io/chembl-interface-documentation/frequently-asked-questions/chembl-data-questions)، سنجش‌های اتصال و عملکرد در دو دستهٔ جدا ثبت می‌شوند. مقیاس مشترک امکان مقایسهٔ تقریبی می‌دهد. [مطالعهٔ مقایسهٔ سنجش‌های چندمنبعی](https://pmc.ncbi.nlm.nih.gov/articles/PMC10934815/) نیز نشان می‌دهد که تفاوت شرایط سنجش حتی برای یک هدف می‌تواند بر مقایسه اثر بگذارد. برای داوری دربارهٔ قدرت اتصال به‌صورت پیوسته، سازگاری سنجش‌ها یک پرسش باز است.
+The [ChEMBL guide](https://chembl.gitbook.io/chembl-interface-documentation/frequently-asked-questions/chembl-data-questions) records binding and functional assays in distinct categories. A shared scale enables approximate comparisons. A [study of assays from multiple sources](https://pmc.ncbi.nlm.nih.gov/articles/PMC10934815/) also shows how differences in assay conditions can affect comparisons even for one target. Assay compatibility remains open for evaluating continuous binding strength.
 
-## تفسیر و شرایط بازنگری
+## Interpretation and conditions for reconsideration
 
-- **تعریف الف** شواهد مرتبط برای دسته‌بندی اتصال دارد. برای نتیجه‌گیری دربارهٔ ترتیب دقیق قدرت اتصال، به داده‌های هم‌سنخ و داوری مستقل نیاز داریم.
-- **تعریف ب** در صورت یافتن مشاهدهٔ عملکردی مرتبط قابل بررسی مستقیم می‌شود. در حال حاضر نمی‌توان عملکرد نامطلوب را از فقدان اطلاعات عملکردی تفکیک کرد.
-- **تعریف پ** به شواهد مرتبط با همان کاربرد نیاز دارد. ادغام نتایج جداگانهٔ اتصال، تأیید و سمیت بدون تطبیق مولکول، زمینه و شرایط مواجهه، مرجع مستقلی برای داوری نمی‌سازد.
+- **Definition A** has relevant binding classification evidence. Establishing an exact ranking requires comparable data and independent evaluation.
+- **Definition B** can be tested directly if a relevant functional observation becomes available. Current evidence cannot distinguish an undesirable effect from missing functional information.
+- **Definition C** needs evidence specific to the application. Combining separate binding, approval and toxicity results without matching molecule, context and exposure conditions cannot provide an independent reference.
 
-برای تفکیک پیامد قابل اندازه‌گیری از دامنهٔ کاربرد، از [اصول ارزیابی مدل‌های ساختار و فعالیت OECD](https://www.oecd.org/content/dam/oecd/en/topics/policy-sub-issues/assessment-of-chemicals/oecd-principles-for-the-validation-for-regulatory-purposes-of-quantitative-structure-activity-relationship-models.pdf) و برای اهمیت ارتباط مواجهه با آثار مطلوب و نامطلوب از [راهنمای E4](https://www.fda.gov/regulatory-information/search-fda-guidance-documents/e4-dose-response-information-support-drug-registration) استفاده شد. این منابع انتخاب میان سه تعریف را به جای پروژه انجام نمی‌دهند.
+We used the [OECD principles for evaluating structure–activity models](https://www.oecd.org/content/dam/oecd/en/topics/policy-sub-issues/assessment-of-chemicals/oecd-principles-for-the-validation-for-regulatory-purposes-of-quantitative-structure-activity-relationship-models.pdf) to distinguish a measurable endpoint from the domain of applicability, and [ICH E4 guidance](https://www.fda.gov/regulatory-information/search-fda-guidance-documents/e4-dose-response-information-support-drug-registration) for the relationship between exposure and desirable and undesirable effects. These sources leave the choice among definitions to the project.
 
-## مرور روش‌های منتشرشده
+## Review of published methods
 
-در ادامهٔ همین مرحله، [۲۴ رویکرد در شش گروه](../reviews/001-evidence.md) را از نظر معنای امتیاز، ورودی‌ها، شیوهٔ ارزیابی و محدودیت‌ها مقایسه کردیم. [جمع‌بندی مرور](../reviews/001-scoring.md) پیشینهٔ ایده، تفاوت آن با V1 و فرضیه‌های قابل رد را توضیح می‌دهد.
+We compared [24 approaches across six groups](../reviews/001-evidence.md) by score meaning, inputs, evaluation and limitations. The [review synthesis](../reviews/001-scoring.md) covers prior work, differences from V1 and testable hypotheses.
 
-**مشاهده** · [QED](https://pmc.ncbi.nlm.nih.gov/articles/pmid/22270643/) مطلوبیت ویژگی‌ها را با میانگین هندسی ترکیب کرده است. [یک مقاله در ۲۰۰۸](https://pubmed.ncbi.nlm.nih.gov/18855460/) ترکیب قدرت اثر، فراهمی زیستی و ایمنی را مطرح کرده و [CQS](https://pubmed.ncbi.nlm.nih.gov/37660984/) قدرت اثر روی هدف و پارامترهای فارماکوکینتیکی را در کنار هم به کار برده است.
+**Observation.** [QED](https://pmc.ncbi.nlm.nih.gov/articles/pmid/22270643/) combines property desirabilities using a geometric mean. A [2008 paper](https://pubmed.ncbi.nlm.nih.gov/18855460/) proposed combining potency, bioavailability and safety. [CQS](https://pubmed.ncbi.nlm.nih.gov/37660984/) combined on-target potency with pharmacokinetic parameters.
 
-**تفسیر** · برای سنجش ارزش یک امتیاز می‌پرسیم آیا می‌توانیم دلیل ترجیح یک مولکول تازه بر دیگری را توضیح دهیم و با مشاهده‌ای مستقل آن رتبه را تأیید یا رد کنیم.
+**Interpretation.** Can we explain why one new molecule ranks above another and use an independent observation to confirm or challenge that ranking?
 
-**محدودیت** · روش‌ها روی پیامدها و جمعیت‌های متفاوت ارزیابی شده‌اند. از این مرور نمی‌توان بهترین روش، تازگی قطعی ایده یا برتری یک تعریف را نتیجه گرفت.
+**Limitation.** The methods were evaluated on different endpoints and populations. This review cannot establish a best method, definitive novelty or a superior definition.
 
-## وقتی مولکول ثابت است و کاربرد تغییر می‌کند
+## When the molecule stays the same and the application changes
 
-[گزارش وابستگی رتبه به کاربرد](../reviews/001-context.md) سطرهای قابل بررسی در مخزن، مثال زیستی تغییر پاسخ در بافت‌های مختلف و مثال تعارض دو پیامد در یک مطالعهٔ بالینی را کنار هم قرار می‌دهد.
+The [review of context-dependent rankings](../reviews/001-context.md) connects traceable repository rows with published examples of tissue-dependent responses and competing clinical outcomes.
 
-**مشاهده** · از ۴۱ رشتهٔ ساختاری مشترک در خروجی‌های مرحلهٔ پنجم V1، دو مورد فقط برای DRD2 و هفت مورد فقط برای 5-HT2A به مرز قبلی اتصال رسیدند. امتیازهای ساختاری QED و CNS-MPO4 برای هر ساختار در هر دو فایل یکسان بودند.
+**Observation.** Of 41 shared structure strings in the V1 step 5 outputs, two met the earlier binding cutoff only for DRD2 and seven only for 5-HT2A. QED and CNS-MPO4 scores for each structure were identical across files.
 
-**استنتاج مشروط** · اگر برای هر هدف برچسب یک بر صفر اولویت داشته باشد، هر یک از ۱۴ جفت حاصل از این دو گروه، در دو هدف ترتیب متفاوتی می‌خواهد. رتبه‌ای ثابت نمی‌تواند هر دو خواسته را برآورده کند. یک روش مشترک که کاربرد را در نظر می‌گیرد همچنان قابل بررسی است.
+**Conditional inference.** If label one outranks zero for each target, each of the 14 pairs formed across these groups requires opposite orders for the two targets. A fixed ranking cannot satisfy both preferences. A shared method that accounts for the application remains an option.
 
-**محدودیت** · ۱۴ جفت از ۹ ساختار ساخته می‌شوند. داده‌ها برای اثبات انتخاب‌پذیری زیستی، اثر عملکردی یا ترجیح کلی میان داروها کافی نیستند. هیچ آزمایشی برای سنجش برتری یک مدل بر دیگری انجام نشده است.
+**Limitation.** The 14 pairs comprise nine structures. The data cannot establish biological selectivity, functional effect or overall drug preference. No experiment was run to assess model superiority.
 
-## تصمیم پس از گفتگو
+## Decision after discussion
 
-هر سه تعریف باز می‌مانند. وجود شواهد بیشتر برای اتصال به آن اولویت علمی نمی‌دهد. اکنون می‌توان پرسید اگر در یک کاربرد فقط دربارهٔ اتصال شواهد کافی داریم، کدام ادعا را مجاز می‌دانیم و کدام نتیجه را نامعلوم گزارش می‌کنیم.
+All three definitions remain open. More evidence for binding gives it no scientific priority. If an application has sufficient evidence only for binding, which claims should we allow and which results should we report as unknown?
 
-این مرحله شامل مرور کد، گزارش‌های کم‌حجم و منابع علمی بود. هیچ دادهٔ خامی دریافت نشد، هیچ مدلی اجرا یا برازش نشد و هیچ فرمان تازه‌ای برای Kaggle لازم نبود. آزمایش یا مرحلهٔ بعدی تعیین نشده است.
+This stage reviewed code, compact reports and scientific sources. No raw datasets were retrieved, no models were run or fitted and no new Kaggle command was needed. No next experiment or stage has been selected.

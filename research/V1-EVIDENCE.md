@@ -1,87 +1,87 @@
-# شواهد نسخهٔ اول | مرور مرحلهٔ ششم
+# V1 evidence | Step 6 review
 
-[وضعیت جاری](README.md) · [پروندهٔ ۰۰۰](stages/000-scope.md) · [گزارش مرحلهٔ ششم](../results/step6_boltz2/summary.md)
+[Current status](README.md) · [Stage 000](stages/000-scope.md) · [Step 6 report](../results/step6_boltz2/summary.md)
 
-این فهرست نشان می‌دهد در دو اجرای قبلی چه چیزی ثبت و استفاده شد. انتخاب ویژگی برای V2 باز است.
+This inventory shows what the two earlier runs recorded and used. V2 feature selection remains open.
 
-## روش بررسی
+## Review method
 
-در [کامیت مبنا](https://github.com/omidiz/molecule/tree/1695d0473fea43c73a35a630cf8ac81695bbcea0) فهرست `options.columns` در فایل اجرای هر هدف را با نام لایه و نام ویژگی در `layers[].features[]` از فرمول ذخیره‌شدهٔ همان هدف تطبیق دادیم. ملاک حضور، عضویت در فرمول نهایی است. تعداد ستون‌های یک روش مقایسه‌ای ممکن است متفاوت باشد.
+At the [reference commit](https://github.com/omidiz/molecule/tree/1695d0473fea43c73a35a630cf8ac81695bbcea0), we matched the `options.columns` list in each target's run file to the layer and feature names in `layers[].features[]` in its saved formula. Inclusion means membership in that final formula. A comparator may use a different number of columns.
 
-| هدف | فهرست ستون‌ها | فرمول نهایی | گزارش ارزیابی |
+| Target | Column list | Final formula | Evaluation report |
 |---|---|---|---|
 | DRD2 | [run.json](https://github.com/omidiz/molecule/blob/1695d0473fea43c73a35a630cf8ac81695bbcea0/results/step6_boltz2/neuro-drd2/run.json) | [formula.json](https://github.com/omidiz/molecule/blob/1695d0473fea43c73a35a630cf8ac81695bbcea0/results/step6_boltz2/neuro-drd2/formula.json) | [benchmark.json](https://github.com/omidiz/molecule/blob/1695d0473fea43c73a35a630cf8ac81695bbcea0/results/step6_boltz2/neuro-drd2/benchmark.json) |
 | 5-HT2A | [run.json](https://github.com/omidiz/molecule/blob/1695d0473fea43c73a35a630cf8ac81695bbcea0/results/step6_boltz2/neuro-5ht2a/run.json) | [formula.json](https://github.com/omidiz/molecule/blob/1695d0473fea43c73a35a630cf8ac81695bbcea0/results/step6_boltz2/neuro-5ht2a/formula.json) | [benchmark.json](https://github.com/omidiz/molecule/blob/1695d0473fea43c73a35a630cf8ac81695bbcea0/results/step6_boltz2/neuro-5ht2a/benchmark.json) |
 
-در هر دو اجرا از ۲۴ ستون شیمی، ۱۷ مورد و از ۱۳ ستون فیزیک، ۱۰ مورد وارد فرمول نهایی شدند. هر شش خروجی زیستی حضور داشتند. این تطابق به معنی یکسان بودن پارامترها یا کامل بودن همهٔ ردیف‌ها نیست.
+Both runs included 17 of 24 chemistry columns, 10 of 13 physics columns and all six biological outputs in the final formula. Identical membership does not establish identical parameters or complete data for every row.
 
-- **در فرمول** یعنی این ویژگی جزو ۳۳ عضو فرمول ذخیره‌شده برای هر دو هدف بوده است. این عبارت میزان اهمیت آن را نشان نمی‌دهد.
-- **ثابت** یعنی در `meta.fit.dropped_features` علت حذف، ثابت بودن مقدار در ردیف‌های آموزش ثبت شده است. این حکم دربارهٔ داده‌های دیگر نیست.
-- **بدون تابع پیش‌فرض** یعنی نام ستون با هیچ الگوی [تعریف‌شده در آن نسخه](https://github.com/omidiz/molecule/blob/1695d0473fea43c73a35a630cf8ac81695bbcea0/src/molcompat/formula/spec.py) تطابق نداشته است. در این مورد از روی غیبت ستون نمی‌توان دربارهٔ ارزش اطلاعاتی آن داوری کرد.
+- **Included** means the feature appears among the 33 members of both saved formulas. Membership says nothing about importance.
+- **Constant** means `meta.fit.dropped_features` recorded a constant value across training rows as the reason for exclusion. Other datasets may differ.
+- **No default function** means the name matched none of the [patterns defined in that revision](https://github.com/omidiz/molecule/blob/1695d0473fea43c73a35a630cf8ac81695bbcea0/src/molcompat/formula/spec.py). Its absence provides no evidence about the feature's information value.
 
-## فهرست ستون‌ها
+## Column inventory
 
-### شیمی
+### Chemistry
 
-| ردیف | نام کامل در اجرا | توضیح | وضعیت در هر دو فرمول |
+| No. | Full column name | Description | Status in both formulas |
 |---|---|---|---|
-| ۱ | `chemistry.mw` | جرم مولکولی | در فرمول |
-| ۲ | `chemistry.clogp` | چربی‌دوستی محاسباتی | در فرمول |
-| ۳ | `chemistry.tpsa` | مساحت سطح قطبی توپولوژیک | در فرمول |
-| ۴ | `chemistry.hbd` | تعداد دهنده‌های پیوند هیدروژنی | در فرمول |
-| ۵ | `chemistry.hba` | تعداد پذیرنده‌های پیوند هیدروژنی | در فرمول |
-| ۶ | `chemistry.rotatable_bonds` | تعداد پیوندهای چرخش‌پذیر | در فرمول |
-| ۷ | `chemistry.heavy_atoms` | تعداد اتم‌های غیرهیدروژنی | بدون تابع پیش‌فرض |
-| ۸ | `chemistry.formal_charge` | بار رسمی کل | ثابت |
-| ۹ | `chemistry.rings` | تعداد حلقه‌ها | در فرمول |
-| ۱۰ | `chemistry.aromatic_rings` | تعداد حلقه‌های آروماتیک | در فرمول |
-| ۱۱ | `chemistry.fsp3` | سهم کربن‌های با هیبریداسیون sp³ | در فرمول |
-| ۱۲ | `chemistry.stereocenters` | تعداد مراکز فضایی | در فرمول |
-| ۱۳ | `chemistry.lipinski_violations` | تعداد نقض‌های قاعدهٔ لیپینسکی | در فرمول |
-| ۱۴ | `chemistry.qed` | شاخص ترکیبی شباهت دارویی | در فرمول |
-| ۱۵ | `chemistry.cns_mpo_clogp` | مؤلفهٔ چربی‌دوستی در امتیاز عصبی | بدون تابع پیش‌فرض |
-| ۱۶ | `chemistry.cns_mpo_mw` | مؤلفهٔ جرم مولکولی در امتیاز عصبی | بدون تابع پیش‌فرض |
-| ۱۷ | `chemistry.cns_mpo_tpsa` | مؤلفهٔ سطح قطبی در امتیاز عصبی | بدون تابع پیش‌فرض |
-| ۱۸ | `chemistry.cns_mpo_hbd` | مؤلفهٔ دهنده‌های هیدروژنی در امتیاز عصبی | بدون تابع پیش‌فرض |
-| ۱۹ | `chemistry.cns_mpo4` | جمع چهار مؤلفهٔ امتیاز عصبی | در فرمول |
-| ۲۰ | `chemistry.n_alerts_pains` | شمار هشدارهای تداخل در سنجش | ثابت |
-| ۲۱ | `chemistry.n_alerts_brenk` | شمار هشدارهای ساختاری برنک | در فرمول |
-| ۲۲ | `chemistry.n_alerts_nih` | شمار هشدارهای ساختاری فهرست NIH | در فرمول |
-| ۲۳ | `chemistry.metabolite_max_sim` | بیشترین شباهت به یک متابولیت مرجع | در فرمول |
-| ۲۴ | `chemistry.metabolite_top5_mean_sim` | میانگین شباهت به پنج متابولیت نزدیک | در فرمول |
+| 1 | `chemistry.mw` | Molecular weight | Included |
+| 2 | `chemistry.clogp` | Calculated lipophilicity | Included |
+| 3 | `chemistry.tpsa` | Topological polar surface area | Included |
+| 4 | `chemistry.hbd` | Hydrogen bond donor count | Included |
+| 5 | `chemistry.hba` | Hydrogen bond acceptor count | Included |
+| 6 | `chemistry.rotatable_bonds` | Rotatable bond count | Included |
+| 7 | `chemistry.heavy_atoms` | Non-hydrogen atom count | No default function |
+| 8 | `chemistry.formal_charge` | Total formal charge | Constant |
+| 9 | `chemistry.rings` | Ring count | Included |
+| 10 | `chemistry.aromatic_rings` | Aromatic ring count | Included |
+| 11 | `chemistry.fsp3` | Fraction of sp³-hybridized carbon atoms | Included |
+| 12 | `chemistry.stereocenters` | Stereocenter count | Included |
+| 13 | `chemistry.lipinski_violations` | Number of Lipinski rule violations | Included |
+| 14 | `chemistry.qed` | Composite drug-likeness score | Included |
+| 15 | `chemistry.cns_mpo_clogp` | Lipophilicity term in the CNS score | No default function |
+| 16 | `chemistry.cns_mpo_mw` | Molecular weight term in the CNS score | No default function |
+| 17 | `chemistry.cns_mpo_tpsa` | Polar surface area term in the CNS score | No default function |
+| 18 | `chemistry.cns_mpo_hbd` | Hydrogen bond donor term in the CNS score | No default function |
+| 19 | `chemistry.cns_mpo4` | Sum of four CNS score components | Included |
+| 20 | `chemistry.n_alerts_pains` | Count of pan-assay interference alerts | Constant |
+| 21 | `chemistry.n_alerts_brenk` | Count of Brenk structural alerts | Included |
+| 22 | `chemistry.n_alerts_nih` | Count of NIH structural alerts | Included |
+| 23 | `chemistry.metabolite_max_sim` | Maximum similarity to a reference metabolite | Included |
+| 24 | `chemistry.metabolite_top5_mean_sim` | Mean similarity to the five closest metabolites | Included |
 
-### فیزیک
+### Physics
 
-| ردیف | نام کامل در اجرا | توضیح | وضعیت در هر دو فرمول |
+| No. | Full column name | Description | Status in both formulas |
 |---|---|---|---|
-| ۲۵ | `physics.rdkit_strain_n_conformers` | تعداد آرایش‌های فضایی متمایز و همگرا | در فرمول |
-| ۲۶ | `physics.rdkit_strain_converged_fraction` | سهم آرایش‌های همگرا | بدون تابع پیش‌فرض |
-| ۲۷ | `physics.rdkit_strain_median_kcal` | میانهٔ انرژی تنش نسبت به کمینه | در فرمول |
-| ۲۸ | `physics.rdkit_strain_max_kcal` | بیشترین انرژی تنش نسبت به کمینه | در فرمول |
-| ۲۹ | `physics.rdkit_strain_rgyr_angstrom` | شعاع ژیراسیون | در فرمول |
-| ۳۰ | `physics.rdkit_strain_npr1` | نسبت نرمال‌شدهٔ اول ممان‌های لختی | در فرمول |
-| ۳۱ | `physics.rdkit_strain_npr2` | نسبت نرمال‌شدهٔ دوم ممان‌های لختی | در فرمول |
-| ۳۲ | `physics.rdkit_strain_pbf_angstrom` | میزان فاصله از صفحهٔ برازش‌شده | در فرمول |
-| ۳۳ | `physics.rdkit_strain_n_unspecified_stereo` | تعداد مراکز با وضعیت فضایی نامشخص | بدون تابع پیش‌فرض |
-| ۳۴ | `physics.mace_n_conformers` | تعداد آرایش‌های ارزیابی‌شده با مدل | بدون تابع پیش‌فرض |
-| ۳۵ | `physics.mace_strain_median_kcal` | میانهٔ انرژی تنش مدل | در فرمول |
-| ۳۶ | `physics.mace_strain_max_kcal` | بیشترین انرژی تنش مدل | در فرمول |
-| ۳۷ | `physics.mace_mmff_gap_kcal` | اختلاف انرژی دو آرایش کمینه از دید مدل | در فرمول |
+| 25 | `physics.rdkit_strain_n_conformers` | Number of distinct converged conformers | Included |
+| 26 | `physics.rdkit_strain_converged_fraction` | Fraction of conformers that converged | No default function |
+| 27 | `physics.rdkit_strain_median_kcal` | Median strain energy relative to the minimum | Included |
+| 28 | `physics.rdkit_strain_max_kcal` | Maximum strain energy relative to the minimum | Included |
+| 29 | `physics.rdkit_strain_rgyr_angstrom` | Radius of gyration | Included |
+| 30 | `physics.rdkit_strain_npr1` | First normalized principal moment of inertia ratio | Included |
+| 31 | `physics.rdkit_strain_npr2` | Second normalized principal moment of inertia ratio | Included |
+| 32 | `physics.rdkit_strain_pbf_angstrom` | Distance from the best-fit plane | Included |
+| 33 | `physics.rdkit_strain_n_unspecified_stereo` | Number of unspecified stereocenters | No default function |
+| 34 | `physics.mace_n_conformers` | Number of conformers evaluated by the model | No default function |
+| 35 | `physics.mace_strain_median_kcal` | Median model strain energy | Included |
+| 36 | `physics.mace_strain_max_kcal` | Maximum model strain energy | Included |
+| 37 | `physics.mace_mmff_gap_kcal` | Energy gap between two minimized conformations as evaluated by the model | Included |
 
-### زیست‌شناسی
+### Biology
 
-| ردیف | نام کامل در اجرا | توضیح | وضعیت در هر دو فرمول |
+| No. | Full column name | Description | Status in both formulas |
 |---|---|---|---|
-| ۳۸ | `biology.boltz2_affinity_pred_value` | برآورد عددی میل اتصال | در فرمول |
-| ۳۹ | `biology.boltz2_affinity_probability_binary` | احتمال پیش‌بینی‌شدهٔ اتصال | در فرمول |
-| ۴۰ | `biology.boltz2_confidence_score` | اطمینان کلی مدل به پیش‌بینی ساختار | در فرمول |
-| ۴۱ | `biology.boltz2_iptm` | اطمینان به آرایش نسبی اجزا | در فرمول |
-| ۴۲ | `biology.boltz2_ligand_iptm` | اطمینان به آرایش لیگاند در کمپلکس | در فرمول |
-| ۴۳ | `biology.boltz2_complex_iplddt` | اطمینان موضعی در سطح تماس کمپلکس | در فرمول |
+| 38 | `biology.boltz2_affinity_pred_value` | Numerical estimate of binding affinity | Included |
+| 39 | `biology.boltz2_affinity_probability_binary` | Predicted probability of binding | Included |
+| 40 | `biology.boltz2_confidence_score` | Overall model confidence in the predicted structure | Included |
+| 41 | `biology.boltz2_iptm` | Confidence in the relative placement of components | Included |
+| 42 | `biology.boltz2_ligand_iptm` | Confidence in ligand placement within the complex | Included |
+| 43 | `biology.boltz2_complex_iplddt` | Local confidence at the complex interface | Included |
 
-## حدود تفسیر
+## Limits of interpretation
 
-- در شیمی، بعضی امتیازها اطلاعات چند توصیفگر را خلاصه می‌کنند. تعداد ستون‌ها را نمی‌توان تعداد شواهد مستقل در نظر گرفت.
-- تنش گزارش‌شده در فیزیک به آرایش‌های خود مولکول مربوط است. به‌تنهایی اطلاعات اتصال به گیرنده را نمی‌دهد.
-- دو ویژگی اول بخش زیستی برآورد اتصال‌اند. چهار ویژگی دیگر به اطمینان ساختاری مربوط‌اند. برای یک نمونه در DRD2 خروجی زیستی به دست نیامد.
-- این ۴۳ ستون شامل اندازه‌گیری مستقیمِ اثر عملکردی، مواجههٔ بافتی یا ایمنی جامع نیستند. نتایج مربوط به برچسب‌های دیگر نسخهٔ اول در [گزارش مقایسه‌ها](../results/fingerprint_baselines/summary.md) جداگانه در دسترس‌اند.
+- Some chemistry scores summarize several descriptors. Column count therefore overstates the number of independent sources of evidence when they overlap.
+- The reported strain concerns conformations of the molecule itself. It cannot establish receptor binding on its own.
+- The first two biological features estimate binding. The other four concern structural confidence. One DRD2 sample had no biological output.
+- These 43 columns contain no direct measurements of functional effect, tissue exposure or comprehensive safety. The [comparison report](../results/fingerprint_baselines/summary.md) covers results for other V1 labels separately.

@@ -1,93 +1,90 @@
-# امتیاز یک مولکول چه چیزی را می‌سنجد؟
+# What does a molecular score measure?
 
-**مرور علمی مرحلهٔ ۰۰۱** · ۲۰۲۶-۱۲-۱۲ · [جدول شواهد و منابع ۲۴ رویکرد](001-evidence.md) · [سه تعریف باز](../stages/001-desirability.md) · [دفتر تصمیم‌ها](../DECISIONS.md)
+**Stage 001 literature review** · 2026-12-12 · [Evidence and sources for 24 approaches](001-evidence.md) · [Three open definitions](../stages/001-desirability.md) · [Decision log](../DECISIONS.md)
 
-> آیا می‌توان یک تابع ریاضی تفسیرپذیر و تعمیم‌پذیر طراحی کرد که با در نظر گرفتن ویژگی‌های فیزیکی، شیمیایی، زیست‌شناختی و فارماکوکینتیکی، میزان مطلوبیت یک مولکول را برای یک کاربرد زیستی مشخص اندازه‌گیری کند؟
+> Can we design an interpretable, generalizable mathematical function that uses physical, chemical, biological and pharmacokinetic properties to measure how desirable a molecule is for a specific biological application?
 
-**برداشت از مرور** · ساخت یک عدد برای خلاصه کردن چند ویژگی سابقه دارد. آنچه برای مول‌کامپت باز می‌ماند این است که آیا رتبهٔ حاصل، در یک انتخاب مشخص و روی مولکول‌های تازه، با پیامدی مستقل هم‌خوان است و آیا می‌توان دلیل تغییر رتبه را توضیح داد. در منابع بررسی‌شده شواهد کافی برای یک امتیاز واحد با اعتبار یکسان در هر سه معنای موفقیت پیدا نکردیم.
+**Interpretation.** Researchers have already used single numbers to summarize multiple properties. The open question for MolCompat is whether a ranking agrees with an independent outcome for a particular decision on new molecules, and whether we can explain changes in rank. We found insufficient evidence in the reviewed sources for one score with equal validity across all three definitions of success.
 
-## از کجا می‌فهمیم دو امتیاز قابل مقایسه‌اند؟
+## When can we compare two scores?
 
-دو مولکول فرضی را برای یک هدف در نظر بگیریم. اولی به داروهای خوراکی مرجع شبیه‌تر است و قوی‌تر متصل می‌شود. دومی پاسخ عملکردی مورد نظر را بهتر ایجاد می‌کند. مواجههٔ بافتی دومی نامعلوم است. هر گزاره را باید با شاهد مناسب خودش سنجید.
+Consider two hypothetical molecules for the same target. The first more closely resembles reference oral drugs and binds more strongly. The second produces a more desirable functional response. Tissue exposure for the second is unknown. Each claim needs evidence appropriate to its meaning.
 
-| اگر عدد بالاتر باشد | در این مثال چه چیزی روشن می‌شود؟ | چه چیزی باز می‌ماند؟ |
+| Meaning of a higher value | What can we infer in this example? | What remains open? |
 |---|---|---|
-| شباهت به دارو، مانند [QED](https://pmc.ncbi.nlm.nih.gov/articles/pmid/22270643/) | خواص اولی به الگوی مجموعهٔ مرجع نزدیک‌تر است. | از روی این امتیاز نمی‌فهمیم کدام ترکیب پاسخ مطلوب‌تری می‌دهد. |
-| الف · قدرت اتصال | در صورت هم‌سنخ بودن سنجش‌ها، شواهد اتصال به نفع اولی است. | نوع پاسخ و رسیدن مولکول به محل اثر |
-| ب · اثر عملکردی | با فرض یکسان بودن زمینه و زمان، نتیجهٔ عملکردی به نفع دومی است. | مواجهه و ایمنی جداگانه بررسی می‌شوند. |
-| پ · اثر همراه با مواجهه و ایمنی | اطلاعات کافی برای رتبه دادن به این دو نداریم. | امکان دستیابی به اثر و خطرهای متناظر در همان شرایط |
+| Drug-likeness, as in [QED](https://pmc.ncbi.nlm.nih.gov/articles/pmid/22270643/) | The first molecule's properties better match the reference distribution. | Which compound produces the more desirable response? |
+| A · Binding strength | With comparable assays, binding evidence favors the first. | Type of response and access to the site of action |
+| B · Functional effect | Assuming the same context and timing, the functional result favors the second. | Exposure and safety require separate evaluation. |
+| C · Effect with exposure and safety | The evidence is insufficient to rank these two options. | Whether the effect is achievable and what risks accompany it under the same conditions |
 
-این جدول یک مثال فکری است. ندانستن مواجههٔ مولکول دوم، مشاهده‌ای مبنی بر کم بودن آن محسوب نمی‌شود.
+This is a thought experiment. Missing exposure information for the second molecule gives no evidence that exposure is low.
 
-## چه بخش‌هایی از ایده قبلاً بررسی شده‌اند؟
+## Which parts of the idea have precedents?
 
-| وجه ایده | مشاهده از منابع | برداشت برای مول‌کامپت |
+| Aspect | Published observation | Implication for MolCompat |
 |---|---|---|
-| خلاصه کردن چند ویژگی در یک عدد | [QED](https://pmc.ncbi.nlm.nih.gov/articles/pmid/22270643/) مطلوبیت هشت ویژگی را با میانگین هندسی ترکیب می‌کند. [CNS MPO](https://pmc.ncbi.nlm.nih.gov/articles/PMC3368654/) مطلوبیت شش ویژگی را جمع می‌کند. | جمع، وزن‌دهی و میانگین هندسی به‌خودی‌خود مبنای ادعای نوآوری نیستند. معنای مطلوبیت به دادهٔ مرجع و پیامد بستگی دارد. |
-| توازن میان قدرت اثر و شرایط دستیابی به آن | [مطالعهٔ ۲۰۰۸](https://pubmed.ncbi.nlm.nih.gov/18855460/) قدرت اثر، فراهمی زیستی و ایمنی را در چارچوب مطلوبیت مطرح کرده است. [CQS](https://pubmed.ncbi.nlm.nih.gov/37660984/) قدرت اثر روی هدف و پارامترهای PK را ترکیب می‌کند. | هر دو به تعریف پ نزدیک‌اند. در اولی، چکیده برای مثال عملی از فعالیت و سمیت سلولی نام می‌برد. دومی شاخص‌های تقریبی مواجهه و مقدار مصرف می‌سازد. برای قضاوت هم‌زمان دربارهٔ اثر و خطر در محل و زمان مورد نظر، شواهد بیشتری لازم است. |
-| جدا کردن اتصال و پاسخ | [مطالعهٔ گیرندهٔ استروژن](https://pmc.ncbi.nlm.nih.gov/articles/PMC7873171/) برای اتصال، فعال‌سازی و مهار سه امتیاز مجزا ارزیابی کرده است. | نوع سنجش می‌تواند معنای رتبه را تغییر دهد. اگر دو مولکول به یک هدف متصل شوند، هنوز ممکن است جهت پاسخ آن‌ها متفاوت باشد. |
-| گزارش ضعف‌های هر مؤلفه و حساسیت تصمیم | [Human ADME Score](https://pubmed.ncbi.nlm.nih.gov/43095986/) جزئیات پنج جزء را در کنار امتیاز کل بررسی می‌کند. [تحلیل حساسیت](https://pubmed.ncbi.nlm.nih.gov/26901568/) وابستگی انتخاب به معیارهای خاص را بررسی می‌کند. | نشان دادن مؤلفه‌های عدد، توضیح چرایی تغییر رتبه و سنجش ثبات آن، پرسش‌های جداگانه‌ای هستند. |
+| Summarizing several features in one number | [QED](https://pmc.ncbi.nlm.nih.gov/articles/pmid/22270643/) takes a geometric mean of eight property desirabilities. [CNS MPO](https://pmc.ncbi.nlm.nih.gov/articles/PMC3368654/) sums six desirabilities. | Summation, weighting and geometric means alone do not establish novelty. The reference data and outcome shape what desirability means. |
+| Balancing potency with conditions for achieving it | A [2008 study](https://pubmed.ncbi.nlm.nih.gov/18855460/) proposed combining potency, bioavailability and safety in a desirability framework. [CQS](https://pubmed.ncbi.nlm.nih.gov/37660984/) combines on-target potency with PK parameters. | Both are close to definition C. The first abstract describes activity and cellular toxicity in its example. The second develops proxies for exposure and dose. Joint assessment of effect and risk at the relevant site and time needs further evidence. |
+| Separating binding and response | An [estrogen receptor study](https://pmc.ncbi.nlm.nih.gov/articles/PMC7873171/) evaluated separate scores for binding, agonism and antagonism. | Assay type can change the meaning of rank. Two molecules that bind the same target may have different directions of response. |
+| Reporting weak components and decision sensitivity | The [Human ADME Score](https://pubmed.ncbi.nlm.nih.gov/43095986/) examines five components alongside the aggregate. [Sensitivity analysis](https://pubmed.ncbi.nlm.nih.gov/26901568/) considers the influence of particular criteria on selection. | Displaying components, explaining rank changes and checking stability are separate tasks. |
 
-## دو پیشنهاد اولیهٔ ما چه تفاوتی دارند؟
+## How do the two original proposals differ?
 
-**یک نکتهٔ ریاضی دربارهٔ ایدهٔ اولیه** · اگر هر دو مرحله فقط میانگین هندسی وزن‌دار باشند، مطلوبیت‌ها مثبت و کامل باشند و وزن‌ها در هر سطح ثابت و نرمال‌شده باشند، می‌توان سهم نهایی هر ویژگی را با ضرب وزن درون‌گروهی آن در وزن گروه به دست آورد. با همین سهم‌ها، نسخهٔ مستقیم دقیقاً همان عدد و همان رتبه را می‌دهد. دلیل آن این است که روی مقیاس لگاریتمی، هر دو مرحله میانگین حسابی وزن‌دار می‌شوند.
+**Mathematical observation.** Suppose both stages use only weighted geometric means, all desirabilities are positive and present, and weights at each level are fixed and normalized. Multiplying each feature's within-group weight by its group's weight gives its effective weight. With these weights, direct aggregation yields exactly the same score and ranking. On the logarithmic scale, both stages become weighted arithmetic means.
 
-پس نمایش سه گروه می‌تواند خواندن سهم‌ها را آسان‌تر کند، حتی زمانی که رتبه‌ها یکسان‌اند. اگر در میانهٔ کار برای یک گروه شرط جداگانه بگذاریم یا در حضور دادهٔ ناقص وزن‌ها را به شیوه‌های متفاوت تنظیم کنیم، این هم‌ارزی دیگر تضمین نمی‌شود. این استدلال دربارهٔ دو پیشنهاد اولیه است و هیچ روش تجمیعی برای V2 تعیین نمی‌کند.
+Displaying three groups can still make contributions easier to read. A separate intermediate condition on a group or different ways of adjusting weights for missing data can break the equivalence. This reasoning addresses the two original proposals and leaves the V2 aggregation method open.
 
-## ارتباط با نسخهٔ اول مخزن
+## Connections to V1
 
-۱. **هم‌پوشانی در شیمی.** در [استخراج ویژگی‌ها](https://github.com/omidiz/molecule/blob/ba3e6592972fcefe78fbf155bbca0cb21d9d31f6/src/molcompat/chem/descriptors.py) هم جرم و چربی‌دوستی و شمار دهنده‌ها و پذیرنده‌های پیوند هیدروژنی حضور دارند و هم خلاصه‌هایی مانند QED و شمار نقض‌های لیپینسکی. به همین دلیل، افزودن ستون‌ها الزاماً به معنی افزودن همان تعداد شاهد مستقل نیست. میزان تکرار مؤثر در یک مدل به نحوهٔ استفاده از آن‌ها بستگی دارد.
+1. **Overlapping chemistry inputs.** [Feature extraction](https://github.com/omidiz/molecule/blob/ba3e6592972fcefe78fbf155bbca0cb21d9d31f6/src/molcompat/chem/descriptors.py) includes molecular weight, lipophilicity and hydrogen bond donor and acceptor counts, alongside summaries such as QED and Lipinski violations. More columns need not supply as many independent pieces of evidence. Effective duplication depends on how the model uses them.
+2. **Exact comparator version.** The [V1 CNS code](https://github.com/omidiz/molecule/blob/ba3e6592972fcefe78fbf155bbca0cb21d9d31f6/src/molcompat/chem/cns.py) accepts two additional inputs. The earlier extraction path supplies only MW, ClogP, TPSA and HBD, producing `CNS-MPO4` on a zero-to-four scale. The [original paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC3368654/) also includes ClogD and pKa, with a zero-to-six scale. Direct transfer of thresholds or performance between these versions is unjustified.
+3. **Strain, binding and effect.** The [feature inventory](../V1-EVIDENCE.md) describes strain for conformations of the molecule itself. [Relative binding free energy calculations](https://pubmed.ncbi.nlm.nih.gov/25625324/) concern the molecule–target system. Of V1's six Boltz-2 outputs, two relate to binding and four to structural confidence. None measures the direction and magnitude of a functional response.
+4. **Evaluation scope.** [V1 step 6](../stages/000-scope.md) selected the top 90 samples from an earlier ranking and 30 random controls per target. Performance on that subset cannot directly establish ranking quality for the full library. Across the [five previous tasks](../stages/001-desirability.md), approval, toxicity, withdrawal and exceeding a binding cutoff also have distinct labels. None alone provides a joint reference for effect, exposure and safety under matched conditions.
 
-۲. **نسخهٔ دقیق روش مقایسه‌ای.** [کد CNS در V1](https://github.com/omidiz/molecule/blob/ba3e6592972fcefe78fbf155bbca0cb21d9d31f6/src/molcompat/chem/cns.py) برای دو ورودی اضافی امکان دریافت مقدار دارد. مسیر استخراج قبلی فقط MW، ClogP، TPSA و HBD را به آن می‌دهد. حاصل، `CNS-MPO4` با دامنهٔ صفر تا چهار است. در [مقالهٔ اصلی](https://pmc.ncbi.nlm.nih.gov/articles/PMC3368654/)، ClogD و pKa نیز حضور دارند و دامنه صفر تا شش است. تعمیم مستقیم آستانه یا عملکرد یکی به دیگری موجه نیست.
+## How to read a claim against its evidence
 
-۳. **فاصلهٔ میان تنش، اتصال و اثر.** طبق [فهرست ویژگی‌ها](../V1-EVIDENCE.md) تنش به آرایش‌های خود مولکول مربوط است. [محاسبهٔ انرژی آزاد نسبی اتصال](https://pubmed.ncbi.nlm.nih.gov/25625324/) به سامانهٔ مولکول و هدف می‌پردازد. از شش خروجی Boltz-2 در V1، دو مورد مربوط به اتصال و چهار مورد مربوط به اطمینان ساختاری‌اند. این شش خروجی جهت و اندازهٔ پاسخ عملکردی را اندازه نگرفته‌اند.
-
-۴. **دامنهٔ داوری.** در [مرحلهٔ ششم V1](../stages/000-scope.md) برای هر هدف ۹۰ نمونهٔ بالای رتبه‌بندی قبلی و ۳۰ شاهد تصادفی انتخاب شدند. عملکرد روی این زیرمجموعه، کیفیت رتبه‌بندی کل کتابخانه را مستقیماً تعیین نمی‌کند. در [پنج مسئلهٔ قبلی](../stages/001-desirability.md) هم تأیید، سمیت، جمع‌آوری از بازار و عبور از مرز اتصال، برچسب‌های متفاوتی دارند. هیچ‌یک به‌تنهایی مرجع مشترک اثر، مواجهه و ایمنی برای همان شرایط نیست.
-
-## چگونه یک ادعا را از روی شواهد بخوانیم؟
-
-این نمودار برای تفسیر منابع است. شاخه‌های آن ترتیب اجرای پروژه را تعیین نمی‌کنند.
+This diagram helps interpret published work. The branches do not prescribe a project execution order.
 
 ```mermaid
 flowchart TD
-    A["ادعای رتبهٔ بهتر"] --> B{"پیامد ارزیابی همان پیامد ادعاست؟"}
-    B -->|خیر| C["دامنهٔ نتیجه محدود به شاخص جانشین"]
-    B -->|بله| D{"پاسخ از ورودی و آموزش مستقل است؟"}
-    D -->|نامعلوم| E["احتمال نشت پاسخ یا هم‌پوشانی داده"]
-    D -->|خیر| E
-    D -->|بله| F{"کاربرد یا نمونهٔ تازه بررسی شده؟"}
-    F -->|خیر| G["شاهد برای محدودهٔ آزموده‌شده"]
-    F -->|بله| H["بررسی خطا و ثبات رتبه در زمینهٔ تازه"]
-    C --> I["ثبت دامنه و عدم قطعیت"]
+    A["Claim of a better ranking"] --> B{"Does the evaluation match the claimed endpoint?"}
+    B -->|No| C["Conclusion limited to the proxy"]
+    B -->|Yes| D{"Is the test outcome independent of inputs and training?"}
+    D -->|Unknown| E["Possible leakage or data overlap"]
+    D -->|No| E
+    D -->|Yes| F{"New application or sample evaluated?"}
+    F -->|No| G["Evidence within the tested domain"]
+    F -->|Yes| H["Check errors and rank stability in the new setting"]
+    C --> I["Document scope and uncertainty"]
     E --> I
     G --> I
     H --> I
 ```
 
-برای مثال، [CASF-2016](https://pubmed.ncbi.nlm.nih.gov/30481020/) کیفیت پیش‌بینی مقدار، ترتیب مولکول‌ها، آرایش و غربالگری را از هم جدا کرد. در [بررسی عملکرد گیرنده‌ها](https://pmc.ncbi.nlm.nih.gov/articles/PMC11241240/) نیز ۱۲۰ کمپلکس خارجی از شش لیگاند ساخته شده بودند. پس پیش از مقایسهٔ اعداد دو مقاله، باید هم پرسش و هم واحد مستقل شمارش را بشناسیم.
+For example, [CASF-2016](https://pubmed.ncbi.nlm.nih.gov/30481020/) separated numerical scoring, ranking, pose prediction and screening. In a [receptor function study](https://pmc.ncbi.nlm.nih.gov/articles/PMC11241240/), 120 external complexes came from six ligands. When comparing numbers across studies, identify both the question and the independent unit of analysis.
 
-## شکاف‌های قابل بررسی
+## Gaps worth examining
 
-وجه بالقوهٔ نوآوری، نشان دادن ارزش اطلاعاتِ مربوط به کاربرد در یک تصمیم قابل داوری است. هر سطر زیر یک فرضیهٔ قابل رد است. انتخاب موضوع، داده و آزمایش به گفتگو موکول شده است.
+A potential contribution is to demonstrate the value of application-specific information for an independently assessable decision. Each row proposes a falsifiable hypothesis. Topic, data and experiment selection await discussion.
 
-| پرسش باز | چه مشاهده‌ای به نفع آن است؟ | چه چیزی ادعا را ضعیف می‌کند؟ |
+| Open question | What would support it? | What would weaken the claim? |
 |---|---|---|
-| الف · آیا دانستن هدف، ترتیب اتصال مولکول‌های تازه را بهتر مشخص می‌کند؟ | روی همان نمونه‌ها و با سنجش‌های هم‌سنخ، استفاده از اطلاعات هدف نسبت به یک مقایسهٔ ساده که فقط ساختار مولکول را می‌بیند، ترتیب درست‌تری بدهد. | برتری با جداسازی خانواده‌های شیمیایی نزدیک از بین برود، یا جابه‌جایی هویت هدف در دادهٔ چندهدفه نتیجه را تغییر ندهد. |
-| ب · آیا اطلاعات عملکردی ارزشی فراتر از اتصال دارد؟ | برای مولکول‌هایی با اتصال مشابه، اطلاعات موجود پیش از تصمیم، جهت و میزان پاسخ مستقل را بهتر از اتصال به‌تنهایی متمایز کند. | پیشرفت فقط با ورود نتیجهٔ همان سنجش به ورودی دیده شود یا در منبع مستقل تکرار نشود. |
-| پ · آیا امتیاز واحد تصمیم را بهتر می‌کند؟ | با یک معیار مستقلِ از پیش توصیف‌شده برای همان کاربرد، رتبهٔ واحد نسبت به گزارش جداگانهٔ اثر، مواجهه و ایمنی، به انتخاب‌های درست‌تری بینجامد. | رتبه‌های مشابه، خطرهای بسیار متفاوت را پنهان کنند یا تغییر کوچک در یک فرض نامطمئن برنده را عوض کند. |
+| A · Does knowing the target improve binding rankings for new molecules? | On the same samples with comparable assays, using target information gives a more accurate order than a simple structure-only comparator. | The advantage disappears when related chemical families are separated, or shuffling target identities in multitarget data makes no difference. |
+| B · Does functional information add value beyond binding? | Among molecules with similar binding, information available before the decision distinguishes the direction and magnitude of an independent response better than binding alone. | Improvement requires using the very assay outcome being predicted or fails to replicate in an independent source. |
+| C · Does one score improve decisions? | Against a predefined independent criterion for the application, a single ranking leads to better choices than separate reporting of effect, exposure and safety. | Similar ranks conceal very different risks, or a small change in an uncertain assumption changes the winner. |
 
-در هر سه حالت، اگر فقط مولکول‌های دارای دادهٔ کامل وارد مقایسه شوند، نتیجه ممکن است بیشتر نمایندهٔ مولکول‌هایی باشد که قبلاً برای مطالعه انتخاب شده‌اند. نبود معیار مستقل یا نبود پوشش کافی باید «قابل داوری نیست» گزارش شود. این وضعیت با رد یک فرضیه فرق دارد.
+Restricting any comparison to molecules with complete data may overrepresent compounds previously selected for study. Without an independent criterion or adequate coverage, report the claim as unassessable. This differs from rejecting a hypothesis.
 
-برای **تفسیرپذیری** می‌توان پرسید کدام شاهد رتبهٔ دو گزینه را عوض کرده و آیا این توضیح با تغییر معقول در دادهٔ نامطمئن پایدار است. برای **تعمیم‌پذیری** باید معلوم باشد چه چیزی تازه است. مولکول تازه برای یک هدف آشنا، خانوادهٔ ساختاری تازه و هدف تازه سه ادعای جدا هستند. یک نتیجه می‌تواند فقط یکی از آن‌ها را پشتیبانی کند.
+For **interpretability**, ask which evidence changed the order of two options and whether the explanation remains stable under plausible changes to uncertain inputs. For **generalization**, specify what is new. A new molecule for a known target, a new structural family and a new target are separate claims. A result may support only one.
 
-## روش و محدودیت مرور
+## Review methods and limitations
 
-- این مرور روایی و هدفمند به منابع انگلیسی در دسترس تا ۱۲ دسامبر ۲۰۲۶ می‌پردازد. از جست‌وجوی وب برای یافتن مقاله‌ها و گزارش‌های PubMed، PubMed Central و ناشران استفاده شد. [جدول شواهد](001-evidence.md) هر ادعا را به منبع آن وصل می‌کند.
-- جست‌وجو از نام‌های Lipinski، QED و CNS MPO شروع شد و با عبارت‌هایی مانند `drug-likeness`، `ADMET score`، `binding affinity benchmark`، `agonism antagonism binding`، `compound quality scores`، `multiobjective desirability` و `benefit-risk multicriteria` گسترش یافت.
-- روش‌هایی انتخاب شدند که امتیاز یا قاعدهٔ آن‌ها قابل توصیف بود و نمونه‌ای از ارزیابی، دامنهٔ کاربرد یا نقد مستقل داشتند. روش‌های نزدیک به سه تعریف و روش‌های به‌کاررفته در V1 در اولویت پوشش بودند. ردیف‌های مرور واحدهای هم‌ارز آماری نیستند.
-- در مواردی که فقط چکیده بررسی شد، نتیجه‌گیری به گزارش همان چکیده محدود است. منبع Boltz-2 در این مرور پیش‌چاپ است. بررسی جامع ثبت اختراع، جست‌وجوی نظام‌مند تمام پایگاه‌ها، ارزیابی رسمی خطر سوگیری و فراتحلیل انجام نشد. نبود یک روش در این فهرست، شاهد نبود آن در جهان نیست.
-- اعداد مربوط به مقاله‌ها از گزارش نویسندگان و اعداد V1 از خروجی‌های موجود آمده‌اند. اجرای محاسباتی، دریافت مجموعه‌داده و برازش مجدد انجام نشد.
+- This targeted narrative review covers English-language sources available through December 12, 2026. Web searches located articles and records on PubMed, PubMed Central and publisher sites. The [evidence tables](001-evidence.md) connect claims to sources.
+- Searches started with Lipinski, QED and CNS MPO and expanded to terms including `drug-likeness`, `ADMET score`, `binding affinity benchmark`, `agonism antagonism binding`, `compound quality scores`, `multiobjective desirability` and `benefit-risk multicriteria`.
+- We selected methods with a describable score or rule and evidence of evaluation, scope of application or independent critique. Coverage emphasized methods relevant to the three definitions and those used in V1. Review entries are not statistically equivalent units.
+- Where only an abstract was reviewed, conclusions are limited to that abstract. The Boltz-2 source cited here is a preprint. The review did not include a comprehensive patent search, systematic searches of all databases, formal risk-of-bias assessment or meta-analysis. Absence from this list cannot establish that a method does not exist.
+- Study numbers come from authors' reports and V1 numbers from existing outputs. We ran no computations, downloaded no datasets and refitted no models for this review.
 
-**وضعیت پس از مرور** · هر سه تعریف باز مانده‌اند. کاربرد، ویژگی‌ها، شکل تابع، وزن‌ها، نحوهٔ برخورد با دادهٔ ناقص و معیارهای پذیرش انتخاب نشده‌اند. این سند هیچ اجرای Kaggle یا مرحلهٔ بعدی را فعال نمی‌کند.
+**Status after review.** All three definitions remain open. No application, feature set, function, weights, missing-data policy or acceptance criteria have been chosen. This document initiates no Kaggle run or new stage.
 
-[بازگشت به مرحلهٔ ۰۰۱](../stages/001-desirability.md) · [وضعیت جاری پژوهش](../README.md)
+[Return to stage 001](../stages/001-desirability.md) · [Current research status](../README.md)

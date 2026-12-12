@@ -1,53 +1,53 @@
-# الگوی پروندهٔ یک مرحله
+# Stage record template
 
-از این فایل برای پرسشی که انتخاب شده یک نسخه با نام قابل ارجاع بسازید. بخش‌های نامرتبط را می‌توان حذف کرد. برای یک مرور کوتاه، سؤال، پیوند شواهد، تفسیر و تصمیم می‌تواند کافی باشد.
+Copy this file under a descriptive name once a question has been selected. Remove irrelevant sections. A short review may need only a question, links to evidence, interpretation and a decision.
 
-[وضعیت جاری](../README.md) · [سابقهٔ تصمیم‌ها](../DECISIONS.md) · [راهنمای کگل](../KAGGLE.md)
+[Current status](../README.md) · [Decision log](../DECISIONS.md) · [Kaggle guide](../KAGGLE.md)
 
-## عنوان و زمینه
+## Title and context
 
-- شناسه، تاریخ و وضعیت فعلی
-- پیوند به تصمیم یا مشاهده‌ای که این پرسش را ایجاد کرد
-- پرسش مشخص این مرحله و دلیل اهمیت آن
-- آنچه این مرحله بررسی نمی‌کند
+- ID, date and current status
+- Link to the decision or observation that prompted the question
+- Specific question and why it matters
+- What this stage excludes
 
-## پیش از بررسی
+## Before the review
 
-- کاربرد، واحد بررسی و زمان تصمیم در صورت ارتباط
-- اطلاعات در دسترس در آن زمان و مشاهدهٔ مستقل مورد انتظار
-- منابع، نسخه‌ها، محدودیت‌ها و امکان استفاده از نتایج موجود
-- روش‌های قابل مقایسه و معنای موفقیت، شکست یا ابهام در همین پرسش
-- چه شاهدی می‌تواند برداشت فعلی ما را تغییر دهد؟
+- Application, unit of analysis and decision time when relevant
+- Information available then and the anticipated independent observation
+- Sources, versions, limitations and potential reuse of existing results
+- Comparable methods and what success, failure or ambiguity would mean here
+- What evidence could change our current interpretation?
 
-## فقط در صورت نیاز به اجرای محاسباتی
+## Only for a computational run
 
-فرمان واقعی را پس از آماده شدن اسکریپت در این قسمت بگذارید. اطلاعات محرمانه و دادهٔ خام وارد پرونده نمی‌شوند.
+Add the actual command when the script is ready. Keep secrets and raw data out of this record.
 
-| مورد | توضیح همان اجرا |
+| Item | Run details |
 |---|---|
-| مسیر اسکریپت، شاخه و کامیت کد | |
-| فرمان نوت‌بوک، نسخهٔ ورودی‌ها و گزینه‌های مؤثر | |
-| زمان و منابع تخمینی در صورت نیاز | |
-| فایل‌های مورد انتظار و راه تشخیص کامل بودن | |
-| شناسهٔ اجرا، وضعیت و پیوند به کامیت نتیجه | |
-| موارد ناموفق، علت یا پیوند به تلاش قبلی | |
+| Script path, branch and code commit | |
+| Notebook command, input versions and effective options | |
+| Estimated time and resources if needed | |
+| Expected files and completeness checks | |
+| Run ID, status and result commit link | |
+| Failures, causes or link to a previous attempt | |
 
-برای تکرار، یک مدخل جدید اضافه کنید تا گزارش تلاش قبلی محفوظ بماند.
+Add a new entry for each retry to preserve the earlier record.
 
-## شواهد و مشاهده
+## Evidence and observations
 
-- پیوند به فایل، جدول یا منبع دقیق
-- دامنه، واحد، شمار موارد بررسی‌شده، پوشش و موارد مفقود در صورت کاربرد
-- آنچه واقعاً مشاهده شد، از جمله نتیجهٔ منفی یا نامشخص
-- تغییر نسبت به طرح اولیه و زمان آن
+- Link to the exact file, table or source
+- Scope, units, counts, coverage and missing cases as applicable
+- Actual observations, including negative or inconclusive results
+- Deviations from the original plan and when they occurred
 
-## تفسیر
+## Interpretation
 
-- کدام ادعا با شواهد سازگار است؟
-- کدام توضیح رقیب همچنان ممکن است؟
-- چه چیزی قابل تعمیم نیست و به چه علت؟
-- چه ابهامی برای تصمیم بعدی اهمیت دارد؟
+- Which claim is consistent with the evidence?
+- Which alternative explanation remains plausible?
+- What cannot be generalized, and why?
+- Which uncertainty matters for the next decision?
 
-## تصمیم پس از گفتگو
+## Decision after discussion
 
-تا زمان تصمیم می‌توان وضعیت را «در انتظار تفسیر» یا «در انتظار تصمیم» نگه داشت. پس از گفتگو، انتخاب، دلیل، گزینه‌های دیگر و شرط بازنگری را در دفتر تصمیم‌ها ثبت کنید. پیوند آن را اینجا قرار دهید و وضعیت جاری را به‌روز کنید. اگر ادامه‌ای انتخاب نشده، همین موضوع را بنویسید.
+Keep the status as “awaiting interpretation” or “awaiting decision” until appropriate. After discussion, enter the choice, rationale, alternatives and conditions for reconsideration in the decision log. Link it here and update the current status. State explicitly if no next step has been chosen.

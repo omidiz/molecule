@@ -1,47 +1,47 @@
-# اگر مولکول ثابت بماند، چرا رتبه‌اش عوض می‌شود؟
+# Why can the same molecule change rank?
 
-**مرحلهٔ ۰۰۱ · ۲۰۲۶-۱۲-۱۲** · [سه تعریف باز](../stages/001-desirability.md) · [مرور علمی](001-scoring.md) · [وضعیت پروژه](../README.md)
+**Stage 001 · 2026-12-12** · [Three open definitions](../stages/001-desirability.md) · [Literature review](001-scoring.md) · [Project status](../README.md)
 
-**نتیجهٔ این بررسی** · می‌توان برای یک ساختار مشخص با روش محاسبهٔ ثابت، عددی مستقل از هدف به دست آورد. اما حتی در داده‌های نسخهٔ اول، دو مولکول پیدا می‌شوند که برای تطابق با برچسب‌های دو گیرنده باید به ترتیب معکوس رتبه بگیرند. در نتیجه، اگر قرار است امتیاز هر دو انتخاب را درست بازتاب دهد، هویت هدف باید جایی در تصمیم اثر بگذارد. شکل این وابستگی هنوز باز است.
+**Finding.** A fixed calculation can give a structure a target-independent score. Yet the V1 data include pairs of molecules that must rank in opposite orders to match the labels for two receptors. To reflect both choices correctly, target identity must influence the decision somewhere. How to represent that dependence remains open.
 
-## ۱. یک جفت واقعی از نسخهٔ اول
+## 1. A real pair from V1
 
-فرض کنیم فعلاً تنها معیار ترجیح، بالاتر بودن از مرز اتصال در آزمون قبلی باشد. این یک مثال برای فهم تعریف «الف» است. از مرز قدیمی برای V2 استفاده نکرده‌ایم.
+For illustration, suppose meeting the earlier binding cutoff is the sole criterion for preference. This example clarifies definition A. It makes no commitment to that threshold in V2.
 
-| ساختار | امتیاز QED در هر دو فایل | برچسب DRD2 | برچسب 5-HT2A |
+| Structure | QED in both files | DRD2 label | 5-HT2A label |
 |---|---:|---:|---:|
-| آ · سطرهای ۵۵۶ و ۵۳۱ | ۰٫۶۲۸۱۶ | ۰ | ۱ |
-| ب · سطرهای ۷۰۶ و ۷۱۱ | ۰٫۳۵۳۷۴۵ | ۱ | ۰ |
+| A · lines 556 and 531 | 0.62816 | 0 | 1 |
+| B · lines 706 and 711 | 0.353745 | 1 | 0 |
 
-- با معیار **DRD2**، ب بالاتر از آ قرار می‌گیرد.
-- با معیار **5-HT2A**، آ بالاتر از ب قرار می‌گیرد.
-- اگر صرفاً QED را از بزرگ به کوچک مرتب کنیم، آ در هر دو حالت بالاتر می‌ماند. [QED](https://pmc.ncbi.nlm.nih.gov/articles/pmid/22270643/) شباهت به الگوی خواص داروها را توصیف می‌کند. این مثال آزمون کیفیت QED برای هدف اصلی‌اش نیست.
+- For **DRD2**, B ranks above A.
+- For **5-HT2A**, A ranks above B.
+- Sorting by decreasing QED puts A first in both cases. [QED](https://pmc.ncbi.nlm.nih.gov/articles/pmid/22270643/) describes similarity to a reference distribution of drug properties. The example does not test QED against its original objective.
 
-**استدلال** · یک ترتیب ثابت از این دو ساختار فقط با یکی از دو ترجیح سازگار می‌شود. مساوی دادن به دو گزینه هم هیچ‌یک از دو ترجیح صریح را بازنمایی نمی‌کند. حتی جابه‌جایی آستانه برای هر هدف، با حفظ جهت «بزرگ‌تر بهتر است»، ترتیب را وارونه نمی‌کند. با این حال، یک روش واحد می‌تواند با در نظر گرفتن کاربرد، دو ترتیب متفاوت بدهد. مثال حاضر بین مدل مشترک، مدل جداگانه و دیگر راه‌های استفاده از زمینه انتخابی انجام نمی‌دهد.
+**Reasoning.** One fixed ordering can agree with only one of these preferences. A tie represents neither strict preference. Even target-specific cutoffs cannot reverse the order while retaining a higher-is-better interpretation. A single method could yield different rankings by accounting for the application. This example leaves open whether to use a shared model, separate models or another way of representing context.
 
-## ۲. این مثال چقدر در خروجی‌های موجود تکرار می‌شود؟
+## 2. How often does this pattern occur in the available outputs?
 
-### مشاهده
+### Observations
 
-دو فایل [DRD2](https://github.com/omidiz/molecule/blob/f836d9173d365ce9e2e874ab6c154659968475c6/results/step5_planner/neuro-drd2/oof_predictions.csv) و [5-HT2A](https://github.com/omidiz/molecule/blob/f836d9173d365ce9e2e874ab6c154659968475c6/results/step5_planner/neuro-5ht2a/oof_predictions.csv) در مرحلهٔ پنجم V1 هر کدام ۱۰۰۰ ردیف با ۱۰۰۰ رشتهٔ یکتای `smiles` دارند. ۴۱ رشته عیناً در هر دو فایل حضور دارند.
+The V1 step 5 files for [DRD2](https://github.com/omidiz/molecule/blob/f836d9173d365ce9e2e874ab6c154659968475c6/results/step5_planner/neuro-drd2/oof_predictions.csv) and [5-HT2A](https://github.com/omidiz/molecule/blob/f836d9173d365ce9e2e874ab6c154659968475c6/results/step5_planner/neuro-5ht2a/oof_predictions.csv) each have 1,000 rows with 1,000 unique `smiles` strings. Exactly 41 strings appear in both files.
 
-| برچسب DRD2 | برچسب 5-HT2A | تعداد در اشتراک | برداشت محدود به برچسب‌ها |
+| DRD2 label | 5-HT2A label | Shared count | Interpretation limited to these labels |
 |---:|---:|---:|---|
-| ۱ | ۱ | ۳۲ | هر دو به مرز رسیده‌اند. |
-| ۱ | ۰ | ۲ | فقط DRD2 به مرز رسیده است. |
-| ۰ | ۱ | ۷ | فقط 5-HT2A به مرز رسیده است. |
-| ۰ | ۰ | ۰ | در این اشتراک نمونه‌ای دیده نشد. |
+| 1 | 1 | 32 | Both targets met the cutoff. |
+| 1 | 0 | 2 | Only DRD2 met the cutoff. |
+| 0 | 1 | 7 | Only 5-HT2A met the cutoff. |
+| 0 | 0 | 0 | No examples in this overlap. |
 
-در **۹ مورد از ۴۱ مورد مشترک**، برچسب‌ها متفاوت‌اند. کنار هم گذاشتن هر یک از دو عضو گروه دوم با هر یک از هفت عضو گروه سوم، **۱۴ جفت با ترتیب معکوس** می‌سازد. مثال بخش اول یکی از این جفت‌هاست. این ۱۴ مقایسه فقط از ۹ ساختار ساخته شده‌اند و مستقل از یکدیگر نیستند.
+Labels differ for **9 of the 41 matches**. Pairing each of the two structures in the second group with each of the seven in the third gives **14 pairs with reversed preferences**. Section 1 shows one example. These 14 comparisons share nine structures and are statistically dependent.
 
-در هر ۴۱ تطابق، برای هر ساختار، مقادیر `qed:score` و `cns_mpo4:score` در دو فایل یکسان‌اند. ستون‌های متناظر `:prob` در هر ۴۱ تطابق متفاوت‌اند. [کد گزارش](https://github.com/omidiz/molecule/blob/f836d9173d365ce9e2e874ab6c154659968475c6/src/molcompat/benchmark/report.py#L244-L255) امتیاز رتبه‌بندی و احتمال را جدا ثبت می‌کند. [تعریف روش‌ها](https://github.com/omidiz/molecule/blob/f836d9173d365ce9e2e874ab6c154659968475c6/src/molcompat/benchmark/methods.py#L714-L718) نشان می‌دهد که مقدار ثبت‌شده برای CNS-MPO4 بر چهار تقسیم شده است. اختلاف احتمال‌ها به‌تنهایی اثبات تغییر ترتیب یا یادگیری زیست‌شناسی هدف نیست.
+For each of the 41 matches, the two files agree on `qed:score` and `cns_mpo4:score`. The corresponding `:prob` columns differ for all 41 matches. The [reporting code](https://github.com/omidiz/molecule/blob/f836d9173d365ce9e2e874ab6c154659968475c6/src/molcompat/benchmark/report.py#L244-L255) stores ranking scores and probabilities separately. The [method definitions](https://github.com/omidiz/molecule/blob/f836d9173d365ce9e2e874ab6c154659968475c6/src/molcompat/benchmark/methods.py#L714-L718) show that the stored CNS-MPO4 score is divided by four. Probability differences alone establish neither a rank reversal nor evidence that a model learned the biology of the target.
 
 <details>
-<summary>نشانی هر ۹ مورد با برچسب متفاوت در دو فایل مرحلهٔ پنجم</summary>
+<summary>Locations of all nine discordant records in the two step 5 files</summary>
 
-شمارهٔ سطر از یک شروع می‌شود و عنوان ستون‌ها سطر اول است. دو ستون آخر در هر دو فایل برابرند و با دقت ذخیره‌شده نمایش داده می‌شوند.
+Line numbering starts at one and includes the header. The last two columns agree across files and retain the recorded precision.
 
-| سطر DRD2 | سطر 5-HT2A | برچسب DRD2 | برچسب 5-HT2A | `qed:score` | `cns_mpo4:score` |
+| DRD2 line | 5-HT2A line | DRD2 label | 5-HT2A label | `qed:score` | `cns_mpo4:score` |
 |---:|---:|---:|---:|---:|---:|
 | 556 | 531 | 0 | 1 | 0.62816 | 0.70963 |
 | 559 | 537 | 0 | 1 | 0.538043 | 0.778657 |
@@ -55,65 +55,65 @@
 
 </details>
 
-### شیوهٔ خواندن و محدودیت‌ها
+### Reading the evidence and its limits
 
-- [گزارش DRD2](https://github.com/omidiz/molecule/blob/f836d9173d365ce9e2e874ab6c154659968475c6/results/step5_planner/neuro-drd2/report.md#L69) و [گزارش 5-HT2A](https://github.com/omidiz/molecule/blob/f836d9173d365ce9e2e874ab6c154659968475c6/results/step5_planner/neuro-5ht2a/report.md#L69) هر دو از ChEMBL 37 و مرز کاری ۶ استفاده کرده‌اند. مطابق [منطق تجمیع](https://github.com/omidiz/molecule/blob/f836d9173d365ce9e2e874ab6c154659968475c6/src/molcompat/data/neuro.py#L314-L349)، برچسب یک یعنی میانهٔ مقادیر پذیرفته‌شدهٔ pChEMBL حداقل ۶ بوده است. صفر یعنی زیر این مرز، بدون ادعای نبود هرگونه اتصال.
-- کلید مقایسه فقط برابری دقیق رشتهٔ `smiles` بود. داخل هر فایل تکرار این کلید وجود نداشت. بعد از تطبیق، چهار حالت ستون `label` را شمردیم. یکسان‌سازی مجدد ساختار، نمک یا نمایش‌های جایگزین انجام نشد. شمار تطابق متنی را نمی‌توان شمار قطعی تمام هویت‌های شیمیایی مشترک دانست.
-- در فایل‌های مرحلهٔ ششم [DRD2](https://github.com/omidiz/molecule/blob/f836d9173d365ce9e2e874ab6c154659968475c6/results/step6_boltz2/neuro-drd2/oof_predictions.csv) و [5-HT2A](https://github.com/omidiz/molecule/blob/f836d9173d365ce9e2e874ab6c154659968475c6/results/step6_boltz2/neuro-5ht2a/oof_predictions.csv) هر کدام ۱۲۰ ردیف وجود دارد و با همین کلید هیچ تطابقی پیدا نشد. بنابراین بررسی جفت‌های مشترک با این دو فایل ممکن نیست.
-- [سنجش‌های پذیرفته‌شده](https://github.com/omidiz/molecule/blob/f836d9173d365ce9e2e874ab6c154659968475c6/src/molcompat/data/neuro.py#L10-L21) می‌توانند از نوع Ki، Kd یا IC50 باشند. فاصله از مرز، پراکندگی تکرارها و هم‌سنخی شرایط را از این CSVها نمی‌دانیم. تغییر برچسب ممکن است از تفاوت واقعی، ناهمگنی سنجش یا حساسیت به مرز ناشی شود.
-- این مقایسه دربارهٔ برچسب‌های موجود است. از آن نمی‌توان نرخ انتخاب‌پذیری زیستی، برتری مدل، یا احتمال موفقیت یک دارو را برآورد کرد. برچسب یکسان دو مولکول هم ترتیب قدرت اتصال آن‌ها را تعیین نمی‌کند.
+- The [DRD2 report](https://github.com/omidiz/molecule/blob/f836d9173d365ce9e2e874ab6c154659968475c6/results/step5_planner/neuro-drd2/report.md#L69) and [5-HT2A report](https://github.com/omidiz/molecule/blob/f836d9173d365ce9e2e874ab6c154659968475c6/results/step5_planner/neuro-5ht2a/report.md#L69) both used ChEMBL 37 and a working cutoff of 6. Under the [aggregation logic](https://github.com/omidiz/molecule/blob/f836d9173d365ce9e2e874ab6c154659968475c6/src/molcompat/data/neuro.py#L314-L349), label one means the median accepted pChEMBL was at least 6. Zero means below that boundary. Some binding may still occur.
+- We matched exact `smiles` strings only. Each key was unique within its file. We counted all four combinations of `label` after matching. No further normalization of structures, salts or alternative representations was performed. The count of text matches may differ from the full chemical identity overlap.
+- The step 6 files for [DRD2](https://github.com/omidiz/molecule/blob/f836d9173d365ce9e2e874ab6c154659968475c6/results/step6_boltz2/neuro-drd2/oof_predictions.csv) and [5-HT2A](https://github.com/omidiz/molecule/blob/f836d9173d365ce9e2e874ab6c154659968475c6/results/step6_boltz2/neuro-5ht2a/oof_predictions.csv) each contain 120 rows. The same key produced zero matches, precluding this paired comparison in those outputs.
+- [Accepted measurements](https://github.com/omidiz/molecule/blob/f836d9173d365ce9e2e874ab6c154659968475c6/src/molcompat/data/neuro.py#L10-L21) could be Ki, Kd or IC50. These CSVs do not establish distance from the cutoff, variability across repeats or comparability of assay conditions. Label changes may reflect real differences, assay heterogeneity or sensitivity to the cutoff.
+- The comparison concerns recorded labels. It cannot estimate a rate of biological selectivity, model superiority or the likelihood of drug success. Equal labels also leave the order of binding strengths unresolved.
 
-## ۳. وقتی هدف را هم ثابت نگه داریم چه چیزی تغییر می‌کند؟
+## 3. What can change even when the target stays fixed?
 
-### تعریف ب · وابستگی پاسخ به بافت
+### Definition B · Tissue-dependent response
 
-**مشاهدهٔ منتشرشده** · در [مطالعهٔ Shang و Brown در Science، سال ۲۰۰۲](https://pubmed.ncbi.nlm.nih.gov/11923541/)، تاموکسیفن در سلول‌های پستان جذب عوامل مهارکنندهٔ بیان ژن را در پی داشت. در سلول‌های آندومتر، همین مولکول برای بخشی از ژن‌ها به شیوه‌ای شبیه استروژن عوامل فعال‌کننده را جذب کرد.
+**Published observation.** [Shang and Brown, Science, 2002](https://pubmed.ncbi.nlm.nih.gov/11923541/) found that tamoxifen recruited transcriptional corepressors in mammary cells. In endometrial cells, the same molecule recruited coactivators for a subset of genes in an estrogen-like manner.
 
-**برداشت** · حتی با ثابت ماندن نام مولکول و مسیر گیرندهٔ استروژن، نوع سلول و پاسخ مورد مشاهده در تفسیر عملکرد اهمیت دارند. نتیجهٔ این مطالعه به همان سامانه‌های سلولی و ژن‌های بررسی‌شده محدود است. از آن به‌تنهایی نمی‌توان پیامد بالینی را پیش‌بینی کرد.
+**Interpretation.** Even for the same molecule and estrogen receptor pathway, cell type and the response being observed matter. These results concern the cellular systems and genes studied. They cannot independently predict clinical outcomes.
 
-### تعریف پ · وابستگی ترجیح به پیامد
+### Definition C · Preference depends on the outcome
 
-**مشاهدهٔ منتشرشده** · در [پیگیری کارآزمایی STAR با میانهٔ ۸۱ ماه، جدول‌های ۲ و ۵](https://pmc.ncbi.nlm.nih.gov/articles/PMC2935331/)، در زنان یائسه با خطر افزایش‌یافتهٔ سرطان پستان، ترتیب دو گروه با تغییر پیامد عوض می‌شود. اعداد زیر نرخ متوسط سالانه به ازای هر ۱۰۰۰ زن در همان مطالعه‌اند.
+**Published observation.** The [STAR trial update at a median follow-up of 81 months, Tables 2 and 5](https://pmc.ncbi.nlm.nih.gov/articles/PMC2935331/) reported different orderings for two outcomes among postmenopausal women at increased risk of breast cancer. Values below are average annual rates per 1,000 women in that study.
 
-| پیامد | تاموکسیفن | رالوکسیفن | گروه با نرخ کمتر برای همین پیامد |
+| Outcome | Tamoxifen | Raloxifene | Group with the lower rate for this outcome |
 |---|---:|---:|---|
-| سرطان مهاجم پستان | ۴٫۰۴ | ۵٫۰۲ | تاموکسیفن |
-| رویدادهای ترومبوآمبولیک | ۳٫۳۰ | ۲٫۴۷ | رالوکسیفن |
+| Invasive breast cancer | 4.04 | 5.02 | Tamoxifen |
+| Thromboembolic events | 3.30 | 2.47 | Raloxifene |
 
-**برداشت** · حتی وقتی نرخ‌ها معلوم باشند، برای تبدیل این دو ردیف به یک رتبهٔ کلی باید اهمیت نسبی پیامدها و حدود قابل قبول خطر مشخص شود. تفریق یا جمع سادهٔ نرخ‌ها ارزش و شدت رویدادهای متفاوت را تعیین نمی‌کند. این مثال برای توضیح تعارض معیارهاست. پژوهش STAR یک مقایسهٔ درمانی در جمعیت مشخص است و به‌تنهایی مرجع اعتبارسنجی پیش‌بینی مولکولیِ اثر، مواجهه و ایمنی نیست.
+**Interpretation.** Even with known rates, an overall ranking requires judgments about the relative importance of outcomes and acceptable risk. Simply adding or subtracting rates cannot establish the value or severity of different events. STAR illustrates competing criteria in a treatment comparison for a defined population. On its own it cannot validate molecular predictions of effect, exposure and safety.
 
-### یک ویژگی با دو معنای متفاوت
+### One property, two meanings
 
-دسترسی به مغز را در نظر بگیریم. برای اثری که مستلزم حضور در مغز است، [مواجههٔ آزاد در محل مربوط](https://pubmed.ncbi.nlm.nih.gov/30854983/) اهمیت دارد. برای اثری محیطی، [محدود ماندن ورود به دستگاه عصبی مرکزی](https://pubmed.ncbi.nlm.nih.gov/25027378/) ممکن است در کاهش عوارض مطلوب باشد. بنابراین «عبور بیشتر همیشه بهتر است» قاعده‌ای عمومی برای هر دو کاربرد به دست نمی‌دهد. میزان مناسب و کیفیت شاهد همچنان به مسئله بستگی دارند.
+Consider brain penetration. When an effect requires the compound to reach the brain, [unbound exposure at the relevant site](https://pubmed.ncbi.nlm.nih.gov/30854983/) matters. For a peripheral effect, [limiting entry into the central nervous system](https://pubmed.ncbi.nlm.nih.gov/25027378/) may help reduce adverse effects. Greater penetration has no uniform advantage across these applications. Appropriate exposure and quality of evidence remain application-specific.
 
-## ۴. چه چیزی را باید در یک ادعا مشخص کنیم؟
+## 4. What information should a claim specify?
 
-این نمودار دو علت متفاوت تغییر رتبه را از هم جدا می‌کند. گاهی رفتار زیستی تغییر کرده و گاهی فقط معیار انتخاب عوض شده است. این دو می‌توانند هم‌زمان هم رخ دهند.
+Rankings can change when biological behavior changes, when decision criteria change or when both change together.
 
 ```mermaid
 flowchart TD
-    M["ساختار مولکول"] --> P["ویژگی‌های ساختاری"]
-    M --> B["پاسخ یا مواجهه"]
-    C["هدف، بافت و زمان"] --> B
-    B --> E["شواهد موجود و عدم قطعیت"]
+    M["Molecular structure"] --> P["Structural properties"]
+    M --> B["Response or exposure"]
+    C["Target, tissue and time"] --> B
+    B --> E["Available evidence and uncertainty"]
     P --> E
-    C --> V["اثر مطلوب و خطرهای مهم"]
-    E --> D{"برای این کاربرد می‌توان داوری کرد؟"}
+    C --> V["Desired effect and relevant risks"]
+    E --> D{"Enough evidence for this application?"}
     V --> D
-    D -->|بله| R["ترجیح مستند یا برابری"]
-    D -->|خیر| U["ثبت شاهد گمشده"]
+    D -->|Yes| R["Documented preference or tie"]
+    D -->|No| U["Identify missing evidence"]
 ```
 
-این الگو برای توصیف یک ادعاست و فهرست ورودی‌های محاسباتی مدل را تعیین نمی‌کند. برای مثال، اگر هدف پیش‌بینی پاسخ عملکردی باشد، نتیجهٔ آزمایش همان نمونه باید برای داوری مستقل کنار بماند.
+The diagram describes a claim while leaving model inputs open. For instance, if the task is to predict functional response, reserve that sample's experimental outcome for independent evaluation.
 
-| تعریف | زمینه‌ای که معنای سؤال را روشن می‌کند | شاهد داوری | چه زمانی نتیجه نامعلوم می‌ماند؟ |
+| Definition | Context that clarifies the question | Reference evidence | When does the result remain unknown? |
 |---|---|---|---|
-| الف · اتصال | هدف مشخص و نوع سنجش قابل مقایسه | دادهٔ مستقل اتصال با شرایط معلوم | دو مولکول در یک دسته‌اند و ترتیب دقیق را از همین برچسب‌ها می‌خواهیم. |
-| ب · عملکرد | بافت یا سامانه، جهت و اندازهٔ پاسخ مطلوب و زمان | سنجش عملکردی متناظر | فقط اتصال را می‌دانیم یا سامانهٔ سنجش با کاربرد تفاوت دارد. |
-| پ · اثر، مواجهه و ایمنی | محل و زمان اثر، شرایط مواجهه، پیامدهای مهم و ترجیح میان آن‌ها | شواهد قابل تطبیق برای هر سه وجه | دادهٔ یک وجه غایب است یا تعارض پیامدها بدون معیار داوری باقی مانده است. |
+| A · Binding | Specified target and comparable assay type | Independent binding data with known conditions | Two molecules share a class and we seek their exact ordering from labels alone. |
+| B · Function | Tissue or system, desired direction, magnitude and timing | Corresponding functional assay | We know only binding, or the assay system differs from the intended application. |
+| C · Effect, exposure and safety | Site and timing of effect, exposure conditions, relevant outcomes and preferences | Matched evidence across all three dimensions | One dimension is missing or there is no criterion for resolving a conflict. |
 
-**نتیجهٔ موقت برای ایدهٔ «یک تابع»** · می‌توان یک روش مشترک را تصور کرد که برای هر کاربرد یک رتبهٔ متناسب با آن بدهد. محدودیتی که مثال نسخهٔ اول نشان می‌دهد فقط متوجه یک رتبهٔ ثابت برای همهٔ هدف‌هاست. هنوز نمی‌دانیم چه مقدار اطلاعات از کاربرد لازم است، آیا یک عدد در هر کاربرد کافی است یا کدام روش به زمینهٔ تازه تعمیم می‌یابد.
+**Provisional implication for a single function.** One method could yield an appropriate ranking for each application. The V1 example limits the idea of one fixed ranking across targets. How much context is necessary, whether one number suffices per application and which methods generalize to a new setting all remain unknown.
 
-**پرسش باز برای گفتگو** · اگر دربارهٔ دو مولکول اطلاعات اتصال داشته باشیم و دادهٔ اثر یا مواجهه ناقص باشد، کدام ادعا را می‌خواهیم مجاز بدانیم؟ ممکن است بتوان دربارهٔ اتصال داوری کرد و هم‌زمان نتیجهٔ کلی را نامعلوم گزارش داد. اعلام «نامعلوم» با امتیاز پایین و با برابری دو گزینه تفاوت دارد.
+**Open question for discussion.** If we have binding information for two molecules but incomplete functional or exposure data, which claims should we allow? It may be possible to assess binding while reporting overall desirability as unknown. An unknown result differs from a low score or a tie.
 
-[دفتر تصمیم‌ها](../DECISIONS.md) · [بازگشت به مرحلهٔ ۰۰۱](../stages/001-desirability.md)
+[Decision log](../DECISIONS.md) · [Return to stage 001](../stages/001-desirability.md)

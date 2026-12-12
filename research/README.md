@@ -1,58 +1,58 @@
-# پژوهش مول‌کامپت | MolCompat V2
+# MolCompat V2 research
 
-> آیا می‌توان یک تابع ریاضی تفسیرپذیر و تعمیم‌پذیر طراحی کرد که با در نظر گرفتن ویژگی‌های فیزیکی، شیمیایی، زیست‌شناختی و فارماکوکینتیکی، میزان مطلوبیت یک مولکول را برای یک کاربرد زیستی مشخص اندازه‌گیری کند؟
+> Can we design an interpretable, generalizable mathematical function that uses physical, chemical, biological and pharmacokinetic properties to measure how desirable a molecule is for a specific biological application?
 
-این پرسش جهت کار را مشخص می‌کند. هنوز نمی‌دانیم یک عدد واحد چه مقدار از اطلاعات لازم را حفظ می‌کند. اگر شواهد نشان دهند که یک امتیاز برای کاربرد مورد بررسی کافی نیست، این هم یک نتیجهٔ پژوهشی معتبر است.
+This question guides the project. How much relevant information can a single number retain? Finding that a single score is inadequate for a particular application would be a valid research result.
 
-## وضعیت جاری
+## Current status
 
-این جدول محل ثبت وضعیت زندهٔ پروژه است. هنگام تغییر مرحله یا رسیدن نتیجه، همین جدول و پروندهٔ مرتبط را به‌روز می‌کنیم.
+Update this table and the linked stage record whenever the stage changes or results arrive.
 
-| موضوع | وضعیت |
+| Topic | Status |
 |---|---|
-| پروندهٔ جاری | [۰۰۱ · امتیاز بالاتر چه معنایی دارد؟](stages/001-desirability.md) |
-| آخرین کار | [بررسی وابستگی رتبه به کاربرد](reviews/001-context.md) با ۴۱ ساختار مشترک در دو گزارش V1 و مثال‌هایی از منابع علمی |
-| وضعیت مرور | اتصال، اثر عملکردی، و اثر همراه با مواجهه و ایمنی هر سه بازند. هیچ‌یک اولویت نگرفته است. |
-| اجرای Kaggle | برای این مرور لازم نبود. هیچ اجرای پژوهشی V2 تعریف نشده است. |
-| پرسش باز | اگر فقط دربارهٔ اتصال شواهد کافی داریم، کدام نتیجه را می‌توانیم گزارش کنیم و کدام باید نامعلوم بماند؟ |
-| ادامهٔ کار | پس از تفسیر و گفتگو تعیین می‌شود. هیچ آزمایشی در صف اجرا نیست. |
+| Current stage | [001 · What does a higher score mean?](stages/001-desirability.md) |
+| Latest work | [How rankings depend on the application](reviews/001-context.md), using 41 structures shared by two V1 reports and examples from the literature |
+| Definitions under review | Binding, functional effect, and effect considered together with exposure and safety all remain open. None has priority. |
+| Kaggle | This review required no run. No V2 research run has been defined. |
+| Open question | If the evidence supports only a claim about binding, what can we report and what should remain unknown? |
+| Next step | To be decided after interpretation and discussion. No experiment is queued. |
 
-## از کجا ادامه دهیم؟
+## Where to continue
 
-| نیاز | سند |
+| Purpose | Document |
 |---|---|
-| مرور نقطهٔ شروع پژوهش | [۰۰۰ · تعریف مسئله و مرور شواهد قبلی](stages/000-scope.md) |
-| ببینیم چرا تغییر هدف می‌تواند رتبه را عوض کند | [نمونهٔ واقعی دو گیرنده و نقش بافت و معیار تصمیم](reviews/001-context.md) |
-| تعریف مطلوبیت را با کارهای منتشرشده مقایسه کنیم | [یافته‌ها و شکاف‌های قابل بررسی](reviews/001-scoring.md) و [روش‌ها، ارزیابی و منابع](reviews/001-evidence.md) |
-| بفهمیم چه چیزی قطعی و چه چیزی باز است | [سابقهٔ تصمیم‌ها و گزینه‌های بررسی‌نشده](DECISIONS.md) |
-| ارتباط میان پرسش، داده، روش و تفسیر را ببینیم | [معماری پژوهش](ARCHITECTURE.md) |
-| بدانیم در GitHub و Kaggle چه کاری انجام می‌شود | [راهنمای اجرا و بازگشت نتیجه](KAGGLE.md) |
-| تفاوت ۴۳ ستون و ۳۳ ویژگی را بررسی کنیم | [شواهد نسخهٔ اول و فهرست کامل ستون‌ها](V1-EVIDENCE.md) |
-| پس از تصمیم، پرونده‌ای برای سؤال جدید بسازیم | [الگوی قابل ویرایش مرحله](stages/TEMPLATE.md) |
-| به پیاده‌سازی و مقالهٔ نسخهٔ اول برگردیم | [راهنمای مخزن](../README.md) و [یادداشت‌های نسخهٔ اول](../HANDOFF.md) |
+| Revisit the starting point | [000 · Scope and prior evidence](stages/000-scope.md) |
+| Understand why changing the target can reverse a ranking | [Two receptors, tissue context and decision criteria](reviews/001-context.md) |
+| Compare definitions of desirability with published work | [Findings and open questions](reviews/001-scoring.md) and [methods, evaluation and sources](reviews/001-evidence.md) |
+| Distinguish agreements from open choices | [Decision log and options under consideration](DECISIONS.md) |
+| Connect the question, data, method and interpretation | [Research architecture](ARCHITECTURE.md) |
+| Understand the roles of GitHub and Kaggle | [Running a study and returning results](KAGGLE.md) |
+| Check the difference between 43 columns and 33 features | [V1 evidence and complete column inventory](V1-EVIDENCE.md) |
+| Document a new question after a decision | [Editable stage template](stages/TEMPLATE.md) |
+| Return to the V1 implementation and paper | [Repository guide](../README.md) and [V1 handoff](../HANDOFF.md) |
 
-## روش پیشروی
+## How we proceed
 
-هر مرحله باید روشن کند کدام ابهام را کم می‌کند. یک مرور مستند می‌تواند به همان اندازهٔ یک اجرای محاسباتی برای تصمیم فعلی مفید باشد.
+Each stage identifies the uncertainty it addresses. A documented review can inform a decision as effectively as a computational run.
 
 ```mermaid
 flowchart TD
-    Q["یک پرسش مشخص"] --> E{"شواهد کافی داریم؟"}
-    E -->|بله| R["خواندن شواهد"]
-    E -->|خیر| P["انتخاب راه گردآوری شواهد"]
-    P --> L["مرور منابع یا نتایج قبلی"]
-    P --> K["اجرای مشخص در کگل"]
+    Q["One specific question"] --> E{"Enough evidence?"}
+    E -->|Yes| R["Review the evidence"]
+    E -->|No| P["Choose how to gather evidence"]
+    P --> L["Read literature or prior results"]
+    P --> K["Run a defined task on Kaggle"]
     L --> R
     K --> R
-    R --> I["تفسیر و ثبت محدودیت‌ها"]
-    I --> D{"تصمیم پس از گفتگو"}
-    D -->|بازنگری| Q
-    D -->|ادامه| N["تعریف پرسش بعدی"]
-    D -->|توقف| H["ثبت علت و شرط بازگشت"]
+    R --> I["Interpret and document limitations"]
+    I --> D{"Decision after discussion"}
+    D -->|Revise| Q
+    D -->|Continue| N["Define the next question"]
+    D -->|Stop| H["Record why and when to revisit"]
 ```
 
-- **قبل از اجرا**، می‌نویسیم چه چیزی قرار است روشن شود و چه نتیجه‌ای می‌تواند نظرمان را عوض کند.
-- **بعد از اجرا**، کامل بودن خروجی و ارتباط آن با نسخهٔ اسکریپت را بررسی می‌کنیم. سپس مشاهده، برداشت و محدودیت را جدا می‌نویسیم.
-- **بعد از تصمیم**، به سند شواهد ارجاع می‌دهیم. اگر مسیر عوض شد، تصمیم تازه را با دلیل و پیوند به تصمیم قبلی ثبت می‌کنیم. شمارهٔ پرونده فقط برای ارجاع است و ترتیب آزمایش‌ها را تعیین نمی‌کند.
+- **Before a run**, state what it should clarify and what result could change our view.
+- **After a run**, check completeness and identify the script version that produced the output. Record observations, interpretations and limitations separately.
+- **After a decision**, link to the evidence. When changing course, document why and link to the earlier decision. Record numbers serve as references and do not prescribe an experiment sequence.
 
-نام V2 مسیر پژوهشی جدید را مشخص می‌کند. نسخهٔ نرم‌افزار، نتایج و روش‌های نسخهٔ اول در مخزن باقی می‌مانند.
+V2 names the new research track. The repository retains the V1 software version, results and methods.

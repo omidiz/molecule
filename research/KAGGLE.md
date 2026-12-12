@@ -1,93 +1,91 @@
-# اجرای مرحله در Kaggle و بازگشت نتیجه به GitHub
+# Running a stage on Kaggle and returning results to GitHub
 
-[وضعیت جاری](README.md) · [معماری](ARCHITECTURE.md) · [پروندهٔ مرحله](stages/TEMPLATE.md)
+[Current status](README.md) · [Architecture](ARCHITECTURE.md) · [Stage record](stages/TEMPLATE.md)
 
-**برای شروع V2 هیچ فرمان اجرا لازم نیست.** اسکریپت‌های موجود متعلق به V1 هستند. فرمان اجرای هر آزمایش آینده پس از انتخاب سؤال و آماده شدن اسکریپت، در پروندهٔ همان مرحله ثبت می‌شود. در حال حاضر گزینه‌ای به نام `--stage v2` وجود ندارد.
+**Starting V2 requires no command.** The current scripts belong to V1. Each future experiment will have a command in its stage record once the question is selected and the script is ready. There is currently no `--stage v2` option.
 
-## تقسیم کار
+## Responsibilities
 
 ```mermaid
 sequenceDiagram
-    participant R as پژوهشگر
+    participant R as Researcher
     participant G as GitHub
     participant K as Kaggle
-    R->>G: ثبت سؤال و به‌روزرسانی اسکریپت
-    K->>G: دریافت شاخه و نسخهٔ انتخاب‌شده
-    G-->>K: اسکریپت و تنظیمات همان مرحله
-    K->>K: دریافت ورودی و انجام محاسبات
-    alt خروجی کامل
-        K->>G: ارسال گزارش و نتایج کم‌حجم
-    else شکست یا خروجی ناقص
-        K->>G: در صورت امکان ارسال وضعیت و بخش سالم
+    R->>G: Record the question and update the script
+    K->>G: Request the chosen branch and revision
+    G-->>K: Return the stage script and configuration
+    K->>K: Retrieve inputs and run computations
+    alt Complete output
+        K->>G: Push report and compact results
+    else Failure or incomplete output
+        K->>G: Return status and usable results if possible
     end
-    R->>G: بررسی نسخه، وضعیت و خروجی مورد انتظار
-    G-->>R: شواهد ثبت‌شده
-    R->>G: ثبت تفسیر و تصمیم پس از بررسی
+    R->>G: Check revision, status and expected outputs
+    G-->>R: Return recorded evidence
+    R->>G: Document interpretation and decision after review
 ```
 
-| محیط | مسئولیت |
+| Environment | Responsibility |
 |---|---|
-| محیط توسعه و گفتگو | خواندن کد و گزارش‌های کوچک، تغییر اسکریپت، بررسی سبک و آفلاین، تفسیر و ثبت محدودیت‌ها |
-| GitHub | نگهداری تاریخچهٔ اسکریپت، توضیح مرحله، خروجی‌های مجاز و پیوند تصمیم با شواهد |
-| نوت‌بوک Kaggle | دریافت کد، آماده‌سازی محیط، دانلود داده و وزن، آماده‌سازی داده، محاسبات واقعی، ارزیابی، تولید گزارش و ارسال خروجی |
+| Development and discussion | Read code and small reports, edit scripts, run lightweight offline checks, interpret results and document limitations |
+| GitHub | Preserve script history, stage descriptions, permitted outputs and links between decisions and evidence |
+| Kaggle notebook | Retrieve code, prepare the environment, download datasets and weights, process data, run computations, evaluate, report and push outputs |
 
-منطق قابل تکرار در اسکریپت نسخه‌بندی می‌شود. نوت‌بوک همان اسکریپت را فراخوانی می‌کند. ارسال یک کامیت به مخزن به‌تنهایی نشانهٔ اجرای نوت‌بوک نیست.
+Keep reproducible logic in the versioned script. The notebook calls that script. A commit alone does not establish that the notebook ran.
 
-## قبل از اجرای واقعی
+## Before a real run
 
-۱. از [وضعیت جاری](README.md) به پروندهٔ مرحله بروید. اگر صرفاً مرور شواهد است، اجرای نوت‌بوک موضوعیت ندارد. اگر اجرا لازم است، محدوده، خروجی مورد انتظار و راه تشخیص اجرای ناقص را بخوانید.
+1. Open the stage record from [current status](README.md). Evidence reviews alone need no notebook run. If a run is needed, read its scope, expected outputs and criteria for detecting incomplete execution.
+2. In the repository connected to the notebook, check the branch, local changes and commit ID with these read-only commands.
 
-۲. در پوشهٔ مخزن متصل به نوت‌بوک، شاخه، تغییرات محلی و شناسهٔ کامیت را بررسی کنید. این فرمان‌ها فقط وضعیت را می‌خوانند.
+   ```bash
+   git branch --show-current
+   git status --short
+   git rev-parse HEAD
+   ```
 
-```bash
-git branch --show-current
-git status --short
-git rev-parse HEAD
-```
+3. Match the branch and revision to the experiment record. Preserve any unpushed results first. For automatic pushes, check out the intended branch. The current script pushes to the active branch, which may differ from `main`.
+4. Run only the command specified for the question. In the current version, `--stage all` runs legacy steps 4, 5 and 6. It does not start V2. A small smoke test provides no evidence of scientific performance.
 
-۳. شاخه و نسخه را با پروندهٔ آزمایش تطبیق دهید. در صورت وجود نتیجهٔ ارسال‌نشده، ابتدا آن را حفظ کنید. برای ارسال خودکار، مخزن باید روی شاخهٔ موردنظر باشد. اسکریپت موجود به شاخهٔ جاری می‌فرستد و مقصد را همیشه `main` فرض نمی‌کند.
+## Traceable outputs
 
-۴. فقط فرمان مشخص‌شده برای همان سؤال را اجرا کنید. در نسخهٔ فعلی، `--stage all` مرحله‌های ۴، ۵ و ۶ قدیمی را اجرا می‌کند. این گزینه راه شروع V2 نیست. یک اجرای آزمایشی کوچک شاهد عملکرد علمی محسوب نمی‌شود.
+A possible location for compact outputs is `results/v2/<stage-id>/<run-id>/`. The stage record and script will specify the exact convention. This path has yet to be created. Existing scripts continue to write to their original locations.
 
-## خروجی قابل پیگیری
-
-در یک مرحلهٔ جدید می‌توان خروجی کم‌حجم را زیر مسیر پیشنهادی `results/v2/<stage-id>/<run-id>/` گذاشت. قرارداد دقیق را پروندهٔ مرحله و اسکریپت آن مشخص می‌کنند. این مسیر هنوز ایجاد نشده و اسکریپت‌های قبلی به مسیرهای اصلی خود می‌نویسند.
-
-| اطلاعات لازم برای تفسیر | محل یا شکل پیشنهادی |
+| Information needed for interpretation | Suggested location or format |
 |---|---|
-| شناسهٔ سؤال و اجرا، کامیت کد اجراشده، نسخهٔ ورودی‌ها، گزینه‌های مؤثر و زمان | یک گزارش کوچک مانند `run.json` یا پیوند به گزارش موجود |
-| وضعیت موفق، ناقص، لغوشده یا ناموفق و علت موارد مفقود | همان گزارش اجرا با تعداد مورد انتظار، پردازش‌شده، حذف‌شده و ناموفق در صورت کاربرد |
-| مشاهده و مقایسه، واحدها و محدودیت‌ها | خلاصهٔ قابل خواندن مانند `summary.md` و جدول کم‌حجم در صورت نیاز |
-| شناسهٔ کامیت نتیجه در GitHub | پیوندی که پس از ارسال در پروندهٔ مرحله ثبت می‌شود |
+| Question and run IDs, executed code commit, input versions, effective options and time | Small report such as `run.json` or a link to an existing report |
+| Complete, partial, cancelled or failed status and reasons for missing items | Same run report with expected, processed, dropped and failed counts as applicable |
+| Observations, comparisons, units and limitations | Readable summary such as `summary.md` and a compact table if needed |
+| GitHub result commit ID | Link in the stage record after the push |
 
-کامیت کدی که کگل خوانده با کامیتی که خروجی را ثبت می‌کند دو نقش متفاوت دارد. ثبت هر دو کمک می‌کند حتی اگر در زمان اجرا شاخه جلو رفته باشد، نتیجه را به کد درست نسبت دهیم. اگر اجرا تکرار شد، پیوند میان دو تلاش و علت تکرار را نگه دارید.
+The code commit identifies what Kaggle ran. The result commit records its outputs. Keeping both links allows attribution even when the branch advances during execution. Link repeated attempts and explain why a retry was needed.
 
-داده‌های خام حجیم، وزن‌ها، کش‌های بزرگ، لاگ کامل و اطلاعات محرمانه در خروجی عمومی قرار نمی‌گیرند. برای داده‌های بیرونی فقط اطلاعات مجاز مربوط به منشأ و نسخه را ثبت کنید. [قواعد فایل‌های مخزن](../.gitignore) و [توضیح خروجی‌های فشرده](../artifacts/README.md) را در نظر بگیرید.
+Exclude large raw datasets, weights, large caches, full logs and secrets from public outputs. For external data, record only permitted provenance and version information. Consult the [repository file rules](../.gitignore) and [compact artifact guide](../artifacts/README.md).
 
-## رفتار ابزارهای فعلی V1
+## Current V1 tools
 
-- [اجراکننده](../scripts/kaggle_run.py) بررسی محیط، فراخوانی مرحله، خروجی فشرده، گزارش و ارسال را هماهنگ می‌کند. گزینه‌های موجود `step4`، `step5`، `step6`، `baselines`، `migrate` و `all` هستند. دو مورد `baselines` و `migrate` در `all` قرار ندارند.
-- در این اجراکننده، `--dry-run` بررسی و نمایش برنامه است. `--smoke` آزمون کوچک است و ارسال و خروجی‌گیری فشرده را غیرفعال می‌کند. `--no-push` ارسال را متوقف می‌کند. `--no-export` از تولید خروجی فشرده جلوگیری می‌کند.
-- [ابزار ارسال](../scripts/kaggle_push_results.py) به‌طور پیش‌فرض تغییرات مجاز در `results/` و `artifacts/` را بررسی می‌کند. ممکن است تغییرات باقی‌مانده از اجرای دیگری هم در همین محدوده باشند. `--dry-run` فهرست را نشان می‌دهد. `--no-artifacts` در ابزار ارسال مستقل، محدوده را به نتایج کاهش می‌دهد.
-- این ابزار به‌صورت پیش‌فرض فایل‌های بزرگ‌تر از `25 MiB` را با هشدار کنار می‌گذارد و برای مجموع فایل‌ها نیز محدودیت `100 MiB` دارد. موفقیت ارسال به‌تنهایی کامل بودن خروجی را تضمین نمی‌کند.
-- دسترسی نوشتن با `GITHUB_TOKEN` متصل به نوت‌بوک از طریق Kaggle Secrets یا محیط اجرا فراهم می‌شود. مقدار آن در کد، نشانی مخزن، فرمان، متن گزارش یا خروجی نوت‌بوک قرار نمی‌گیرد.
-- یک [نمونهٔ ثبت‌شده از V1](../results/kaggle_runs/20261211T094211Z_baselines.json) شامل نسخهٔ کد، زمان و وضعیت مرحله است. کد بازگشت داخل این فایل به اجرای مرحله مربوط است. ارسال پس از تولید فایل انجام می‌شود.
+- The [runner](../scripts/kaggle_run.py) coordinates environment checks, stage invocation, compact export, reporting and pushing. Available options are `step4`, `step5`, `step6`, `baselines`, `migrate` and `all`. Run `baselines` and `migrate` separately. Both are excluded from `all`.
+- In the runner, `--dry-run` checks and displays the plan. The `--smoke` option runs a small test with pushing and compact exports disabled. Use `--no-push` to disable pushing and `--no-export` to disable compact exports.
+- The [push utility](../scripts/kaggle_push_results.py) checks permitted changes under `results/` and `artifacts/` by default. These directories may contain changes left over from another run. Use `--dry-run` to inspect the list. In the standalone utility, `--no-artifacts` limits the scope to results.
+- By default, the utility skips files larger than `25 MiB` with a warning and applies a `100 MiB` aggregate limit. A successful push alone cannot confirm completeness.
+- Provide write access through `GITHUB_TOKEN` in Kaggle Secrets or the runtime environment. Keep the token value out of code, repository URLs, commands, reports and notebook output.
+- A [recorded V1 example](../results/kaggle_runs/20261211T094211Z_baselines.json) includes the code revision, time and stage status. The return code in that file refers to stage execution. The push happens after file creation.
 
-## وقتی خروجی برمی‌گردد
+## When results return
 
-| وضعیت اجراکنندهٔ فعلی | بررسی لازم |
+| Current runner status | What to check |
 |---|---|
-| ۰، پایان عادی | در GitHub وجود کامیت، گزارش، تعدادها و همهٔ فایل‌های لازم را بررسی کنید. تنظیمات غیرفعال‌کنندهٔ ارسال را نیز ببینید. |
-| ۱، شکست مرحله | ممکن است خروجی ناقص ارسال شده باشد. علت و دامنهٔ بخش سالم را جدا ثبت کنید. |
-| ۲، خطای آماده‌سازی | بررسی کنید اجرا شروع شده یا در آماده‌سازی متوقف شده است. این وضعیت نتیجهٔ علمی محسوب نمی‌شود. |
-| ۳، خطای ارسال | اگر خروجی در کگل مانده، ابتدا وضعیت گیت را بررسی کنید. هزینهٔ محاسبه را صرفاً به‌خاطر مشکل ارسال تکرار نکنید. |
+| 0, normal exit | Confirm the commit, report, counts and required files on GitHub. Check whether any options disabled pushing. |
+| 1, stage failure | Partial outputs may have been pushed. Record the cause and the usable portion separately. |
+| 2, setup error | Determine whether execution began or stopped during setup. This status gives no scientific result. |
+| 3, push error | If outputs remain on Kaggle, inspect Git first. Avoid repeating costly computations solely because the push failed. |
 
-برای بازیابی، در همان پوشهٔ نوت‌بوک ابتدا `git status --short --branch` و `git log -1 --oneline` را بخوانید. اگر تغییرها هنوز کامیت نشده‌اند، پیش‌نمایش زیر فایل‌های مشمول را نشان می‌دهد.
+For recovery, first run `git status --short --branch` and `git log -1 --oneline` in the same notebook directory. If changes remain uncommitted, preview the eligible files with this command.
 
 ```bash
 python scripts/kaggle_push_results.py --dry-run
 ```
 
-پس از تطبیق فهرست، در صورت نیاز از همان ابزار بدون گزینهٔ پیش‌نمایش استفاده کنید. اگر کامیت محلی ساخته شده اما ارسال شکست خورده، ممکن است پیش‌نمایش خالی باشد. در این حالت ابتدا همان کامیت و اختلاف شاخه را بررسی و مشکل ارسال را رفع کنید. از بازنویسی اجباری تاریخچه خودداری کنید.
+After checking the list, use the same tool without the preview option if needed. If a local commit exists and the push failed, the preview may be empty. Inspect that commit and branch divergence before resolving the push problem. Avoid force-rewriting history.
 
-در پایان، پیوند شواهد، مشاهده، تفسیر، آنچه هنوز نمی‌دانیم و تصمیم حاصل از گفتگو را ثبت می‌کنیم. اسکریپت ارسال نتایج وظیفهٔ انتخاب مرحلهٔ بعدی را ندارد.
+Finally, record the evidence link, observations, interpretation, remaining unknowns and decision after discussion. The push script has no role in selecting the next stage.

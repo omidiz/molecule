@@ -1,78 +1,78 @@
-# معماری پژوهش
+# Research architecture
 
-[وضعیت جاری](README.md) · [تصمیم‌ها](DECISIONS.md) · [اجرای محاسباتی](KAGGLE.md)
+[Current status](README.md) · [Decisions](DECISIONS.md) · [Computational workflow](KAGGLE.md)
 
-این سند رابطهٔ میان کارها و اطلاعات را توضیح می‌دهد. نمودارها طرحی برای سازمان‌دهی پژوهش‌اند. در این مرحله هیچ مدل، تعداد لایه، قالب دادهٔ اجباری یا رابط نرم‌افزاری تازه‌ای پیاده‌سازی نشده است.
+This document maps the work and the information it requires. The diagrams organize the research. At this stage we have implemented no new model, fixed layer count, mandatory data format or software interface.
 
-## از کاربرد تا داوری
+## From application to evaluation
 
-یک رتبه‌بندی وقتی قابل ارزیابی است که بدانیم برای کدام تصمیم ساخته شده، در لحظهٔ تصمیم چه اطلاعاتی داریم و بعداً با کدام مشاهده آن را می‌سنجیم.
+To evaluate a ranking, we need to know which decision it supports, what information is available at decision time and which later observation will serve as the reference.
 
 ```mermaid
 flowchart TD
-    C["کاربرد و زمان تصمیم"] --> X["اطلاعات در دسترس"]
-    C --> Y["تعریف مشاهدهٔ مرجع"]
-    X --> M["روش پیشنهادی همان مرحله"]
-    X --> B["روش مقایسه در صورت نیاز"]
-    M --> P["خروجی و دلیل آن"]
-    P --> V["ارزیابی"]
+    C["Application and decision time"] --> X["Available information"]
+    C --> Y["Define the reference observation"]
+    X --> M["Method proposed for this stage"]
+    X --> B["Comparator if needed"]
+    M --> P["Output and rationale"]
+    P --> V["Evaluation"]
     B --> V
     Y --> V
-    V --> R["شواهد، خطا و محدودیت"]
-    R --> D["تفسیر و تصمیم پژوهشی"]
+    V --> R["Evidence, errors and limitations"]
+    R --> D["Interpretation and research decision"]
 ```
 
-این نمودار مسیر ارزیابی را نشان می‌دهد. در یک مدل آموختنی می‌توان از برچسب‌های بخش آموزش استفاده کرد. نتیجه‌ای که قرار است بعداً روی نمونهٔ آزمون پیش‌بینی شود باید از ورودی همان پیش‌بینی و تنظیم روش جدا بماند.
+A learned model may use labels in its training set. Keep the outcome to be predicted for a test sample separate from both its prediction inputs and method tuning.
 
-| بخش | سؤال طراحی | چیزی که می‌توان تغییر داد |
+| Component | Design question | What can change? |
 |---|---|---|
-| کاربرد | امتیاز قرار است به کدام انتخاب کمک کند؟ | هدف، بافت، نوع اثر، زمان انتخاب یا حتی تعریف واحد بررسی |
-| شواهد | چه چیزی واقعاً مشاهده شده و چه چیزی برآورد مدل دیگری است؟ | منبع، نسخه، واحد، شرایط سنجش و معیار کیفیت |
-| نمایش ورودی | کدام اطلاعات هنگام انتخاب در دسترس است؟ | توصیفگرها، گروه‌ها، نمایش ساختار و برخورد با دادهٔ مفقود |
-| روش | از روی این ورودی‌ها چه ادعایی می‌توان کرد؟ | روش ساده، ترکیب مستقیم، روش چندبخشی یا هر فرضیهٔ قابل آزمون دیگر |
-| ارزیابی | بهبود نسبت به چه مرجعی و برای چه نوع نمونهٔ جدیدی اهمیت دارد؟ | مرجع مقایسه، نحوهٔ جداسازی داده، معیار و برآورد عدم قطعیت |
-| تفسیر | چه چیزی برداشت ما را نقض می‌کند؟ | توضیح رقیب، محدودیت، دامنهٔ کاربرد و علت تغییر مسیر |
+| Application | Which choice should the score inform? | Target, tissue, effect type, timing or even the unit of analysis |
+| Evidence | What was observed and what did another model estimate? | Source, version, units, assay conditions and quality criteria |
+| Input representation | What is available at decision time? | Descriptors, groups, structural representation and handling of missing data |
+| Method | Which claim can these inputs support? | Simple baseline, direct aggregation, multiple components or any other testable hypothesis |
+| Evaluation | Which reference and type of new sample matter for assessing improvement? | Comparator, data split, metric and uncertainty estimate |
+| Interpretation | What would contradict our interpretation? | Alternative explanation, limitations, applicability and reasons for changing direction |
 
-## یک مثال از اهمیت زمینه
+## Why context matters
 
-فرض کنیم دو ترکیب از نظر پیش‌بینی اتصال امتیاز مشابهی دارند. اگر سؤال «کدام ترکیب به هدف متصل می‌شود؟» باشد، مشاهدهٔ مرجع می‌تواند یک سنجش مستقل اتصال باشد. اگر سؤال دربارهٔ نوع اثر روی همان هدف باشد، دادهٔ اتصال به‌تنهایی پاسخ را مشخص نمی‌کند. در پروندهٔ مرحله باید روشن شود چه چیزی مشاهده شده و چه چیزی هنوز نامعلوم است. این مثال برای توضیح معماری است و هدف پروژه را انتخاب نمی‌کند.
+Suppose two compounds have similar predicted binding scores. An independent binding assay could tell us which binds to the target. Binding alone cannot identify the type of effect on that target. The stage record should distinguish observations from unknowns. This example illustrates the architecture and leaves the project objective open.
 
-## نقش اطلاعات را از نام حوزه جدا کنیم
+## Classifying information by its role
 
-| نوع اطلاعات | نمونهٔ احتمالی | نکتهٔ تفسیر |
+| Information | Possible example | Interpretation |
 |---|---|---|
-| ویژگی مولکول | توصیفگر شیمیایی یا هندسی | تکرار همان اطلاعات در چند شاخص ترکیبی ممکن است اثر یک عامل را چند بار وارد کند. |
-| زمینهٔ کاربرد | هدف، بافت، اثر مطلوب، مسیر مصرف یا شرایط مواجهه | با تغییر زمینه ممکن است معنای مطلوبیت تغییر کند. |
-| پیامد آزمایش | مشاهدهٔ اتصال، پاسخ عملکردی، دادهٔ فارماکوکینتیک یا ایمنی | بسته به سؤال و زمان دسترسی، ممکن است ورودی، پیامد مرجع یا خارج از دامنه باشد. |
-| کیفیت شواهد | منشأ، واحد، میزان پوشش، اطمینان مدل پشتیبان | اطمینان به پیش‌بینی ساختار، شاهد مستقیم مطلوبیت زیستی نیست. |
-| توسعهٔ محصول | پایداری، شکل دارویی یا قابلیت تولید | می‌توان بعداً دربارهٔ ارتباط این معیارها با تصمیم مشخص پروژه بحث کرد. |
+| Molecular property | Chemical or geometric descriptor | Several composite indices can count the same underlying factor repeatedly. |
+| Application context | Target, tissue, desired effect, route of administration or exposure conditions | Desirability can change with context. |
+| Experimental outcome | Binding, functional response, pharmacokinetic or safety observation | The question and timing determine whether it is an input, a reference outcome or outside scope. |
+| Evidence quality | Provenance, units, coverage or confidence of a supporting model | Confidence in a structure prediction gives no direct evidence of biological desirability. |
+| Product development | Stability, dosage form or manufacturability | Relevance to a specific decision can be discussed later. |
 
-هر ویژگی پیشنهادی باید بتواند به یک پرسش مشخص پاسخ دهد. برای بحث دربارهٔ آن می‌توان نام، تعریف، منبع، دامنهٔ اندازه‌گیری، هزینه، زمان دسترسی، احتمال نشت اطلاعات، میزان هم‌پوشانی و شاهدی را که باعث کنار گذاشتنش می‌شود ثبت کرد. دسته‌بندی علمی ویژگی‌ها تعداد بخش‌های فرمول را تعیین نمی‌کند.
+Each proposed feature should address a specific question. For discussion, record its name, definition, source, measurement range, cost, time of availability, leakage risk, overlap and what evidence would justify dropping it. Scientific categories leave the number of formula components open.
 
-## مرز اجزای فعلی مخزن
+## Existing repository components
 
-| محل | کارکرد موجود در V1 | امکان استفادهٔ مجدد |
+| Location | Role in V1 | Possible reuse |
 |---|---|---|
-| [داده‌ها](../src/molcompat/data/) | دریافت، استانداردسازی، گزارش و تقسیم‌بندی | بررسی تناسب منبع و تقسیم‌بندی با سؤال تازه |
-| [محاسبهٔ ویژگی‌ها](../src/molcompat/backends/) و [لایه‌ها](../src/molcompat/layers/) | تولید یا بازیابی ویژگی و امتیازهای موجود | خواندن ویژگی‌های مرتبط بدون پذیرش وزن‌ها و امتیاز قبلی |
-| [فرمول](../src/molcompat/formula/) و [ترکیب نتایج](../src/molcompat/scoring.py) | پیاده‌سازی روش قبلی | یک مرجع احتمالی برای مقایسه |
-| [ارزیابی](../src/molcompat/benchmark/) و [گزارش](../src/molcompat/reporting/) | آزمون، مقایسه و تولید گزارش | بازبینی معیارها و فرض‌های روش پیش از استفاده |
-| [بهینه‌سازی](../src/molcompat/optimization.py) و [برنامه‌ریز](../src/molcompat/planner/) | انتخاب چندهدفه و بازپخش تصمیم‌ها | تنها اگر سؤال مرحله به انتخاب یا هزینه مربوط شود |
-| [اسکریپت‌ها](../scripts/) | اجرای محاسبات و انتقال نتایج | رابط با نوت‌بوک کگل مطابق [راهنمای اجرا](KAGGLE.md) |
+| [Data](../src/molcompat/data/) | Retrieval, standardization, reporting and splitting | Check whether the source and split fit the new question |
+| [Feature computation](../src/molcompat/backends/) and [layers](../src/molcompat/layers/) | Generate or retrieve existing features and scores | Use relevant features independently of previous weights and scores |
+| [Formula](../src/molcompat/formula/) and [aggregation](../src/molcompat/scoring.py) | Implement the previous method | Potential comparator |
+| [Evaluation](../src/molcompat/benchmark/) and [reporting](../src/molcompat/reporting/) | Test, compare and produce reports | Review metrics and assumptions before reuse |
+| [Optimization](../src/molcompat/optimization.py) and [planner](../src/molcompat/planner/) | Multiobjective selection and decision replay | Relevant only for questions about selection or cost |
+| [Scripts](../scripts/) | Run computations and transfer results | Connect to the Kaggle notebook through the [workflow guide](KAGGLE.md) |
 
-## تغییر مسیر بدون از دست دادن شواهد
+## Changing direction while preserving evidence
 
 ```mermaid
 flowchart TD
-    A["پروندهٔ مرحله"] --> B["نسخهٔ اسکریپت و ورودی"]
-    B --> C["یک یا چند اجرای شناسه‌دار"]
-    C --> D["گزارش و تفسیر"]
-    D --> E{"چه چیزی تغییر کرد؟"}
-    E -->|خطای اجرا| F["ثبت اصلاح و اجرای تازه"]
+    A["Stage record"] --> B["Script and input versions"]
+    B --> C["One or more identified runs"]
+    C --> D["Report and interpretation"]
+    D --> E{"What changed?"}
+    E -->|Execution error| F["Document correction and rerun"]
     F --> B
-    E -->|فرض علمی| G["ثبت تصمیم و ارجاع به شواهد قبلی"]
-    G --> H["پروندهٔ بازنگری‌شده یا سؤال تازه"]
-    E -->|شواهد کافی| I["جمع‌بندی یا توقف"]
+    E -->|Scientific assumption| G["Record decision and link prior evidence"]
+    G --> H["Revised record or new question"]
+    E -->|Sufficient evidence| I["Conclude or stop"]
 ```
 
-تغییر متن گزارش، تغییر روش و تغییر معنای پیامد اثر یکسانی ندارند. برای اصلاح متن، به همان اجرای قبلی ارجاع می‌دهیم. اگر روش یا ورودی عوض می‌شود، خروجی تازه از خروجی قبلی قابل تشخیص می‌ماند. اگر معنای پیامد عوض می‌شود، قبل از کنار هم گذاشتن اعداد توضیح می‌دهیم که مقایسه هنوز معتبر هست یا خیر. برای مرحله‌ای که فقط مرور منابع است، پیوند مستقیم به منابع جای نسخهٔ اسکریپت و اجرا را می‌گیرد.
+A wording correction can reference the same run. A change to the method or inputs calls for distinguishable outputs. When the meaning of an endpoint changes, explain whether the numbers remain comparable before presenting them together. For a literature review, direct references take the place of script versions and runs.
