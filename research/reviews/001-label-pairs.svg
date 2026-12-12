@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 462" width="980" height="462" role="img" aria-labelledby="title description">
+  <title id="title">How often do two molecules have different V1 labels?</title>
+  <desc id="description">All unordered pairs in each task. neuro-drd2 34.13% different, neuro-5ht2a 27.85% different, clintox-tox 13.66% different, clintox-approved 5.43% different, approved-withdrawn 21.76% different. These are descriptive counts, independent of predictions.</desc>
+  <rect width="980" height="462" rx="14" fill="#f7fafc"/>
+  <g font-family="DejaVu Sans, sans-serif" fill="#132f46">
+    <text x="32" y="47" font-size="26" font-weight="bold">How often do two molecules have different V1 labels?</text>
+    <text x="33" y="79" font-size="17">Each bar covers all distinct pairs in one task. The share depends on class balance.</text>
+    <rect x="33" y="105" width="20" height="15" fill="#006e69"/>
+    <text x="62" y="119" font-size="17">Different labels</text>
+    <rect x="244" y="105" width="20" height="15" fill="#c4d3e1"/>
+    <text x="273" y="119" font-size="17">Same label</text>
+    <text x="944" y="119" text-anchor="end" font-size="17" font-weight="bold">Different</text>
+    <g transform="translate(0 144)">
+      <text x="33" y="21" font-size="18">neuro-drd2</text>
+      <rect x="242" width="581" height="29" fill="#c4d3e1"/>
+      <rect x="242" width="198.2914" height="29" fill="#006e69"/>
+      <text x="944" y="21" text-anchor="end" font-size="19" font-weight="bold" fill="#006e69">34.13%</text>
+    </g>
+    <g transform="translate(0 195)">
+      <text x="33" y="21" font-size="18">neuro-5ht2a</text>
+      <rect x="242" width="581" height="29" fill="#c4d3e1"/>
+      <rect x="242" width="161.8088" height="29" fill="#006e69"/>
+      <text x="944" y="21" text-anchor="end" font-size="19" font-weight="bold" fill="#006e69">27.85%</text>
+    </g>
+    <g transform="translate(0 246)">
+      <text x="33" y="21" font-size="18">clintox-tox</text>
+      <rect x="242" width="581" height="29" fill="#c4d3e1"/>
+      <rect x="242" width="79.3614" height="29" fill="#006e69"/>
+      <text x="944" y="21" text-anchor="end" font-size="19" font-weight="bold" fill="#006e69">13.66%</text>
+    </g>
+    <g transform="translate(0 297)">
+      <text x="33" y="21" font-size="18">clintox-approved</text>
+      <rect x="242" width="581" height="29" fill="#c4d3e1"/>
+      <rect x="242" width="31.5345" height="29" fill="#006e69"/>
+      <text x="944" y="21" text-anchor="end" font-size="19" font-weight="bold" fill="#006e69">5.43%</text>
+    </g>
+    <g transform="translate(0 348)">
+      <text x="33" y="21" font-size="18">approved-withdrawn</text>
+      <rect x="242" width="581" height="29" fill="#c4d3e1"/>
+      <rect x="242" width="126.3997" height="29" fill="#006e69"/>
+      <text x="944" y="21" text-anchor="end" font-size="19" font-weight="bold" fill="#006e69">21.76%</text>
+    </g>
+    <path d="M33 400h911" stroke="#c4d3e1"/>
+    <text x="33" y="433" font-size="16">V1 summaries · Steps 5 and 4 v3 · Same-label pairs give no strict order for the binary task.</text>
+  </g>
+</svg>

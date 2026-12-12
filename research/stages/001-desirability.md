@@ -54,7 +54,7 @@ The `meta.trained_on.molecule_hashes` lists in the [toxicity fit](https://github
 
 ### What does the binding evidence cover?
 
-The [V1 receptor label logic](https://github.com/omidiz/molecule/blob/f5e84193ed8e246bdd5a6e186d918ff2f9553454/src/molcompat/data/neuro.py#L1-L58) uses the median of accepted `pChEMBL` values and a working classification cutoff. It accepted `Ki`, `Kd` and `IC50` measurements. The cutoff belongs to V1. V2 has no chosen threshold.
+The [V1 receptor label logic](https://github.com/omidiz/molecule/blob/f5e84193ed8e246bdd5a6e186d918ff2f9553454/src/molcompat/data/neuro.py#L1-L58) accepts eligible binding measurements of `Ki`, `Kd` and `IC50`. V1 takes the median `pChEMBL` per ChEMBL molecule ID, then [keeps the largest median for each standardized structure](https://github.com/omidiz/molecule/blob/8da34f2aad15ae3860ffe43000c30da5b314b39f/src/molcompat/data/neuro.py#L390-L403) before applying the cutoff. V2 has no chosen threshold.
 
 The [ChEMBL guide](https://chembl.gitbook.io/chembl-interface-documentation/frequently-asked-questions/chembl-data-questions) records binding and functional assays in distinct categories. A shared scale enables approximate comparisons. A [study of assays from multiple sources](https://pmc.ncbi.nlm.nih.gov/articles/PMC10934815/) also shows how differences in assay conditions can affect comparisons even for one target. Assay compatibility remains open for evaluating continuous binding strength.
 
@@ -114,8 +114,18 @@ The [scalarization review](../reviews/001-scalarization.md) considers preference
 
 **Limitation.** This is an example about a choice of aggregation. It does not identify a biologically superior candidate, disprove the possibility of a single score or evaluate an independent outcome.
 
+## What evidence could test an ordering?
+
+The [review of independent evidence](../reviews/001-ground-truth.md) asks what would support or contradict a score of 90 for one molecule and 70 for another under each definition. It also clarifies how V1 combines measurements across identifiers.
+
+**Observation.** In the step 5 DRD2 pool, 170,476 of 499,500 distinct pairs have different binary labels. On the recorded front, 14 of 105 pairs do. All three examples in the preceding section share a label.
+
+**Interpretation.** The labels leave the relative binding strengths of the three examples unresolved. A comparable independent measurement could help test their order. A claim about the biological size of the gap or the probability of success would require additional evidence.
+
+**Limitation.** These counts describe whole pools and depend on class balance. The reported ROC-AUC compares opposite classes within held-out folds. The fitted front offers no independent validation.
+
 ## Decision after discussion
 
-All three definitions remain open. More evidence for binding gives it no scientific priority. Essential conditions and preference reversals within an application remain open questions. When trade-offs are unresolved, the choice between showing alternatives, a conditional ranking or both also remains open.
+All three definitions remain open. What the score could claim for pairs with the same label remains unresolved. More evidence for binding gives it no scientific priority. Essential conditions and preference reversals within an application remain open questions. When trade-offs are unresolved, the choice between showing alternatives, a conditional ranking or both also remains open.
 
 This stage reviewed code, compact reports and scientific sources. No raw datasets were retrieved, no models were run or fitted and no new Kaggle command was needed. No next experiment or stage has been selected.
