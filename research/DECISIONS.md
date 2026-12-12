@@ -46,6 +46,10 @@ The [literature review](reviews/001-scoring.md) and [evidence tables](reviews/00
 
 The [two-target review of V1](reviews/001-context.md) found pairs of structures whose order must reverse to match the labels of the two receptors. This limitation of a fixed ranking leaves open the possibility of a shared context-dependent method. It settles neither the definition of desirability nor how to represent the application or design the scoring architecture.
 
+### 2026-12-12 · Compensation and incomplete evidence in stage 001
+
+The [compensation review](reviews/001-compensation.md) contrasts a low value, a warning, a confirmed conflict with an essential condition and missing information. It records a hypothetical ranking reversal and checks the settings of seven saved V1 fits. No criterion was designated essential. No scoring rule, cutoff or way of handling missing data was selected.
+
 ## Final scientific decisions
 
 None recorded. Replace this sentence with the first decision when made. The following template can be used for substantive changes.

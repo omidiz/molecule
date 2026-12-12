@@ -86,8 +86,18 @@ The [review of context-dependent rankings](../reviews/001-context.md) connects t
 
 **Limitation.** The 14 pairs comprise nine structures. The data cannot establish biological selectivity, functional effect or overall drug preference. No experiment was run to assess model superiority.
 
+## Can strengths compensate for weaknesses?
+
+The [compensation review](../reviews/001-compensation.md) addresses the earlier question about conclusions supported by binding evidence alone. A narrow binding claim can stand when functional response, exposure or safety remains unknown. Those missing observations limit any broader claim.
+
+**Illustration.** A fictional profile of 95, 98, 99, 93 and 10 ranks above a uniform 70 under the equal-weight arithmetic mean and below it under the equal-weight geometric mean. Both rank it above a uniform 60. Omitting the final entry reverses its geometric ranking against the uniform 70 without adding evidence.
+
+**Repository observation.** Five saved full-data fits from V1 steps 4 v3 and 5 used soft veto penalties. Both reviewed step 6 fits had the gate off. These settings provide no evidence that a specific safety requirement is valid.
+
+**Interpretation and limit.** A confirmed violation of an essential requirement would prevent qualification under that requirement. Missing evidence can leave qualification unknown. Whether any particular property should be essential depends on the application and remains open.
+
 ## Decision after discussion
 
-All three definitions remain open. More evidence for binding gives it no scientific priority. If an application has sufficient evidence only for binding, which claims should we allow and which results should we report as unknown?
+All three definitions remain open. More evidence for binding gives it no scientific priority. The question for discussion is what observation could justify a non-negotiable condition for a particular application.
 
 This stage reviewed code, compact reports and scientific sources. No raw datasets were retrieved, no models were run or fitted and no new Kaggle command was needed. No next experiment or stage has been selected.
