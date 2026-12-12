@@ -658,3 +658,103 @@ def test_a_signal_file_without_the_directional_columns_is_reported_not_skipped_s
 def test_no_signal_file_means_no_table_and_no_problem(tmp_path):
     (tmp_path / "step6_boltz2" / "neuro-drd2").mkdir(parents=True)
     assert tbl.boltz_signal_table(tmp_path) == (None, [])
+
+
+# --- the paired baseline table -------------------------------------------------------------------
+
+
+def paired_all(**by_method):
+    """A ``paired_vs_reference`` block with one ``(roc, neg, loss)`` triple per method."""
+    return {method: paired(*triple) for method, triple in by_method.items()}
+
+
+def test_the_baseline_table_keeps_the_stored_sign_because_it_is_formula_minus_baseline(tmp_path):
+    root = tmp_path / "results"
+    data = benchmark(
+        "clintox-tox",
+        {"formula": 0.64, "qed": 0.55, "cns_mpo4": 0.5, "logreg": 0.69, "gbm": 0.66},
+        paired=paired_all(
+            qed=((0.09, 0.02, 0.16), (0.05, 0.01, 0.09), (-0.01, -0.02, 0.0)),
+            cns_mpo4=((0.14, -0.02, 0.3), (0.0, -0.1, 0.1), (-0.02, -0.04, -0.01)),
+            logreg=((-0.05, -0.09, -0.01), (-0.03, -0.1, 0.04), (0.02, 0.0, 0.04)),
+            gbm=((-0.02, -0.08, 0.04), (-0.01, -0.05, 0.03), (0.01, -0.01, 0.03)),
+        ),
+    )
+    put(root, "step4_v3_benchmark", "clintox-tox", data)
+    table = tbl.baseline_paired_table(tbl.primary_runs(tbl.discover(root)[0]))
+    assert [row[1].md for row in table.rows] == [
+        "QED",
+        "CNS MPO4",
+        "Logistic regression",
+        "Gradient boosting",
+    ]
+    assert [row[0].md for row in table.rows] == ["ClinTox (toxicity)", "", "", ""]
+    roc = [row[2].md for row in table.rows]
+    # stored as reference (formula) minus method and shown as that, unflipped; a star only when
+    # the interval excludes 0
+    assert roc[0] == "+0.090 [+0.020, +0.160] *"
+    assert roc[1] == "+0.140 [-0.020, +0.300]"
+    assert roc[2] == "-0.050 [-0.090, -0.010] *"
+    assert roc[3] == "-0.020 [-0.080, +0.040]"
+    assert table.rows[0][5].md == "-0.010 [-0.020, +0.000]"  # a zero bound is not starred
+    assert table.header[2:] == [label for _, label in tbl.PAIRED_METRICS]
+    assert "formula minus the baseline" in " ".join(table.notes)
+    assert "multiple comparisons" in " ".join(table.notes)
+    tex = table.latex()
+    assert r"\label{tab:paired_baselines}" in tex and "$^*$" in tex
+    assert tex.count(r"\begin{tabular}") == tex.count(r"\end{tabular}") == 1
+    for line in tex.split(r"\midrule", 1)[1].splitlines():
+        if line.endswith(r"\\"):
+            assert line.count("&") == len(table.header) - 1, line
+
+
+def test_the_baseline_table_skips_missing_baselines_and_marks_incomplete_cells(tmp_path):
+    root = tmp_path / "results"
+    one = paired_all(logreg=((-0.05, -0.09, -0.01), (0.0, -0.1, 0.1), (0.02, 0.0, 0.04)))
+    del one["logreg"]["pr_auc"]  # a metric the run did not store
+    one["logreg"]["log_loss"] = {"diff": 0.02}  # an entry without its interval
+    put(
+        root,
+        "step4_v3_benchmark",
+        "clintox-tox",
+        benchmark("clintox-tox", {"formula": 0.6, "logreg": 0.65}, paired=one),
+    )
+    # a task without baselines, and the Step 6 subset (never in the primary runs)
+    put(root, "step5_planner", "neuro-drd2", benchmark("neuro-drd2", {"formula": 0.7}))
+    table = tbl.baseline_paired_table(tbl.primary_runs(tbl.discover(root)[0]))
+    assert len(table.rows) == 1 and table.rows[0][1].md == "Logistic regression"
+    assert table.rows[0][3].md == "n/a" and table.rows[0][5].md == "n/a"
+    assert "DRD2" not in table.markdown()
+
+
+def test_no_paired_baselines_means_no_table(tmp_path):
+    root = tmp_path / "results"
+    put(root, "step4_benchmark", "clintox-tox", benchmark("clintox-tox", {"formula": 0.6}))
+    assert tbl.baseline_paired_table(tbl.primary_runs(tbl.discover(root)[0])) is None
+    other = benchmark("clintox-tox", {"formula": 0.6, "qed": 0.5})
+    other["reference"] = "qed"  # paired against something else: not "formula minus baseline"
+    other["paired_vs_reference"] = paired_all(
+        logreg=((0.1, 0.0, 0.2), (0.0, -0.1, 0.1), (0.0, -0.1, 0.1))
+    )
+    root2 = tmp_path / "other"
+    put(root2, "step4_benchmark", "clintox-tox", other)
+    assert tbl.baseline_paired_table(tbl.primary_runs(tbl.discover(root2)[0])) is None
+
+
+def test_the_paper_build_writes_the_baseline_table_or_says_why_not(results, tmp_path):
+    report = build_paper(results, tmp_path / "none", make_figures=False)
+    assert "paired_baselines" in report.skipped  # the fixture has only ablation comparisons
+    assert not (tmp_path / "none" / "paired_baselines.md").exists()
+
+    data = json.loads(
+        (results / "step4_v3_benchmark" / "clintox-tox" / "benchmark.json").read_text()
+    )
+    data["paired_vs_reference"].update(
+        paired_all(qed=((0.09, 0.02, 0.16), (0.05, 0.01, 0.09), (-0.01, -0.02, 0.0)))
+    )
+    (results / "step4_v3_benchmark" / "clintox-tox" / "benchmark.json").write_text(json.dumps(data))
+    report = build_paper(results, tmp_path / "paper", make_figures=False)
+    names = {p.name for p in report.written}
+    assert {"paired_baselines.md", "paired_baselines.tex"} <= names
+    assert "paired_baselines" not in report.skipped and report.problems == []
+    assert "paired_baselines.md" in (tmp_path / "paper" / "index.md").read_text()

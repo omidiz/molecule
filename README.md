@@ -60,6 +60,34 @@ fronts have two varying objectives (Chemistry, Physics). Planner replay at 20% o
 cheap-only ranking (0.71) and far above random sampling (0.23); on DRD2 they recall 0.60 against
 0.80 for cheap-only (and 0.21 for random sampling), with hypervolume ratio 0.999 against 0.643.
 
+**Fingerprint baselines (CPU only, Kaggle run `results/kaggle_runs/20261211T094211Z_baselines.json`)**,
+`results/fingerprint_baselines/summary.md`: ECFP4 (Morgan radius 2, 2048 bits) on the same molecules,
+the same seed-0 5 scaffold folds and the same bootstrap resamples as the tracked runs (alignment
+verified before pairing on all five tasks; the tracked formula is read back, not refitted). ROC-AUC
+with 95% intervals, and the paired difference formula minus method (* = interval excludes 0; no
+multiplicity correction):
+
+| task | formula | ecfp4-logreg | formula - ecfp4-logreg | tanimoto-nn | formula - tanimoto-nn |
+|---|---|---|---|---|---|
+| clintox-tox | 0.604 | 0.683 [0.604, 0.741] | -0.079 [-0.147, +0.004] | 0.614 [0.554, 0.691] | -0.011 [-0.114, +0.074] |
+| clintox-approved | 0.659 | 0.711 [0.601, 0.789] | -0.052 [-0.147, +0.033] | 0.653 [0.570, 0.746] | +0.006 [-0.149, +0.140] |
+| approved-withdrawn | 0.640 | 0.705 [0.669, 0.740] | -0.065 [-0.097, -0.010] * | 0.520 [0.489, 0.589] | +0.120 [+0.066, +0.159] * |
+| neuro-drd2 | 0.612 | 0.710 [0.668, 0.752] | -0.097 [-0.146, -0.048] * | 0.684 [0.644, 0.724] | -0.072 [-0.118, -0.027] * |
+| neuro-5ht2a | 0.648 | 0.785 [0.742, 0.824] | -0.137 [-0.193, -0.083] * | 0.763 [0.716, 0.808] | -0.116 [-0.181, -0.052] * |
+
+- A plain ECFP4 logistic regression has a higher ROC-AUC than the formula on all five tasks; the
+  paired interval excludes 0 on approved-withdrawn, DRD2 and 5-HT2A. On the two ClinTox tasks it
+  includes 0 (clintox-tox only just: up to +0.004). The formula is the interpretable score, not the
+  best ranker, and on the neuro tasks a structural fingerprint ranks clearly better.
+- Nearest-active Tanimoto beats the formula on both neuro tasks (excludes 0). On clintox-tox /
+  clintox-approved it is indistinguishable from it. Its +0.120 on approved-withdrawn is not a
+  win for the formula: label 1 (approved) is the majority class there, so `tanimoto-nn` measures
+  similarity to the majority and sits near chance (0.520); the same holds for ClinTox.
+- These are SMILES-only baselines on scaffold folds, which keep a scaffold on one side of a split
+  but not close analogues with another scaffold, so they may flatter similarity methods. The neuro
+  pools are the 1000-molecule Step 5 samples. The ECFP4 model was not compared with the
+  descriptor `logreg` in a paired test.
+
 **Step 6 (Boltz-2 on a bounded subset, two Tesla T4s)**, `results/step6_boltz2/summary.md`: 120
 complexes per target, 6.2 h (DRD2) and 6.4 h (5-HT2A) of wall clock including the seed phase; one
 shared MSA file per target was collected (`environment.json`, `boltz_msa`); 239 of the 240
@@ -81,6 +109,13 @@ round, not a weak one), `results/paper/boltz2_signal.md`:
   unbiased rows, but they hold only 8 and 4 non-binders, so their 0.875 values are imprecise: on
   DRD2 the binary affinity probability (0.858) is as good, and on 5-HT2A ipTM (0.760) is not
   distinguishable from 0.875.
+- With 95% stratified-bootstrap intervals (`results/paper/boltz2_intervals.md`; molecules are
+  resampled one by one, not by scaffold, so they are probably too narrow): the affinity value minus
+  ipTM, paired on the same resamples, is +0.40 [+0.23, +0.56] (DRD2) and +0.30 [+0.13, +0.47]
+  (5-HT2A) on the full subsets, but only +0.28 [-0.01, +0.57] and +0.12 [-0.17, +0.40] on the
+  controls, whose intervals include 0. That table shows 0.885 where the table above shows 0.884 for
+  the 5-HT2A full-subset affinity value: the exact value is 0.88453, the signal file stores 0.8845,
+  and rounding that a second time gives 0.884.
 - Pareto fronts of the three-objective replay (in-sample, formula fitted on the subset's own
   labels): the DRD2 front has 7 members, all binders (7/7), but 86% of the subset are binders, so
   roughly a third of random 7-member picks would be all binders too; the 5-HT2A front has 19
@@ -171,12 +206,35 @@ numbers for a molecule, a target, or a (molecule, target) pair; a *feature cache
 layer reads whichever backends you give it. So the GPU work happens once on Kaggle, and formula
 fitting and tests run anywhere from the cache, with no GPU, weights or Internet.
 
-| backend | layer | scope | needs | verified here |
+| backend | layer | scope | needs | status |
 | --- | --- | --- | --- | --- |
-| `rdkit_strain` | physics | molecule | RDKit (CPU) | run on 397 ChEMBL approved drugs |
-| `mace` | physics | molecule | torch, `mace-torch`, ASE (GPU) | ASE glue run with a stand-in calculator; **MACE-OFF weights never run** |
-| `esm2` | biology | target | torch, transformers | run for real with ESM-2 8M on CPU; the 650M default was not run |
-| `boltz2` | biology | pair | `boltz` CLI in its own venv, GPU, weights | adapter written to the Boltz 2.0.3 source; **never run** (tests inject a runner) |
+| `rdkit_strain` | physics | molecule | RDKit (CPU) | **ran on Kaggle**: 4339 molecules |
+| `mace` | physics | molecule | torch, `mace-torch`, ASE (GPU) | **ran on Kaggle**: MACE-OFF23 `medium` only, 4339 molecules |
+| `esm2` | biology | target | torch, transformers | **ran on Kaggle**: the 650M model, 2 targets |
+| `boltz2` | biology | pair | `boltz` CLI in its own venv, GPU, weights | **ran on Kaggle** (two Tesla T4s): 240 complexes, Step 6 only |
+
+"Ran" is read from the tracked caches (`artifacts/cache/<backend>/`; each manifest holds the
+config and library versions) and run records (`results/kaggle_runs/*.json`,
+`results/*/environment.json`). The unit tests never load a real model (they inject fakes or a fake
+`boltz` script), so `pytest` exercises none of these real paths.
+
+- `rdkit_strain`: 4339 molecules (what the Step 4 and Step 5 runs needed), 4295 with features and
+  44 cached per-molecule failures (18 too many unspecified stereocentres, 16 without MMFF94
+  parameters, 5 over the 120 s embedding budget, 5 with no embeddable stereoisomer). RDKit 2026.09.3,
+  30 ETKDG conformers, seed 42.
+- `mace`: the same 4339 molecules, 4208 with features and 131 cached failures (88 net-charged
+  molecules and 17 with elements MACE-OFF23 does not cover, the rest stereo / embedding / MMFF94
+  failures). MACE-OFF23 `medium`, float64, no relaxation, mace-torch 0.3.17, ASE 3.30.0, torch
+  2.11.0+cu130. Only `medium` has tracked results.
+- `esm2`: `facebook/esm2_t33_650M_UR50D` (float32, transformers 5.20.2), one row for each target
+  used, DRD2 (P14416) and 5-HT2A (P28223).
+- `boltz2`: 120 molecules for each of DRD2 and 5-HT2A (the biased Step 6 subsets); 239 complexes
+  have features and one DRD2 pair is a cached failure (Boltz wrote no affinity file). Isolated
+  venv, a seed phase then one worker per GPU, the public MSA server (one MSA per target, reused),
+  1 diffusion sample, seed 0. The Boltz version installed in that venv is not recorded in the
+  tracked files (the adapter follows the 2.0.3 source).
+- No tracked real run: the batch-failure fallback of `boltz2` after a real crash, a single-GPU
+  Step 6 run, `--no-warm`, MACE-OFF23 `small` / `large`, and ESM-2 for any other target.
 
 `molcompat features list` shows which are usable in the current environment and why not.
 `rdkit_strain` is *ligand-only* strain: MMFF energy above the molecule's own lowest ETKDG
@@ -403,6 +461,17 @@ warning; weights, logs and raw Boltz MSA / CIF are never tracked):
 !cd molecule && python scripts/kaggle_run.py --stage step4           # or step5, step6, all
 ```
 
+`--stage baselines` is a fifth, CPU-only stage that is not part of `all`: ECFP4 + logistic
+regression and nearest-active Tanimoto on the tracked Step 4 v3 / Step 5 scaffold folds (it reads
+their `oof_predictions.csv`; no dataset, GPU or feature cache), paired against the tracked formula
+into `results/fingerprint_baselines/`. It checks that the rebuilt folds are the benchmark's before
+it fits anything. **Status: run on Kaggle (143.6 s on 4 CPU workers); results in `results/fingerprint_baselines/`.**
+
+```python
+!cd molecule && python scripts/kaggle_run.py --stage baselines --dry-run   # plan + alignment check
+!cd molecule && python scripts/kaggle_run.py --stage baselines             # fit, rebuild results/paper, push
+```
+
 `artifacts/cache/<backend>/shards/shard_<step>/...` holds compact feature caches (`rdkit_strain`,
 `mace`, `esm2`, scalar `boltz2` features; immutable per-step files, only new rows are exported) and
 `artifacts/snapshots/` the compact dataset snapshots (ClinTox, ChEMBL approved drugs, DRD2 / 5-HT2A
@@ -456,8 +525,14 @@ ablation table (no Physics, no metabolites, baseline link, hard veto), each as M
 LaTeX; SVG + PDF figures of the planner efficiency curves (Pareto recall and hypervolume ratio vs.
 compute fraction) and of the 2D / 3D Pareto fronts with the top candidates highlighted
 (`top_candidates_*.md`, SMILES in code spans so `[C@H]` / `[N+]` are not read as links); the
-Boltz-2 signal table (`boltz2_signal.md`, directional and plain ROC-AUC with class counts); and an
-`index.md` that lists the sources and the caveats (in-sample
+Boltz-2 signal table (`boltz2_signal.md`, directional and plain ROC-AUC with class counts); the
+paired differences of the formula against QED, CNS MPO4, logistic regression and gradient boosting
+(`paired_baselines.md`, from the paired intervals stored in each `benchmark.json`; once
+`results/fingerprint_baselines/` exists, the master and paired tables also carry the two ECFP4
+baselines); the Boltz-2
+signal table with 95% stratified-bootstrap intervals and the paired affinity-minus-ipTM difference
+(`boltz2_intervals.md`; the one computation in the build: a seeded bootstrap over the tracked
+`boltz2_features.csv`, checked against `boltz2_signal.csv`); and an `index.md` that lists the sources and the caveats (in-sample
 replays, constant Step 5 Biology objective, biased Step 6 subset). A table or figure whose input
 is missing is skipped and listed. The 3-D Pareto plots start each axis at the 5th percentile of the
 candidates (every front member stays inside the box) and say on the figure how many dominated

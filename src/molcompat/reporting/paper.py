@@ -8,21 +8,32 @@
   bootstrap intervals; ``tasks.{md,tex}`` says which run each row comes from;
 * ``ablation_versions.{md,tex}``: the formula across Step 4 versions; ``ablation_groups.{md,tex}``:
   paired ablations (no Physics, no metabolites, baseline link, hard veto);
+* ``paired_baselines.{md,tex}``: the formula minus QED, CNS MPO4, logistic regression and gradient
+  boosting with the paired intervals stored in each ``benchmark.json``;
+* once ``scripts/kaggle_run.py --stage baselines`` has written ``results/fingerprint_baselines/``,
+  the master and paired tables also carry the two ECFP4 baselines (``ecfp4-logreg``,
+  ``tanimoto-nn``) of every task whose fingerprint run matches the chosen Step 4 / Step 5 run; a
+  stale run is reported under "Unreadable inputs" and left out, and without the directory
+  everything else is built as before;
+* ``boltz2_signal.{md,tex}``: the Boltz-2 features against the binder label on the Step 6 subsets
+  (directional and plain ROC-AUC); ``boltz2_intervals.{md,tex}``: the same with stratified
+  bootstrap intervals and the paired affinity-minus-ipTM difference (see ``boltz_intervals``);
 * ``fig_planner_efficiency_<experiment>.{svg,pdf}``: Pareto recall and hypervolume ratio against
   the fraction of the pool evaluated by the expensive tier;
 * ``fig_pareto2d_<experiment>_<task>.{svg,pdf}`` and ``fig_pareto3d_...{svg,pdf,png}``: the Pareto
   front with the top candidates highlighted, and ``top_candidates_<experiment>_<task>.{md,csv}``;
 * ``index.md``: what was built from which runs, and the caveats that belong with every figure.
 
-Nothing is recomputed and nothing is invented: a table or figure whose input is missing is
-skipped and listed in ``index.md`` with the reason."""
+Nothing is re-run and nothing is invented: a table or figure whose input is missing is skipped
+and listed in ``index.md`` with the reason. The one computation is the seeded bootstrap of
+``boltz2_intervals`` over the tracked per-molecule ``boltz2_features.csv``."""
 
 import csv
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from molcompat.reporting import figures, tables
+from molcompat.reporting import boltz_intervals, figures, tables
 
 PLANNER_NOTE = (
     "Replay over precomputed scores of a formula fitted on the pool's own labels (in-sample): it "
@@ -30,6 +41,19 @@ PLANNER_NOTE = (
     "evaluation, not that the scores predict activity."
 )
 CAVEATS = {
+    "fingerprint_baselines": (
+        "ECFP4 baselines (Morgan radius 2, 2048 bits): fitted on the SMILES only, on the same "
+        "molecules and 5 scaffold folds as the Step 4 / Step 5 run, and paired with the tracked "
+        "formula's out-of-fold predictions (read back, not refitted) over the same bootstrap "
+        "resamples. The neuro pool is the 1000-molecule Step 5 sample.",
+        "`tanimoto-nn` scores a molecule by its highest ECFP4 Tanimoto similarity to the "
+        "training-fold molecules of the compatible class (label 1; the majority class on the "
+        "ClinTox and approved-vs-withdrawn tasks, where it is weak by construction); the AUCs use "
+        "the raw similarity and its Brier, log loss and ECE use a Platt calibration fitted on "
+        "the training fold.",
+        "Scaffold-grouped folds keep each Murcko scaffold on one side of a split but not close "
+        "analogues with another scaffold, which can favour similarity-based methods.",
+    ),
     "step5_planner": (
         "Step 5 pools: one target per task, so the ESM-2 Biology objective is the same for every "
         "molecule and carries no ranking information; Boltz-2 (Step 6) is what varies per "
@@ -43,6 +67,12 @@ CAVEATS = {
         "binder label is below 0.5 when it works; `results/step6_boltz2/summary.md` reports the "
         "directional ROC-AUC (1 minus the plain one for that feature) next to it, with the class "
         "counts: the controls hold only a handful of non-binders, so those values are imprecise.",
+        "`boltz2_intervals` puts stratified-bootstrap intervals on those values: they resample "
+        "molecules, not scaffolds, and the controls hold 4-8 non-binders, so they are rough "
+        "guides. Boltz-2's affinity head was trained on public affinity data that include ChEMBL "
+        "and BindingDB (unpublished filtered record list; Passaro et al., 2025), so overlap of "
+        "these ChEMBL-derived molecules with its training data cannot be ruled out and the "
+        "signal is not evidence of zero-shot generalization.",
         "The 3-D Pareto figures start each axis at the 5th percentile of the candidates (every "
         "front member is always inside the box); the caption on each figure counts the dominated "
         "candidates left outside it.",
@@ -58,6 +88,7 @@ class PaperReport:
     written: list[Path] = field(default_factory=list)
     skipped: dict[str, str] = field(default_factory=dict)
     problems: list[str] = field(default_factory=list)
+    fingerprints: list[str] = field(default_factory=list)  # tasks whose ECFP4 rows were merged
 
     def to_dict(self) -> dict:
         return {
@@ -65,6 +96,7 @@ class PaperReport:
             "written": [str(p) for p in self.written],
             "skipped": self.skipped,
             "problems": self.problems,
+            "fingerprints": self.fingerprints,
         }
 
 
@@ -90,9 +122,15 @@ def build_tables(runs: list[tables.Run], out: Path, report: PaperReport) -> dict
     if not chosen:
         report.skipped["master_benchmark"] = "no benchmark.json found under results/"
         return chosen
-    _table(report, out, tables.master_table(chosen), "master_benchmark")
+    fingerprints, fingerprint_problems = tables.fingerprint_runs(runs, chosen)
+    report.problems.extend(fingerprint_problems)
+    if not fingerprints and not fingerprint_problems:
+        report.skipped["fingerprint_baselines"] = (
+            "no results/fingerprint_baselines/ yet (python scripts/kaggle_run.py --stage baselines)"
+        )
+    _table(report, out, tables.master_table(chosen, fingerprints), "master_benchmark")
     _table(report, out, tables.tasks_table(chosen), "tasks")
-    report.written.append(tables.master_csv(chosen, out / "master_benchmark.csv"))
+    report.written.append(tables.master_csv(chosen, out / "master_benchmark.csv", fingerprints))
     _table(
         report,
         out,
@@ -105,6 +143,13 @@ def build_tables(runs: list[tables.Run], out: Path, report: PaperReport) -> dict
         tables.ablation_table(runs),
         "ablation_groups: no Step 4 results",
     )
+    _table(
+        report,
+        out,
+        tables.baseline_paired_table(chosen, fingerprints),
+        "paired_baselines: no benchmark.json with paired differences against the formula",
+    )
+    report.fingerprints = sorted(fingerprints)
     return chosen
 
 
@@ -251,7 +296,9 @@ def write_index(
         "# Publication artifacts",
         "",
         "Built by `scripts/build_paper_artifacts.py` from the tracked `results/`; nothing here is "
-        "recomputed or invented, and a missing input skips its table or figure (listed below).",
+        "re-run or invented, and a missing input skips its table or figure (listed below). The one "
+        "computation is the seeded bootstrap behind `boltz2_intervals`, over the tracked "
+        "per-molecule `boltz2_features.csv`.",
         "",
         "## Sources",
         "",
@@ -259,7 +306,15 @@ def write_index(
     for task in tables.ordered_tasks(chosen):
         run = chosen[task]
         lines.append(f"- {task}: `results/{run.experiment}/{task}/benchmark.json`")
+    for task in report.fingerprints:
+        lines.append(
+            f"- {task} (ECFP4 baselines): "
+            f"`results/{tables.FINGERPRINT_EXPERIMENT}/{task}/benchmark.json`"
+        )
     lines += ["", "## Caveats that go with the figures", "", f"- {PLANNER_NOTE}"]
+    caveats = dict(caveats)
+    if report.fingerprints:
+        caveats[tables.FINGERPRINT_EXPERIMENT] = list(CAVEATS[tables.FINGERPRINT_EXPERIMENT])
     for notes in (caveats[name] for name in sorted(caveats)):
         lines += [f"- {n}" for n in notes]
     lines += ["", "## Files", ""]
@@ -295,6 +350,9 @@ def build_paper(
     signal, signal_problems = tables.boltz_signal_table(results)
     report.problems.extend(signal_problems)
     _table(report, out, signal, "boltz2_signal: no Step 6 boltz2_signal.csv found")
+    intervals, interval_problems = boltz_intervals.interval_table(results)
+    report.problems.extend(interval_problems)
+    _table(report, out, intervals, "boltz2_intervals: no Step 6 boltz2_features.csv found")
     caveats: dict[str, list[str]] = {}
     if make_figures:
         caveats = build_figures(results, out, report, top, dpi)

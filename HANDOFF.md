@@ -3,18 +3,33 @@
 Read this first in a fresh session (then `CLAUDE.md` for the rules and layout). Update it when a
 milestone lands.
 
-## State: engineering and Kaggle GPU runs are complete (v1.0.0, on `main`)
+## State: ALL experiments are complete (v1.0.0, on `claude/beautiful-lamport-vuiugz`)
 
-All planned work, Steps 1-6, has been implemented, run on real data and tracked in Git. **No
-further Kaggle or GPU run is needed.** The next phase is manuscript drafting and presentation, from
-the tracked results below. `git pull` on `main` and everything is there; nothing else has to be
-attached, downloaded or recomputed.
+Every computational experiment is finished and tracked in Git: Step 4 v3, Step 5, Step 6 Boltz-2
+(DRD2 and 5-HT2A) and the CPU-only fingerprint baselines (Kaggle run
+`results/kaggle_runs/20261211T094211Z_baselines.json`, commit `d4ffad1`). All `results/paper/`
+tables and figures (42 files, listed in `results/paper/index.md`) are built from them. **No
+further Kaggle or GPU run is planned.** Nothing has to be attached, downloaded or recomputed;
+`git pull` has everything. The only open work is writing (below).
 
 - Verification at the last code change: `ruff check .` and `ruff format --check .` clean,
   `python -m pytest` green (the session report quotes the count). Tests are offline, on fixtures
-  and fakes; the real Boltz-2 / GPU path ran on Kaggle only.
+  and fakes; the real Boltz-2 / GPU path and the real fingerprint run ran on Kaggle only.
 - Version 1.0.0 means "planned scope complete", not "validated": the formula's shapes and every
   fitted number are working values, and the benchmark labels are proxies (see `CLAUDE.md`).
+
+## NEXT STEP (fresh session): draft the manuscript
+
+Draft a clean, journal-agnostic LaTeX manuscript under `manuscript/` (nothing exists there yet;
+shortlist *JCIM*, *Journal of Cheminformatics* or *JCAMD*; keep the template swap trivial). Pull
+tables and figures from `../results/paper/*.tex` / `*.pdf` directly (`\input` / `\includegraphics`,
+no copies) and numbers from the tracked files; invent nothing. Strict scientific honesty:
+- the formula is the interpretable score, NOT the best ranker: logreg / gbm and, now, a plain ECFP4
+  logistic regression beat it on point estimates everywhere (see the fingerprint results below);
+- no measurable benefit from Physics on the Step 4 labels; constant ESM-2 Biology objective in
+  Step 5; replays are in-sample; Step 6 is a biased subset; labels and pChEMBL cut-offs are proxies;
+- report every interval, fold spread and "not supported" differences; no multiplicity correction;
+- Boltz-2: never "zero-shot" (Passaro et al., 2025 note, "Manuscript notes" below).
 
 ## Where the final results are
 
@@ -23,6 +38,7 @@ attached, downloaded or recomputed.
 | Step 4 benchmark, v3 (anchored identity link) | `results/step4_v3_benchmark/summary.md` (+ one directory per task with `report.md`, `benchmark.json`, `formula.json`); earlier versions in `results/step4_benchmark/` (v1) and `results/step4_v2_benchmark/` |
 | Step 5 neuro benchmark + planner replay | `results/step5_planner/summary.md`, `<task>/planner_report.md` |
 | Step 6 Boltz-2 subsets (DRD2, 5-HT2A) | `results/step6_boltz2/summary.md`, `<task>/boltz2_signal.csv`, `<task>/pareto_front.csv`, `<task>/planner_report.md`, `environment.json` (run record) |
+| Fingerprint baselines (ECFP4 + logreg, nearest-active Tanimoto), paired with the tracked formula | `results/fingerprint_baselines/summary.md`, `<task>/report.md`, `benchmark.json`, `environment.json` |
 | Publication tables and figures (md, tex, svg, pdf, png) | `results/paper/index.md` lists every file and the caveats that go with the figures |
 | Cached features (compact, append-only) and dataset snapshots | `artifacts/cache/{rdkit_strain,mace,esm2,boltz2}/`, `artifacts/snapshots/` |
 | Kaggle run records | `results/kaggle_runs/*.json` |
@@ -30,6 +46,82 @@ attached, downloaded or recomputed.
 Rebuild the paper files from the tracked results at any time (offline, seconds):
 `python scripts/build_paper_artifacts.py`. If the Step 6 signal tables ever need re-deriving:
 `python scripts/run_step6_boltz2_kaggle.py --refresh-reports --out results/step6_boltz2`.
+
+## Fingerprint baselines (CPU-only; run complete)
+
+Two standard cheminformatics baselines, so that a reviewer's first question ("does a plain
+structural fingerprint do as well?") has a tracked answer: `ecfp4-logreg` (RDKit Morgan / ECFP4,
+radius 2, 2048 binary bits, L2 logistic regression, `C` in {0.01, 0.1, 1, 10} chosen by an inner
+3-fold scaffold CV inside the training fold, log loss; a probability method) and `tanimoto-nn` (the
+highest ECFP4 Tanimoto similarity to the TRAINING fold's compatible / active molecules; a ranking
+score, so the AUCs use the raw similarity and Brier / log loss / ECE use a Platt calibration fitted
+on the training fold, as for QED and CNS-MPO4; a molecule is never its own neighbour). Code:
+`src/molcompat/benchmark/{fingerprint,baselines}.py`, runner `scripts/run_fingerprint_baselines.py`.
+
+**Same splits, exactly paired.** The runner reads the molecules, scaffolds and labels from the
+TRACKED `results/step4_v3_benchmark/<task>/oof_predictions.csv` (clintox-tox, clintox-approved,
+approved-withdrawn) and `results/step5_planner/<task>/oof_predictions.csv` (neuro-drd2, neuro-5ht2a;
+the 1000-molecule Step 5 sample), with the tracked seed 0, 5 folds and 1000 bootstrap resamples. It
+does not download a dataset. Before anything is fitted it CHECKS the alignment and stops (exit 1,
+nothing written) if it fails: one row per SMILES; row, class and scaffold counts equal
+`benchmark.json`; the scaffold 5-fold rebuilt from the file has the tracked fold sizes and no
+scaffold in two folds; every tracked method's tracked estimate is reproduced on those folds (the
+checks on real files, read-only, matched to <= 5e-5 for the formula). The tracked `formula`
+(reference) and `logreg` out-of-fold predictions are read back as written, NOT refitted, into the
+same `run_cv`, so `paired_vs_reference` is the exact paired scaffold-cluster bootstrap difference
+formula minus method on the tracked resamples; the tracked `logreg` interval against the formula
+must be reproduced (that proves the resamples are the tracked ones). Nothing under
+`results/step4_v3_benchmark/` or `results/step5_planner/` is written (the runner refuses an `--out`
+inside them); the new files are `results/fingerprint_baselines/<task>/{benchmark.json,report.md,
+summary.csv,oof_predictions.csv,run.json}`, `summary.md` and `environment.json`.
+
+**The exact Kaggle command (already run; kept for reproduction)** (a CPU notebook is enough; no GPU, no dataset, no feature cache;
+expected to take minutes (not measured); Internet on and the `GITHUB_TOKEN` secret attached, as for the other runs). The stage is
+deliberately NOT part of `--stage all` (which would regenerate the Step 4 / 5 predictions it reads):
+
+```python
+!git clone https://github.com/omidiz/molecule.git && cd molecule && \
+    pip install -q -e ".[chem,fit,ml,parquet]"
+!cd molecule && python scripts/kaggle_run.py --stage baselines --dry-run   # plan + alignment check, nothing fitted
+!cd molecule && python scripts/kaggle_run.py --stage baselines             # all five tasks on every core, rebuild results/paper, push
+```
+
+Until this work is merged to `main`, clone its branch (`git clone -b claude/beautiful-lamport-vuiugz ...`;
+the push then goes to that branch). The runner alone: `python scripts/run_fingerprint_baselines.py
+[--dry-run] [--tasks neuro-drd2 ...] [--methods tanimoto-nn]`; `--smoke` (80 rows, 3 folds, 30
+resamples, `results/_smoke/baselines`) is a plumbing check whose numbers are not results.
+
+**Result** (run on Kaggle, 4 CPU workers, 143.6 s; `environment.json` / `run.json`). Alignment passed on
+all five tasks before pairing: rebuilt fold sizes equal the tracked ones, every tracked method's
+estimate reproduced (formula to <= 5e-5, the worst other method CNS-MPO4 on clintox-approved to
+1.4e-3, limit 5e-3), and the tracked `logreg` interval reproduced to <= 2e-4 (limit 5e-3).
+`results/paper/` was rebuilt by the stage: master and paired tables carry the ECFP4 rows, nothing
+was skipped except the two 3-D Step 5 figures (only two varying objectives, as before).
+
+ROC-AUC [95% scaffold-bootstrap CI] and the paired difference formula minus method (* excludes 0):
+
+| task | formula | ecfp4-logreg | formula - ecfp4-logreg | tanimoto-nn | formula - tanimoto-nn |
+|---|---|---|---|---|---|
+| clintox-tox | 0.604 | 0.683 [0.604, 0.741] | -0.079 [-0.147, +0.004] | 0.614 [0.554, 0.691] | -0.011 [-0.114, +0.074] |
+| clintox-approved | 0.659 | 0.711 [0.601, 0.789] | -0.052 [-0.147, +0.033] | 0.653 [0.570, 0.746] | +0.006 [-0.149, +0.140] |
+| approved-withdrawn | 0.640 | 0.705 [0.669, 0.740] | -0.065 [-0.097, -0.010] * | 0.520 [0.489, 0.589] | +0.120 [+0.066, +0.159] * |
+| neuro-drd2 | 0.612 | 0.710 [0.668, 0.752] | -0.097 [-0.146, -0.048] * | 0.684 [0.644, 0.724] | -0.072 [-0.118, -0.027] * |
+| neuro-5ht2a | 0.648 | 0.785 [0.742, 0.824] | -0.137 [-0.193, -0.083] * | 0.763 [0.716, 0.808] | -0.116 [-0.181, -0.052] * |
+
+Read it with these in mind:
+- ECFP4 logreg has a higher ROC-AUC than the formula on all five tasks; the paired interval excludes
+  0 on approved-withdrawn, DRD2 and 5-HT2A, includes 0 on clintox-approved and (barely, +0.004) on
+  clintox-tox. This must be said plainly in the manuscript: the formula's case is interpretability,
+  not ranking accuracy. No paired test of ECFP4 logreg against the descriptor `logreg` / `gbm` exists.
+- `tanimoto-nn` beats the formula on both neuro tasks. The +0.120 on approved-withdrawn is NOT a
+  win for the formula: label 1 is the MAJORITY class on ClinTox and approved-withdrawn, so the
+  method measures similarity to the majority (0.520 is near chance). It is a fair test only on the
+  neuro tasks.
+- Scaffold folds keep each Murcko scaffold on one side of a split but not close analogues with
+  another scaffold, which can favour similarity methods. The fingerprint models see only the
+  SMILES; the formula sees descriptors. The neuro pools are the 1000-molecule Step 5 samples.
+- The scikit-learn `C` `FutureWarning` (removed in 1.14) applies to `ecfp4-logreg` as to `logreg`
+  and was left alone.
 
 ## What the results say (and do not), for the manuscript
 
@@ -90,6 +182,24 @@ hypervolume ratio 0.999 against 0.643.
   `index.md` carry the caveats (in-sample replays, constant Step 5 Biology objective, biased Step 6
   subset, plain vs directional ROC-AUC, 3-D plots cropped at the 5th percentile with the cropped
   count on the figure).
+- `paired_baselines.md` (formula minus QED, CNS MPO4, logreg, gbm, paired scaffold-bootstrap
+  intervals) and `boltz2_intervals.md` (stratified-bootstrap intervals on the Step 6 signal, molecule
+  resampling, so probably too narrow) complete the statistics; neither has a multiplicity correction.
+- Step 6 ran `logreg` (not `gbm`) next to the formula, QED and CNS MPO4, and it is fitted on ALL 43
+  feature columns of the subset (24 Chemistry, 13 Physics, 6 Boltz-2: `affinity_pred_value`,
+  `affinity_probability_binary`, `confidence_score`, `iptm`, `ligand_iptm`, `complex_iplddt`), so
+  it sees Boltz-2. Its Step 6 AUC is a mean over 3 folds on a biased subset; the single-feature
+  directional AUCs of the signal table are pooled over rows: do not set them side by side as if
+  comparable.
+- **Boltz-2 and its training data (literature check by the owner, Passaro et al., 2025; recorded
+  here, not re-verified in the Claude session):** the affinity regression head was trained on public
+  affinity datasets that include ChEMBL and BindingDB, and the exact filtered training record list is
+  unpublished, so per-molecule overlap with our DRD2 / 5-HT2A subsets (ChEMBL-derived) cannot be
+  ruled out. **Never call Step 6 "zero-shot"**; say "Boltz-2 run on a ChEMBL-derived subset, whose
+  overlap with its training data is unknown". `affinity_pred_value` is designed for intra-series
+  potency ranking, whereas `affinity_probability_binary` targets binder-versus-decoy screening; that
+  matches the observed ordering on our ChEMBL weak-binder negatives (the binary probability as good
+  as the value on DRD2), an interpretation that the controls (4-8 non-binders) cannot test.
 - Report fold spread and say when a difference is not supported; Step 6 numbers are never pool
   estimates; the neuro binder cut-offs (pChEMBL) are working defaults.
 - The 2-D and planner-efficiency figures were built with matplotlib 3.10.0 on Kaggle, the 3-D
@@ -97,6 +207,12 @@ hypervolume ratio 0.999 against 0.643.
   former byte-wise without changing what they show.
 
 ## Open items (none blocks the manuscript)
+
+- None of the experiments is open. (The earlier "fingerprint baselines run pending" item is done.)
+- The Step 6 / `boltz2_intervals` caveat that said training-data overlap "was not checked" now
+  states the Passaro et al., 2025 overlap note (paper.py, boltz_intervals.py, regenerated tables).
+- The Kaggle rebuild rewrote only the six 3-D Step 6 Pareto figure files (`fig_pareto3d_step6_*`,
+  matplotlib version differs from the one that made them); what they show is unchanged.
 
 - Optional, if a tighter Boltz-2 estimate is wanted: more random controls (`--control-fraction`, or
   a larger `--n-molecules`) so that the control ROC-AUC rests on more than 4-8 non-binders; about

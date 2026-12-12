@@ -1,0 +1,55 @@
+{
+  "molcompat": "1.0.0",
+  "numpy": "2.1.3",
+  "options": {
+    "alignment": {
+      "estimate_tolerance": {
+        "other": 0.005,
+        "reference": 0.001
+      },
+      "fold_sizes": [
+        369,
+        261,
+        260,
+        247,
+        261
+      ],
+      "max_abs_estimate_difference": {
+        "cns_mpo4": 4.4931171518936e-06,
+        "formula": 7.1517126736253545e-06,
+        "formula-baseline": 3.2197064175898404e-06,
+        "formula-no-metabolites": 2.0120724346095464e-05,
+        "formula-no-physics": 2.0120724346095464e-05,
+        "gbm": 1.7185111169659706e-06,
+        "logreg": 1.2582023956042576e-07,
+        "prevalence": 5.200210592692933e-08,
+        "qed": 4.785917728906963e-05
+      },
+      "n_boot": 1000,
+      "n_splits": 5,
+      "seed": 0
+    },
+    "methods": [
+      "ecfp4-logreg",
+      "tanimoto-nn"
+    ],
+    "n_boot": 1000,
+    "n_jobs": 4,
+    "n_splits": 5,
+    "pairing_check": {
+      "max_abs_difference": 7.025892434064929e-06,
+      "method": "logreg",
+      "tolerance": 0.005
+    },
+    "seed": 0,
+    "smoke": false,
+    "source": "step4_v3_benchmark/clintox-tox",
+    "task": "clintox-tox",
+    "tracked_methods": [
+      "formula",
+      "logreg"
+    ]
+  },
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "python": "3.13.18"
+}

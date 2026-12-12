@@ -36,6 +36,12 @@ ran but the push failed (the results are still in the working directory).
 Per-stage options: ``--step4-args "--folds 3 --no-mace"`` (shell-style quoting) and likewise
 ``--step5-args`` / ``--step6-args``. ``--jobs``, ``--gpus``, ``--smoke`` and ``--dry-run`` go to
 every stage.
+
+``--stage baselines`` (``--baselines-args``) is the CPU-only fingerprint baselines
+(``run_fingerprint_baselines.py``): ECFP4 + logistic regression and nearest-active Tanimoto on the
+tracked Step 4 v3 / Step 5 splits, paired with the tracked formula, into
+``results/fingerprint_baselines/``. It reads the tracked ``oof_predictions.csv`` files, needs no GPU
+or dataset download, and is not part of ``--stage all`` (run it after the stages it reads).
 """
 
 import argparse
@@ -58,6 +64,10 @@ if importlib.util.find_spec("molcompat") is None and (REPO / "src").is_dir():
     sys.path.insert(0, str(REPO / "src"))  # run from a plain checkout, without `pip install -e`
 
 STAGES = ("step4", "step5", "step6")
+#: Runnable with ``--stage <name>`` but NOT part of ``--stage all``. ``baselines`` is the CPU-only
+#: fingerprint baselines: it reads the tracked Step 4 / Step 5 predictions, so it runs after them
+#: (``all`` would regenerate those first) and needs no GPU, dataset download or feature cache.
+EXTRA_STAGES = ("baselines",)
 #: ``--stage migrate`` runs no benchmark: it only moves the caches attached under /kaggle/input
 #: (Datasets, other notebooks' outputs) and this notebook's own into ``artifacts/`` and pushes.
 MIGRATE = "migrate"
@@ -65,6 +75,7 @@ RUNNER_MODULES = {
     "step4": "run_step4_kaggle",
     "step5": "run_step5_kaggle",
     "step6": "run_step6_boltz2_kaggle",
+    "baselines": "run_fingerprint_baselines",
 }
 #: Imports a stage cannot run without (module name -> pip package).
 STAGE_IMPORTS = {
@@ -72,6 +83,7 @@ STAGE_IMPORTS = {
     "step4": {"numpy": "numpy", "scipy": "scipy", "sklearn": "scikit-learn", "rdkit": "rdkit"},
     "step5": {"numpy": "numpy", "scipy": "scipy", "sklearn": "scikit-learn", "rdkit": "rdkit"},
     "step6": {"numpy": "numpy", "scipy": "scipy", "sklearn": "scikit-learn", "rdkit": "rdkit"},
+    "baselines": {"numpy": "numpy", "sklearn": "scikit-learn", "rdkit": "rdkit"},
 }
 INSTALL_EXTRAS = ".[chem,fit,ml,parquet]"
 SMOKE_OUT = REPO / "results" / "_smoke"
@@ -482,15 +494,16 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--stage",
         required=True,
-        choices=[*STAGES, MIGRATE, "all"],
-        help="a benchmark stage, 'all' of them, or 'migrate' (no benchmark: only move the "
-        "attached and local caches into artifacts/ and push)",
+        choices=[*STAGES, *EXTRA_STAGES, MIGRATE, "all"],
+        help="a benchmark stage, 'all' of step4/step5/step6, 'baselines' (CPU-only fingerprint "
+        "baselines on the tracked step4/step5 predictions; not part of 'all') or 'migrate' (no "
+        "benchmark: only move the attached and local caches into artifacts/ and push)",
     )
     p.add_argument("--smoke", action="store_true", help="each runner's tiny end-to-end check")
     p.add_argument("--dry-run", action="store_true", help="checks + runner dry runs; push nothing")
     p.add_argument("--jobs", type=int, help="worker processes (default: os.cpu_count())")
     p.add_argument("--gpus", type=int, help="GPUs to use (default: detect)")
-    for stage in STAGES:
+    for stage in (*STAGES, *EXTRA_STAGES):
         p.add_argument(
             f"--{stage}-args",
             default="",

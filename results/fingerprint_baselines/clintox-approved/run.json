@@ -1,0 +1,55 @@
+{
+  "molcompat": "1.0.0",
+  "numpy": "2.1.3",
+  "options": {
+    "alignment": {
+      "estimate_tolerance": {
+        "other": 0.005,
+        "reference": 0.001
+      },
+      "fold_sizes": [
+        380,
+        237,
+        237,
+        272,
+        272
+      ],
+      "max_abs_estimate_difference": {
+        "cns_mpo4": 0.0014306202844482554,
+        "formula": 4.734848484855281e-05,
+        "formula-baseline": 0.0013431013431013383,
+        "formula-no-metabolites": 4.8732943469853574e-05,
+        "formula-no-physics": 2.1126587124165042e-07,
+        "gbm": 7.547564354615233e-07,
+        "logreg": 4.873294346974255e-05,
+        "prevalence": 1.2743612236645885e-08,
+        "qed": 3.332879749962103e-07
+      },
+      "n_boot": 1000,
+      "n_splits": 5,
+      "seed": 0
+    },
+    "methods": [
+      "ecfp4-logreg",
+      "tanimoto-nn"
+    ],
+    "n_boot": 1000,
+    "n_jobs": 4,
+    "n_splits": 5,
+    "pairing_check": {
+      "max_abs_difference": 0.0001883588451393678,
+      "method": "logreg",
+      "tolerance": 0.005
+    },
+    "seed": 0,
+    "smoke": false,
+    "source": "step4_v3_benchmark/clintox-approved",
+    "task": "clintox-approved",
+    "tracked_methods": [
+      "formula",
+      "logreg"
+    ]
+  },
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "python": "3.13.18"
+}
