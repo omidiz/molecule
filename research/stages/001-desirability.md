@@ -154,10 +154,21 @@ The [interpretability review](../reviews/001-interpretability.md) traces the sav
 
 **Limitation.** This attribution concerns the final fit. It does not explain the held-out prediction or establish a biological mechanism. The compact layer scores alone do not reveal the individual physics contributions.
 
+## Which scientific areas belong in the comparison?
+
+The [scope review](../reviews/001-scientific-scope.md) considers thirteen overlapping areas. It distinguishes molecular structure, biological context, a proposed use and the feasibility of a particular product. The four domains in the research question leave the choice of evidence open.
+
+**Observation.** Both step 6 fits use the same 33 of 43 columns. Two of the six biology columns estimate binding and four report confidence in a predicted structure. The two metabolite similarity columns describe structural resemblance. None directly measures the molecule's metabolic fate, functional response or exposure over time.
+
+**Interpretation.** A formulation can change peak exposure while leaving the active ingredient unchanged. For a question about exposure, the formulation may need to be specified or held fixed. For a narrowly defined binding comparison the release profile may be irrelevant.
+
+**Limitation.** The product example does not identify a superior treatment. The review describes possible evidence roles. It establishes neither a required feature set nor an additional biological endpoint.
+
 ## Decision after discussion
 
 All three definitions and all three meanings of a score remain open. The amount of binding evidence gives binding no priority. Open choices include the following.
 
+- Are we comparing molecules, uses under specified conditions, product options or more than one of these?
 - Which outcomes or conditions matter enough to reverse a preference or rule out a candidate?
 - What can we claim for pairs with the same label, missing evidence or unresolved trade-offs?
 - When would uncertainty justify a conditional ranking, several alternatives or withholding an order?

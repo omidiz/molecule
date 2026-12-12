@@ -49,6 +49,12 @@ Suppose two compounds have similar predicted binding scores. An independent bind
 
 Each proposed feature should address a specific question. For discussion, record its name, definition, source, measurement range, cost, time of availability, leakage risk, overlap and what evidence would justify dropping it. Scientific categories leave the number of formula components open.
 
+## What changes when the decision changes?
+
+The [scientific scope review](reviews/001-scientific-scope.md) maps thirteen areas to possible evidence roles. Consider a comparison in which the active ingredient stays fixed but the release formulation changes. A question about binding can hold the target and assay conditions fixed. A question about peak exposure may need a distinct record for each product. A question about production feasibility may additionally depend on the process and scale.
+
+For a proposed comparison, describe what stays fixed, what varies and which data were available before the prediction. Record the distinction between an observed value, a computed descriptor and a model prediction. An outcome measured later may serve as a reference. If that outcome becomes available before a different decision, document its new role there. This is a way to reason about scope while the data model remains open.
+
 ## Existing repository components
 
 | Location | Role in V1 | Possible reuse |

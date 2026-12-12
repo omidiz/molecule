@@ -74,6 +74,10 @@ The [generalization review](reviews/001-generalization.md) examines overlap betw
 
 The [interpretability review](reviews/001-interpretability.md) reconstructs three final-fit DRD2 scores from rounded exports, compares one pair and examines a missing layer. It distinguishes fitted weights, local contributions, variation across rows and biological explanations. The example uses a ceiling of 1 to explain a V1 calculation on the log scale. No V2 baseline, explanation method, scoring architecture or experiment was selected.
 
+### 2026-12-12 · Scientific scope in stage 001
+
+The [scope review](reviews/001-scientific-scope.md) compares thirteen scientific areas with the V1 inputs and identifies where an observation could be a predictor, context, a reference outcome or a constraint. It records why formulation matters to some exposure questions and why structural similarity does not measure metabolism. All nine combinations of desirability and score meaning remain open. No new domain, feature set, layer, constraint or experiment was adopted.
+
 ## Final scientific decisions
 
 None recorded. Replace this sentence with the first decision when made. The following template can be used for substantive changes.

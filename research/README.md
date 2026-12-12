@@ -11,10 +11,10 @@ Update this table and the linked stage record whenever the stage changes or resu
 | Topic | Status |
 |---|---|
 | Current stage | [001 · What does a higher score mean?](stages/001-desirability.md) |
-| Latest work | [Can we explain an individual molecular score?](reviews/001-interpretability.md) traces three DRD2 examples, including a high score with missing biology and a difference between final and held-out fits. |
+| Latest work | [Which properties belong in the assessment?](reviews/001-scientific-scope.md) compares thirteen scientific areas with the V1 inventory and examines the same active ingredient in two release formulations. |
 | Definitions under review | Binding, functional effect, and effect considered together with exposure and safety all remain open. None has priority. |
 | Kaggle | This review required no run. No V2 research run has been defined. |
-| Open question | Which explanation would a decision require? Reconstructing a score, comparing candidates, understanding the rule across cases and assessing a biological hypothesis require different evidence. |
+| Open question | If only the formulation changes, should the comparison stay the same, change with the product or give separate assessments of the molecule and the product? |
 | Next step | To be decided after interpretation and discussion. No experiment is queued. |
 
 ## Where to continue
@@ -30,6 +30,7 @@ Update this table and the linked stage record whenever the stage changes or resu
 | Distinguish uncertainty about benchmark performance, one outcome and a pair of molecules | [Paired intervals and nine open interpretations](reviews/001-uncertainty.md) |
 | Check which kinds of transfer V1 evaluated | [New structures, targets and biological applications](reviews/001-generalization.md) |
 | Trace a score and distinguish a weight from a contribution | [Individual explanations, missing layers and variation across fits](reviews/001-interpretability.md) |
+| Distinguish molecular properties, use conditions, outcomes and development constraints | [Thirteen scientific areas and the roles of the 43 V1 columns](reviews/001-scientific-scope.md) |
 | Compare definitions of desirability with published work | [Findings and open questions](reviews/001-scoring.md) and [methods, evaluation and sources](reviews/001-evidence.md) |
 | Distinguish agreements from open choices | [Decision log and options under consideration](DECISIONS.md) |
 | Connect the question, data, method and interpretation | [Research architecture](ARCHITECTURE.md) |
