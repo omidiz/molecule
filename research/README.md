@@ -11,10 +11,10 @@ Update this table and the linked stage record whenever the stage changes or resu
 | Topic | Status |
 |---|---|
 | Current stage | [001 · What does a higher score mean?](stages/001-desirability.md) |
-| Latest work | [Which properties belong in the assessment?](reviews/001-scientific-scope.md) compares thirteen scientific areas with the V1 inventory and examines the same active ingredient in two release formulations. |
+| Latest work | [What receives a score?](reviews/001-unit-of-analysis.md) compares six options and checks what two receptor exports can tell us about 1,959 distinct structures. |
 | Definitions under review | Binding, functional effect, and effect considered together with exposure and safety all remain open. None has priority. |
 | Kaggle | This review required no run. No V2 research run has been defined. |
-| Open question | If only the formulation changes, should the comparison stay the same, change with the product or give separate assessments of the molecule and the product? |
+| Open question | For one comparison, what stays fixed, what may change and what observation could reverse the ranking? |
 | Next step | To be decided after interpretation and discussion. No experiment is queued. |
 
 ## Where to continue
@@ -31,6 +31,7 @@ Update this table and the linked stage record whenever the stage changes or resu
 | Check which kinds of transfer V1 evaluated | [New structures, targets and biological applications](reviews/001-generalization.md) |
 | Trace a score and distinguish a weight from a contribution | [Individual explanations, missing layers and variation across fits](reviews/001-interpretability.md) |
 | Distinguish molecular properties, use conditions, outcomes and development constraints | [Thirteen scientific areas and the roles of the 43 V1 columns](reviews/001-scientific-scope.md) |
+| Identify the item being scored and the observations that can support it | [Six assessment options and a two-target coverage check](reviews/001-unit-of-analysis.md) |
 | Compare definitions of desirability with published work | [Findings and open questions](reviews/001-scoring.md) and [methods, evaluation and sources](reviews/001-evidence.md) |
 | Distinguish agreements from open choices | [Decision log and options under consideration](DECISIONS.md) |
 | Connect the question, data, method and interpretation | [Research architecture](ARCHITECTURE.md) |

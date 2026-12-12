@@ -55,6 +55,19 @@ The [scientific scope review](reviews/001-scientific-scope.md) maps thirteen are
 
 For a proposed comparison, describe what stays fixed, what varies and which data were available before the prediction. Record the distinction between an observed value, a computed descriptor and a model prediction. An outcome measured later may serve as a reference. If that outcome becomes available before a different decision, document its new role there. This is a way to reason about scope while the data model remains open.
 
+## What identifies a comparison?
+
+The [unit of analysis review](reviews/001-unit-of-analysis.md) separates four questions that can otherwise be hidden inside a row identifier.
+
+| Question | Example with two receptor tasks |
+|---|---|
+| What alternatives are compared? | Two molecules under the same target conditions |
+| What identifies one prediction? | The molecule and the target, with the endpoint and conditions fixed for this comparison |
+| What observations support it? | Source records, measurement type and aggregation history behind a V1 label |
+| What must be independent for evaluation? | The withheld unit depends on the claim, such as a new scaffold, a new target or both. |
+
+A task can supply context shared by every row. If reports from several tasks are combined, retain the origin of each row. In V1 the same exact structure string can have opposite labels across tasks. Matching only by structure would erase that distinction. Conversely, counting each row as a new molecule would inflate the number of structures. The examples describe questions for review and leave the storage format open.
+
 ## Existing repository components
 
 | Location | Role in V1 | Possible reuse |
