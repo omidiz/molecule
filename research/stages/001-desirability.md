@@ -134,8 +134,18 @@ The [uncertainty review](../reviews/001-uncertainty.md) considers ranking, magni
 
 **Limitation.** These intervals describe comparisons of methods using fixed held-out predictions. They cannot tell us how likely one molecule is to outrank another. Even complete separate distributions for two molecules can leave their joint behavior unknown.
 
+## What could generalize to a new application?
+
+The [generalization review](../reviews/001-generalization.md) distinguishes one fixed ordering, a frozen function with context inputs, local adaptation and separate fits. The possibilities remain open for each definition and score meaning.
+
+**Observation.** The two step 5 pools share 41 exact SMILES and 113 distinct scaffold keys. For each target, all 120 step 6 rows match step 5 structures, scaffold keys and labels. The step 6 selector uses objectives from the step 5 fit.
+
+**Conditional inference.** One molecule-only ordering with a higher-is-better cutoff for each target produces nested positive sets. The matched labels contain both DRD2-only and 5-HT2A-only positives. At least two of the 82 recorded labels must disagree with any such rule. A shared function with context-dependent ordering can avoid that logical restriction.
+
+**Limitation.** This is a constraint on reproducing recorded labels. The V1 scaffold folds evaluate separate tasks. They do not establish transfer to unseen targets, and step 6 does not supply a new external sample.
+
 ## Decision after discussion
 
-All three definitions remain open. No uncertainty method or rule for withholding a ranking has been chosen. What the score could claim for pairs with the same label remains unresolved. More evidence for binding gives it no scientific priority. Essential conditions and preference reversals within an application remain open questions. When trade-offs are unresolved, the choice between showing alternatives, a conditional ranking or both also remains open.
+All three definitions remain open. The intended scope of generalization and the information allowed for adaptation remain undecided. No uncertainty method or rule for withholding a ranking has been chosen. What the score could claim for pairs with the same label remains unresolved. More evidence for binding gives it no scientific priority. Essential conditions and preference reversals within an application remain open questions. When trade-offs are unresolved, the choice between showing alternatives, a conditional ranking or both also remains open.
 
 This stage reviewed code, compact reports and scientific sources. No raw datasets were retrieved, no models were run or fitted and no new Kaggle command was needed. No next experiment or stage has been selected.

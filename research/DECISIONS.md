@@ -66,6 +66,10 @@ The [ground truth review](reviews/001-ground-truth.md) separates evidence for an
 
 The [uncertainty review](reviews/001-uncertainty.md) examines nine combinations of three definitions and three score interpretations. Step 5 illustrates the difference between separate and paired performance intervals. A constructed comparison shows why separate estimates can leave the probability of one molecule outranking another unknown. All paths remain open. No method, decision rule, experiment or output format was selected.
 
+### 2026-12-12 · Scope of generalization in stage 001
+
+The [generalization review](reviews/001-generalization.md) examines overlap between receptor pools, the logical limits of changing cutoffs on a fixed score and the dependence of step 6 selection on the earlier full-pool fit. It distinguishes within-task scaffold evaluation from transfer to new chemistry, targets, sources or applications. No transfer setting, architecture, data split or experiment was chosen.
+
 ## Final scientific decisions
 
 None recorded. Replace this sentence with the first decision when made. The following template can be used for substantive changes.

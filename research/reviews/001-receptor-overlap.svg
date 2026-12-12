@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="500" viewBox="0 0 1100 500" role="img" aria-labelledby="title desc">
+  <title id="title">Shared structures and scaffold keys in the two step 5 pools</title>
+  <desc id="desc">Each receptor pool contains 1,000 rows. 41 structures appear in both. Another 153 DRD2 rows and 204 5-HT2A rows have only their scaffold in common with the other pool. Nine shared structures have different labels.</desc>
+  <rect width="1100" height="500" fill="#f8fafc" rx="14"/>
+  <g font-family="DejaVu Sans, sans-serif">
+    <text x="33" y="48" fill="#123149" font-size="30" font-weight="700" text-anchor="start">Which structures appear in both receptor pools?</text>
+    <text x="34" y="83" fill="#445f74" font-size="20" font-weight="400" text-anchor="start">Step 5   ·   Each bar compares 1,000 rows with the other receptor’s pool.</text>
+    <rect x="35" y="116" width="21" height="19" fill="#006a65"/>
+    <text x="67" y="133" fill="#123149" font-size="19" font-weight="400" text-anchor="start">Same SMILES</text>
+    <rect x="262" y="116" width="21" height="19" fill="#37588f"/>
+    <text x="294" y="133" fill="#123149" font-size="19" font-weight="400" text-anchor="start">Scaffold match only</text>
+    <rect x="564" y="116" width="21" height="19" fill="#d9e6ee"/>
+    <text x="596" y="133" fill="#123149" font-size="19" font-weight="400" text-anchor="start">Scaffold absent from other pool</text>
+    <text x="34" y="192" fill="#123149" font-size="21" font-weight="700" text-anchor="start">DRD2</text>
+    <rect x="147" y="159" width="37.31" height="51" fill="#006a65"/>
+    <text x="165.66" y="192" fill="white" font-size="19" font-weight="700" text-anchor="middle">41</text>
+    <rect x="184.31" y="159" width="139.23" height="51" fill="#37588f"/>
+    <text x="253.93" y="192" fill="white" font-size="19" font-weight="700" text-anchor="middle">153</text>
+    <rect x="323.54" y="159" width="733.46" height="51" fill="#d9e6ee"/>
+    <text x="690.27" y="192" fill="#123149" font-size="19" font-weight="700" text-anchor="middle">806</text>
+    <text x="34" y="265" fill="#123149" font-size="21" font-weight="700" text-anchor="start">5-HT2A</text>
+    <rect x="147" y="232" width="37.31" height="51" fill="#006a65"/>
+    <text x="165.66" y="265" fill="white" font-size="19" font-weight="700" text-anchor="middle">41</text>
+    <rect x="184.31" y="232" width="185.64" height="51" fill="#37588f"/>
+    <text x="277.13" y="265" fill="white" font-size="19" font-weight="700" text-anchor="middle">204</text>
+    <rect x="369.95" y="232" width="687.05" height="51" fill="#d9e6ee"/>
+    <text x="713.47" y="265" fill="#123149" font-size="19" font-weight="700" text-anchor="middle">755</text>
+    <text x="35" y="320" fill="#445f74" font-size="18" font-weight="400" text-anchor="start">The two pools share 113 distinct Murcko scaffold keys.</text>
+    <path d="M34 343 H1060" stroke="#bfd1df" stroke-width="1.5"/>
+    <text x="34" y="382" fill="#123149" font-size="23" font-weight="700" text-anchor="start">Among the 41 exact SMILES matches</text>
+    <text x="35" y="428" fill="#006a65" font-size="30" font-weight="700" text-anchor="start">32</text>
+    <text x="89" y="427" fill="#123149" font-size="20" font-weight="400" text-anchor="start">positive for both</text>
+    <text x="343" y="428" fill="#9c450e" font-size="30" font-weight="700" text-anchor="start">2</text>
+    <text x="376" y="427" fill="#123149" font-size="20" font-weight="400" text-anchor="start">positive for DRD2 only</text>
+    <text x="690" y="428" fill="#9c450e" font-size="30" font-weight="700" text-anchor="start">7</text>
+    <text x="724" y="427" fill="#123149" font-size="20" font-weight="400" text-anchor="start">positive for 5-HT2A only</text>
+    <text x="35" y="472" fill="#445f74" font-size="18" font-weight="400" text-anchor="start">Positive means meeting the V1 activity cutoff. The bars show overlap across pools.</text>
+  </g>
+</svg>

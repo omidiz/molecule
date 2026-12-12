@@ -11,10 +11,10 @@ Update this table and the linked stage record whenever the stage changes or resu
 | Topic | Status |
 |---|---|
 | Current stage | [001 · What does a higher score mean?](stages/001-desirability.md) |
-| Latest work | [How certain is a molecular ranking?](reviews/001-uncertainty.md) compares two V1 benchmarks and examines uncertainty across all nine combinations of desirability and score meaning. |
+| Latest work | [What could one molecular score generalize to?](reviews/001-generalization.md) examines scaffold overlap, the limits of target-specific cutoffs and the connection between the step 5 and step 6 samples. |
 | Definitions under review | Binding, functional effect, and effect considered together with exposure and safety all remain open. None has priority. |
 | Kaggle | This review required no run. No V2 research run has been defined. |
-| Open question | When the order is uncertain, which information would help the intended decision most? A conditional order, a set of alternatives and an unresolved comparison are all open options. |
+| Open question | For a new application, should we assess a frozen function using context alone, adaptation with some local outcomes, a full local fit or several of these settings? |
 | Next step | To be decided after interpretation and discussion. No experiment is queued. |
 
 ## Where to continue
@@ -28,6 +28,7 @@ Update this table and the linked stage record whenever the stage changes or resu
 | Understand what a single score can preserve | [Preference, Pareto dominance and a DRD2 example](reviews/001-scalarization.md) |
 | Check what an independent observation could settle | [The meaning of 90 versus 70 and pair counts for five tasks](reviews/001-ground-truth.md) |
 | Distinguish uncertainty about benchmark performance, one outcome and a pair of molecules | [Paired intervals and nine open interpretations](reviews/001-uncertainty.md) |
+| Check which kinds of transfer V1 evaluated | [New structures, targets and biological applications](reviews/001-generalization.md) |
 | Compare definitions of desirability with published work | [Findings and open questions](reviews/001-scoring.md) and [methods, evaluation and sources](reviews/001-evidence.md) |
 | Distinguish agreements from open choices | [Decision log and options under consideration](DECISIONS.md) |
 | Connect the question, data, method and interpretation | [Research architecture](ARCHITECTURE.md) |
