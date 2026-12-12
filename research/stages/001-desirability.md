@@ -182,6 +182,10 @@ The [scientific synthesis](../reviews/001-synthesis.md) maps the three definitio
 
 **Discussion.** A useful way to examine the alternatives is to take one pair of candidates and state what remains fixed, what a higher score would assert and which independent observation could overturn the comparison. The synthesis lists possible evidence for each path. None has priority.
 
+## Proposed continuation in a new session
+
+The [session handoff](../RESUME.md) and [data feasibility brief](../DATA-FEASIBILITY.md) preserve the proposed next question. Which of the nine claims have a plausible independent reference, and what remains unknown about linkage, timing, access, rights, quality and cost? A first pass would examine documentation only. No source was selected and stage 002 has not started.
+
 ## Decision after discussion
 
 All three definitions and all three meanings of a score remain open. The amount of binding evidence gives binding no priority. Open choices include the following.

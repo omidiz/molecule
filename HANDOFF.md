@@ -2,6 +2,8 @@
 
 ## Current research · MolCompat V2
 
+**[Resume V2 in a new Codex session](research/RESUME.md) · [Copy the start prompt](research/RESUME.md#prompt-for-a-new-codex-session) · [Data feasibility proposal](research/DATA-FEASIBILITY.md)**
+
 Start with the [current stage and open question](research/README.md), then its linked record
 and [decision log](research/DECISIONS.md). These are the handoff for V2. A new stage follows
 interpretation and an explicit research decision. A returned file alone cannot advance it.

@@ -86,6 +86,10 @@ The [unit of analysis review](reviews/001-unit-of-analysis.md) distinguishes the
 
 The [synthesis](reviews/001-synthesis.md) brings together the twelve review documents, maps nine possible claims and distinguishes repository findings from conditional arguments and untested hypotheses. A hypothetical comparison isolates the role of missing-value handling in the two original geometric averaging proposals. It provides no basis for selecting either method. Stage 001 remains open. No V2 endpoint, scoring rule, feature set, architecture, dataset, experiment or next stage was adopted.
 
+### 2026-12-12 · Session handoff and proposed continuation
+
+The owner asked to preserve the project for a new Codex session. The [handoff](RESUME.md) links the current findings and includes a reusable prompt. [Data feasibility](DATA-FEASIBILITY.md) is a proposed review of source documentation, linkage, quality, rights and cost for all thirteen areas and nine possible claims. It has not been conducted. This handoff records no scientific selection, stage transition or run request.
+
 ## Final scientific decisions
 
 None recorded. Replace this sentence with the first decision when made. The following template can be used for substantive changes.

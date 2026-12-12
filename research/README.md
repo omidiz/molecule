@@ -4,6 +4,8 @@
 
 This question guides the project. How much relevant information can a single number retain? Finding that a single score is inadequate for a particular application would be a valid research result.
 
+**[Resume in a new Codex session](RESUME.md) · [Copy the start prompt](RESUME.md#prompt-for-a-new-codex-session) · [Data feasibility proposal](DATA-FEASIBILITY.md)**
+
 ## Current status
 
 Update this table and the linked stage record whenever the stage changes or results arrive.
@@ -15,7 +17,7 @@ Update this table and the linked stage record whenever the stage changes or resu
 | Definitions under review | Binding, functional effect, and effect considered together with exposure and safety all remain open. None has priority. |
 | Kaggle | This review required no run. No V2 research run has been defined. |
 | Open question | For one concrete comparison, what would a higher score assert and what independent observation could show that the order was wrong? |
-| Next step | To be decided after interpretation and discussion. No experiment is queued. |
+| Proposed continuation | [Data feasibility](DATA-FEASIBILITY.md) would review public documentation for thirteen areas and nine possible claims. Stage 001 remains open. The review has not started. No V2 experiment is queued. |
 
 ## Where to continue
 
