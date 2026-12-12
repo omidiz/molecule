@@ -144,8 +144,24 @@ The [generalization review](../reviews/001-generalization.md) distinguishes one 
 
 **Limitation.** This is a constraint on reproducing recorded labels. The V1 scaffold folds evaluate separate tasks. They do not establish transfer to unseen targets, and step 6 does not supply a new external sample.
 
+## What would an interpretable score explain?
+
+The [interpretability review](../reviews/001-interpretability.md) traces the saved V1 computation and distinguishes explaining a single prediction from comparing two candidates, describing a fitted rule or investigating a biological mechanism.
+
+**Observation.** On line 3 of the step 6 DRD2 exports, the final fit gives approximately 0.207575 from the rounded layers. The held-out prediction is 0.792404. On line 39 the final fit gives about 0.982916 with no biology layer available.
+
+**Interpretation.** Relative to a reference of 1 for each layer, physics accounts for 89.95% of the log shortfall on line 3 despite having a smaller weight than biology. The reference, scale, fitted model and available inputs all matter.
+
+**Limitation.** This attribution concerns the final fit. It does not explain the held-out prediction or establish a biological mechanism. The compact layer scores alone do not reveal the individual physics contributions.
+
 ## Decision after discussion
 
-All three definitions remain open. The intended scope of generalization and the information allowed for adaptation remain undecided. No uncertainty method or rule for withholding a ranking has been chosen. What the score could claim for pairs with the same label remains unresolved. More evidence for binding gives it no scientific priority. Essential conditions and preference reversals within an application remain open questions. When trade-offs are unresolved, the choice between showing alternatives, a conditional ranking or both also remains open.
+All three definitions and all three meanings of a score remain open. The amount of binding evidence gives binding no priority. Open choices include the following.
+
+- Which outcomes or conditions matter enough to reverse a preference or rule out a candidate?
+- What can we claim for pairs with the same label, missing evidence or unresolved trade-offs?
+- When would uncertainty justify a conditional ranking, several alternatives or withholding an order?
+- What scope of generalization and local adaptation would serve the application?
+- Which explanations would a reader need and how could their accuracy be checked?
 
 This stage reviewed code, compact reports and scientific sources. No raw datasets were retrieved, no models were run or fitted and no new Kaggle command was needed. No next experiment or stage has been selected.

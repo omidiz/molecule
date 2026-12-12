@@ -70,6 +70,10 @@ The [uncertainty review](reviews/001-uncertainty.md) examines nine combinations 
 
 The [generalization review](reviews/001-generalization.md) examines overlap between receptor pools, the logical limits of changing cutoffs on a fixed score and the dependence of step 6 selection on the earlier full-pool fit. It distinguishes within-task scaffold evaluation from transfer to new chemistry, targets, sources or applications. No transfer setting, architecture, data split or experiment was chosen.
 
+### 2026-12-12 · Interpretability in stage 001
+
+The [interpretability review](reviews/001-interpretability.md) reconstructs three final-fit DRD2 scores from rounded exports, compares one pair and examines a missing layer. It distinguishes fitted weights, local contributions, variation across rows and biological explanations. The example uses a ceiling of 1 to explain a V1 calculation on the log scale. No V2 baseline, explanation method, scoring architecture or experiment was selected.
+
 ## Final scientific decisions
 
 None recorded. Replace this sentence with the first decision when made. The following template can be used for substantive changes.

@@ -11,10 +11,10 @@ Update this table and the linked stage record whenever the stage changes or resu
 | Topic | Status |
 |---|---|
 | Current stage | [001 · What does a higher score mean?](stages/001-desirability.md) |
-| Latest work | [What could one molecular score generalize to?](reviews/001-generalization.md) examines scaffold overlap, the limits of target-specific cutoffs and the connection between the step 5 and step 6 samples. |
+| Latest work | [Can we explain an individual molecular score?](reviews/001-interpretability.md) traces three DRD2 examples, including a high score with missing biology and a difference between final and held-out fits. |
 | Definitions under review | Binding, functional effect, and effect considered together with exposure and safety all remain open. None has priority. |
 | Kaggle | This review required no run. No V2 research run has been defined. |
-| Open question | For a new application, should we assess a frozen function using context alone, adaptation with some local outcomes, a full local fit or several of these settings? |
+| Open question | Which explanation would a decision require? Reconstructing a score, comparing candidates, understanding the rule across cases and assessing a biological hypothesis require different evidence. |
 | Next step | To be decided after interpretation and discussion. No experiment is queued. |
 
 ## Where to continue
@@ -29,6 +29,7 @@ Update this table and the linked stage record whenever the stage changes or resu
 | Check what an independent observation could settle | [The meaning of 90 versus 70 and pair counts for five tasks](reviews/001-ground-truth.md) |
 | Distinguish uncertainty about benchmark performance, one outcome and a pair of molecules | [Paired intervals and nine open interpretations](reviews/001-uncertainty.md) |
 | Check which kinds of transfer V1 evaluated | [New structures, targets and biological applications](reviews/001-generalization.md) |
+| Trace a score and distinguish a weight from a contribution | [Individual explanations, missing layers and variation across fits](reviews/001-interpretability.md) |
 | Compare definitions of desirability with published work | [Findings and open questions](reviews/001-scoring.md) and [methods, evaluation and sources](reviews/001-evidence.md) |
 | Distinguish agreements from open choices | [Decision log and options under consideration](DECISIONS.md) |
 | Connect the question, data, method and interpretation | [Research architecture](ARCHITECTURE.md) |

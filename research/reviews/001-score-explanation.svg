@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1090" height="490" viewBox="0 0 1090 490" role="img" aria-labelledby="title desc">
+  <title id="title">Which layer lowered this V1 score most?</title>
+  <desc id="desc">In the final DRD2 fit for step 6, CSV line 3, biology has the largest weight. Physics has the lowest layer score and accounts for about 90% of the log shortfall relative to one.</desc>
+  <rect width="1090" height="490" rx="14" fill="#f7fafc"/>
+  <g font-family="DejaVu Sans, sans-serif">
+    <text x="34" y="48" fill="#163649" font-size="30" font-weight="700" text-anchor="start">Which layer lowered this V1 score most?</text>
+    <text x="35" y="84" fill="#445d70" font-size="20" font-weight="400" text-anchor="start">DRD2   ·   Step 6 final fit   ·   CSV line 3   ·   Reconstructed score  0.2076</text>
+    <rect x="34" y="106" width="1020" height="1" fill="#c7d7e1"/>
+    <text x="35" y="151" fill="#163649" font-size="19" font-weight="700" text-anchor="start">Layer</text>
+    <text x="242" y="151" fill="#163649" font-size="19" font-weight="700" text-anchor="end">Score</text>
+    <text x="290" y="151" fill="#006f69" font-size="19" font-weight="700" text-anchor="start">Layer weight</text>
+    <text x="666" y="151" fill="#af501d" font-size="19" font-weight="700" text-anchor="start">Share of log shortfall</text>
+    <text x="35" y="207" fill="#163649" font-size="20" font-weight="700" text-anchor="start">Chemistry</text>
+    <text x="242" y="207" fill="#163649" font-size="19" font-weight="400" text-anchor="end">0.9674</text>
+    <rect x="290" y="185" width="260" height="26" fill="#e0e9ee"/>
+    <rect x="290" y="185" width="5.71029" height="26" fill="#006f69"/>
+    <text x="643" y="207" fill="#006f69" font-size="18" font-weight="700" text-anchor="end">2.20%</text>
+    <rect x="666" y="185" width="260" height="26" fill="#e0e9ee"/>
+    <rect x="666" y="185" width="0.12019" height="26" fill="#af501d"/>
+    <text x="1019" y="207" fill="#af501d" font-size="18" font-weight="700" text-anchor="end">0.05%</text>
+    <text x="35" y="276" fill="#163649" font-size="20" font-weight="700" text-anchor="start">Physics</text>
+    <text x="242" y="276" fill="#163649" font-size="19" font-weight="400" text-anchor="end">0.0428</text>
+    <rect x="290" y="254" width="260" height="26" fill="#e0e9ee"/>
+    <rect x="290" y="254" width="116.66144" height="26" fill="#006f69"/>
+    <text x="643" y="276" fill="#006f69" font-size="18" font-weight="700" text-anchor="end">44.87%</text>
+    <rect x="666" y="254" width="260" height="26" fill="#e0e9ee"/>
+    <rect x="666" y="254" width="233.86475" height="26" fill="#af501d"/>
+    <text x="1019" y="276" fill="#af501d" font-size="18" font-weight="700" text-anchor="end">89.95%</text>
+    <text x="35" y="345" fill="#163649" font-size="20" font-weight="700" text-anchor="start">Biology</text>
+    <text x="242" y="345" fill="#163649" font-size="19" font-weight="400" text-anchor="end">0.7429</text>
+    <rect x="290" y="323" width="260" height="26" fill="#e0e9ee"/>
+    <rect x="290" y="323" width="137.62827" height="26" fill="#006f69"/>
+    <text x="643" y="345" fill="#006f69" font-size="18" font-weight="700" text-anchor="end">52.93%</text>
+    <rect x="666" y="323" width="260" height="26" fill="#e0e9ee"/>
+    <rect x="666" y="323" width="26.01506" height="26" fill="#af501d"/>
+    <text x="1019" y="345" fill="#af501d" font-size="18" font-weight="700" text-anchor="end">10.01%</text>
+    <rect x="34" y="384" width="1020" height="1" fill="#c7d7e1"/>
+    <text x="35" y="423" fill="#445d70" font-size="18" font-weight="400" text-anchor="start">Both bar scales run from 0% to 100%. The reference sets every layer score to 1.</text>
+    <text x="35" y="457" fill="#163649" font-size="19" font-weight="700" text-anchor="start">Physics has a 44.87% weight and accounts for 89.95% of the log shortfall in this example.</text>
+  </g>
+</svg>
