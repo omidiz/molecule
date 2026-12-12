@@ -50,6 +50,10 @@ The [two-target review of V1](reviews/001-context.md) found pairs of structures 
 
 The [compensation review](reviews/001-compensation.md) contrasts a low value, a warning, a confirmed conflict with an essential condition and missing information. It records a hypothetical ranking reversal and checks the settings of seven saved V1 fits. No criterion was designated essential. No scoring rule, cutoff or way of handling missing data was selected.
 
+### 2026-12-12 · Feature interactions and the scale of comparison in stage 001
+
+The [interaction review](reviews/001-interactions.md) distinguishes shared information, single-feature nonlinearity, conditional changes and application dependence. Four V1 fits illustrate why a fitted direction can vary even when the reported contribution is small. The review leaves open whether explicit interactions add value. No pair, architecture or test has been selected.
+
 ## Final scientific decisions
 
 None recorded. Replace this sentence with the first decision when made. The following template can be used for substantive changes.

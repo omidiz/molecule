@@ -96,8 +96,16 @@ The [compensation review](../reviews/001-compensation.md) addresses the earlier 
 
 **Interpretation and limit.** A confirmed violation of an essential requirement would prevent qualification under that requirement. Missing evidence can leave qualification unknown. Whether any particular property should be essential depends on the application and remains open.
 
+## When does one feature change the value of another?
+
+The [feature interaction review](../reviews/001-interactions.md) distinguishes a change in the size of an advantage from a reversal of the preferred choice. It traces the contributions of individual and composite inputs and compares four saved fits.
+
+**Observation.** In steps 5 and 6, the fitted QED term decreases for DRD2 and increases for 5-HT2A. Its reported contribution varies little across training examples in all four fits. Within DRD2, the direction of the median RDKit strain term changes between steps.
+
+**Interpretation and limit.** With the same fit, available columns and positive veto factor, the V1 geometric aggregation is additive on the log scale. Separate single-column terms alone cannot reverse a preference for the same two feature values when only a second column changes. Composite inputs can carry dependencies between their components. Differences across fitted models do not establish a biological interaction.
+
 ## Decision after discussion
 
-All three definitions remain open. More evidence for binding gives it no scientific priority. The question for discussion is what observation could justify a non-negotiable condition for a particular application.
+All three definitions remain open. More evidence for binding gives it no scientific priority. The question of what could justify a non-negotiable condition remains open. We can also ask when a change in another property would reverse a preference within one application.
 
 This stage reviewed code, compact reports and scientific sources. No raw datasets were retrieved, no models were run or fitted and no new Kaggle command was needed. No next experiment or stage has been selected.

@@ -11,10 +11,10 @@ Update this table and the linked stage record whenever the stage changes or resu
 | Topic | Status |
 |---|---|
 | Current stage | [001 · What does a higher score mean?](stages/001-desirability.md) |
-| Latest work | [Can a strong property compensate for a weak one?](reviews/001-compensation.md) examines ranking reversals, missing evidence and V1 veto settings. |
+| Latest work | [When does the value of one feature depend on another?](reviews/001-interactions.md) compares four saved V1 fits and traces shared inputs in composite scores. |
 | Definitions under review | Binding, functional effect, and effect considered together with exposure and safety all remain open. None has priority. |
 | Kaggle | This review required no run. No V2 research run has been defined. |
-| Open question | What observation, in which application, could justify treating a weakness as disqualifying even when other properties are favorable? |
+| Open question | Within a single application, can another property reverse the preference between two values of a feature, or does it change only the size of the advantage? |
 | Next step | To be decided after interpretation and discussion. No experiment is queued. |
 
 ## Where to continue
@@ -24,6 +24,7 @@ Update this table and the linked stage record whenever the stage changes or resu
 | Revisit the starting point | [000 · Scope and prior evidence](stages/000-scope.md) |
 | Understand why changing the target can reverse a ranking | [Two receptors, tissue context and decision criteria](reviews/001-context.md) |
 | Distinguish a trade-off, a failed requirement and an unknown outcome | [Compensation and incomplete evidence](reviews/001-compensation.md) |
+| Distinguish overlapping inputs from feature interactions | [Conditional effects, ranking reversals and V1 evidence](reviews/001-interactions.md) |
 | Compare definitions of desirability with published work | [Findings and open questions](reviews/001-scoring.md) and [methods, evaluation and sources](reviews/001-evidence.md) |
 | Distinguish agreements from open choices | [Decision log and options under consideration](DECISIONS.md) |
 | Connect the question, data, method and interpretation | [Research architecture](ARCHITECTURE.md) |
