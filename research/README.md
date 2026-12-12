@@ -4,7 +4,7 @@
 
 This question guides the project. How much relevant information can a single number retain? Finding that a single score is inadequate for a particular application would be a valid research result.
 
-**[Resume in a new Codex session](RESUME.md) · [Copy the start prompt](RESUME.md#prompt-for-a-new-codex-session) · [Data feasibility proposal](DATA-FEASIBILITY.md)**
+**[Resume in a new Codex session](RESUME.md) · [Copy the start prompt](RESUME.md#prompt-for-a-new-codex-session) · [Data feasibility review](reviews/001-data-feasibility.md)**
 
 ## Current status
 
@@ -13,16 +13,17 @@ Update this table and the linked stage record whenever the stage changes or resu
 | Topic | Status |
 |---|---|
 | Current stage | [001 · What does a higher score mean?](stages/001-desirability.md) |
-| Latest work | [Stage 001 synthesis](reviews/001-synthesis.md) maps nine possible claims, separates findings from hypotheses and shows when the two original aggregation ideas agree or diverge. |
+| Latest work | [Data feasibility review](reviews/001-data-feasibility.md) maps thirteen areas and nine claims to potential references, linkage limits, access, quality, leakage and cost. Actual matched coverage remains unknown. |
 | Definitions under review | Binding, functional effect, and effect considered together with exposure and safety all remain open. None has priority. |
 | Kaggle | This review required no run. No V2 research run has been defined. |
 | Open question | For one concrete comparison, what would a higher score assert and what independent observation could show that the order was wrong? |
-| Proposed continuation | [Data feasibility](DATA-FEASIBILITY.md) would review public documentation for thirteen areas and nine possible claims. Stage 001 remains open. The review has not started. No V2 experiment is queued. |
+| Discussion point | Stage 001 remains open. Which comparison has an independent reference, and what should remain unresolved? No dataset, method, audit or next stage has been selected. |
 
 ## Where to continue
 
 | Purpose | Document |
 |---|---|
+| Check what the source documentation can establish | [Data feasibility](reviews/001-data-feasibility.md) and [original brief](DATA-FEASIBILITY.md) |
 | Read the findings together and compare open paths | [Scientific synthesis, conflicts and evidence needed for a first study](reviews/001-synthesis.md) |
 | Revisit the starting point | [000 · Scope and prior evidence](stages/000-scope.md) |
 | Understand why changing the target can reverse a ranking | [Two receptors, tissue context and decision criteria](reviews/001-context.md) |

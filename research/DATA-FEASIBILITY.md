@@ -1,6 +1,6 @@
-# Proposed continuation | Data feasibility
+# Original review brief | Data feasibility
 
-**2026-12-12 · Discussion brief for open stage 001.** No source has been selected, downloaded or approved for a V2 study. This page outlines a review to perform if requested. It contains no completed assessment of data availability, rights or cost.
+**2026-12-12 · Open stage 001.** The [completed documentation review](reviews/001-data-feasibility.md) addresses this [original proposal](https://github.com/omidiz/molecule/blob/373ed72df07d9a886ec8c7c8bf79f1c3b205d45f/research/DATA-FEASIBILITY.md). The questions and stopping point below are retained for context. No source or run has been selected.
 
 [Session handoff](RESUME.md) · [Scientific synthesis](reviews/001-synthesis.md) · [Scope](reviews/001-scientific-scope.md) · [Decision log](DECISIONS.md)
 
@@ -50,9 +50,9 @@ Use the [thirteen-area comparison](reviews/001-scientific-scope.md) as a checkli
 
 For each cell, describe the evidence needed, plausible sources, documented limitations and the smallest unanswered question. Separate a missing reference outcome from poor predictive performance. Leave unknowns explicit. No evidence ranking should be interpreted as a choice of scientific priority.
 
-## Proposed deliverables for the next session
+## Originally proposed deliverables
 
-An English review under [research/reviews](reviews/) could contain the following items. One possible filename is `001-data-feasibility.md`. Check for an existing review first.
+The [English review](reviews/001-data-feasibility.md) follows the scope below.
 
 - **Source inventory.** Record the provider, release, URL, unit of observation, measured or computed fields, units, assay conditions, reported coverage and missingness. Distinguish observations, descriptors, predictions, context, evidence quality and constraints.
 - **Access and cost.** Link the applicable terms for each source and version. Check access conditions, attribution, permitted uses and whether raw data or derived outputs may be shared on GitHub. Mark unresolved terms as unknown. Record published sizes and estimated storage, runtime and hardware needs with assumptions. Leave estimates open when the documentation is insufficient.

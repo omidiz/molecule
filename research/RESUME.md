@@ -2,7 +2,7 @@
 
 **Handoff dated 2026-12-12 · [omidiz/molecule](https://github.com/omidiz/molecule) · branch `main`**
 
-[Copy the start prompt](#prompt-for-a-new-codex-session) · [Current status](README.md) · [Proposed data feasibility review](DATA-FEASIBILITY.md)
+[Copy the start prompt](#prompt-for-a-new-codex-session) · [Current status](README.md) · [Data feasibility findings](reviews/001-data-feasibility.md)
 
 ## Resume point
 
@@ -10,7 +10,7 @@ The owner wants to continue this research across sessions. Speak Persian (Farsi)
 
 The [stage 001 synthesis](https://github.com/omidiz/molecule/blob/ee8e4995f9abcc9e4bdcb273f48526fc656f26e3/research/reviews/001-synthesis.md) was completed at [ee8e499](https://github.com/omidiz/molecule/commit/ee8e4995f9abcc9e4bdcb273f48526fc656f26e3). **Stage 001 is still open.** No V2 dataset, biological target, application, scoring architecture, final feature set, weights, threshold, metric, split or experiment was selected. Stage 002 has not started. No V2 Kaggle run was requested or is pending.
 
-The most recent proposal is a **documentation-only data feasibility review**. It would map evidence sources for the thirteen scientific areas to the nine possible claims, before choosing a first study. The [review brief](DATA-FEASIBILITY.md) preserves the questions, proposed deliverables and stopping point. This handoff records the proposal. The review itself has not been performed.
+The [data feasibility review](reviews/001-data-feasibility.md) is complete. It addresses the [brief](DATA-FEASIBILITY.md) in the [previous handoff](https://github.com/omidiz/molecule/blob/373ed72df07d9a886ec8c7c8bf79f1c3b205d45f/research/RESUME.md). The source map identifies possible reference observations. Coverage after matching, independence, release-specific reuse conditions and actual costs remain partly unknown. Separate outcome rates leave a joint event unresolved. **Resume with discussion of the findings.** No audit or other computation is queued.
 
 On a later visit, check the latest `main` head and [research status](README.md) for changes since this snapshot. Read [AGENTS.md](../AGENTS.md), the [active stage](stages/001-desirability.md) and [decision log](DECISIONS.md). Follow later recorded decisions and the owner's current instructions if they supersede this snapshot. The [V1 archive](../HANDOFF.md) contains historical manuscript tasks. Preserve its code, results and history.
 
@@ -42,12 +42,10 @@ All three meanings of desirability have equal standing. A is binding, B is the d
 
 ## Prompt for a new Codex session
 
-Copy the text below to request the proposed review. The prompt authorizes that review when sent. Its presence in the repository does not initiate any work.
+This prompt resumes the discussion. The [previous prompt](https://github.com/omidiz/molecule/blob/373ed72df07d9a886ec8c7c8bf79f1c3b205d45f/research/RESUME.md#prompt-for-a-new-codex-session) requested the completed review.
 
 ```text
-Continue MolCompat V2 in omidiz/molecule on the latest main branch. Speak Persian with me and use English for everything on GitHub. Read AGENTS.md, research/README.md, research/RESUME.md, the active stage and research/DECISIONS.md. Review research/reviews/001-synthesis.md and research/DATA-FEASIBILITY.md. Check for newer decisions first.
+Continue MolCompat V2 in omidiz/molecule on the latest main branch. Speak Persian with me and use English for everything on GitHub. Check for newer decisions first. Read AGENTS.md, research/README.md, research/RESUME.md, research/DECISIONS.md, research/ARCHITECTURE.md, stages 000 and 001, research/KAGGLE.md and research/V1-EVIDENCE.md. Review the stage 001 synthesis, research/DATA-FEASIBILITY.md and research/reviews/001-data-feasibility.md with the supporting reviews.
 
-If the handoff is current, proceed with the proposed documentation-only data feasibility review within open stage 001. Use primary sources to map the 13 areas and all 9 claims. Document evidence, identifiers and linkage limits, access and licensing, quality, leakage, cost and unknowns. Save the English review and update the status and decision history on main. Verify the commit and explain the findings in Persian.
-
-Do not download datasets or weights, run models, choose a dataset or formula, close 001 or open 002. Keep heavy work on Kaggle. Stop after interpreting the review so we can decide together.
+If this handoff is current, discuss the data feasibility findings with me. Explain what is documented, what is inferred and what remains unknown across A1 through C3. Keep all paths open. Stop for our discussion before choosing a direction, changing the stage or initiating any audit. Do not download datasets or weights or run models. Keep computational work on Kaggle.
 ```

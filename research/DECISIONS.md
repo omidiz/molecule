@@ -88,7 +88,11 @@ The [synthesis](reviews/001-synthesis.md) brings together the twelve review docu
 
 ### 2026-12-12 · Session handoff and proposed continuation
 
-The owner asked to preserve the project for a new Codex session. The [handoff](RESUME.md) links the current findings and includes a reusable prompt. [Data feasibility](DATA-FEASIBILITY.md) is a proposed review of source documentation, linkage, quality, rights and cost for all thirteen areas and nine possible claims. It has not been conducted. This handoff records no scientific selection, stage transition or run request.
+The owner asked to preserve the project for a new Codex session. The [handoff](RESUME.md) links the current findings and includes a reusable prompt. [Data feasibility](DATA-FEASIBILITY.md) is a proposed review of source documentation, linkage, quality, rights and cost for all thirteen areas and nine possible claims. At handoff it had not been conducted. The [subsequent review](reviews/001-data-feasibility.md) now addresses the proposal. This handoff records no scientific selection, stage transition or run request.
+
+### 2026-12-12 · Data feasibility in open stage 001
+
+The owner requested the [documentation review](reviews/001-data-feasibility.md) described in the [brief](DATA-FEASIBILITY.md). It maps thirteen areas and nine claims. Comparable measurements could test specific orders, while meaningful differences and calibrated event probabilities require additional evidence. Separate group rates cannot establish individual co-occurrence. Catalog counts do not measure eligible overlap or establish reuse rights. No datasets or weights were retrieved and no models ran. The stopping point is joint interpretation. No source, formula, feature, priority, experiment, audit or stage change was adopted.
 
 ## Final scientific decisions
 

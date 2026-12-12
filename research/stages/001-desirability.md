@@ -182,9 +182,15 @@ The [scientific synthesis](../reviews/001-synthesis.md) maps the three definitio
 
 **Discussion.** A useful way to examine the alternatives is to take one pair of candidates and state what remains fixed, what a higher score would assert and which independent observation could overturn the comparison. The synthesis lists possible evidence for each path. None has priority.
 
-## Proposed continuation in a new session
+## Can the nine claims be checked with available evidence?
 
-The [session handoff](../RESUME.md) and [data feasibility brief](../DATA-FEASIBILITY.md) preserve the proposed next question. Which of the nine claims have a plausible independent reference, and what remains unknown about linkage, timing, access, rights, quality and cost? A first pass would examine documentation only. No source was selected and stage 002 has not started.
+The [documentation review](../reviews/001-data-feasibility.md) addresses the [original brief](../DATA-FEASIBILITY.md) across all thirteen areas. The [handoff](../RESUME.md) now points to discussion of these findings.
+
+**Observation.** Sources distinguish molecular forms, assay endpoints, systems, products and study groups. Matching a target and unit can still leave different protocols. V1 step 5 already drew on ChEMBL 37. A second export could reuse the same observations.
+
+**Conditional inference.** In a ten-person illustration, eight people meet each of three criteria separately. Between four and eight could meet all three. Separate rates cannot identify the joint event. Even linked observations would leave the priorities for C1 and value scale for C2 open.
+
+**Limit.** Documentation does not establish usable intersections, permission for every derived output, or runtime on the owner's notebook. An absent reference leaves a claim untested. No data audit or Kaggle run was initiated.
 
 ## Decision after discussion
 
