@@ -1,12 +1,14 @@
 # molcompat
 
-Research framework: a 3-layer (Physics, Chemistry, Biology) molecular compatibility score plus
-multi-objective Pareto optimization. Developed here, pushed to GitHub, then pulled and run
-(GPU-heavy work) on Kaggle notebooks.
+Start with [the active research record](research/README.md) and its current stage.
+Read [the decisions](research/DECISIONS.md) before assuming a next step. For V2, let the
+reviewed evidence and the project owner's decision determine the next question.
+The scientific choices in V1 apply to reproducing V1. V2 has no inherited formula,
+feature list, validation split or sequence of experiments.
 
-**Current state and where the final results are: `HANDOFF.md`** (read it first in a fresh
-session; update it when a milestone lands). Steps 1-6 and the Kaggle runs are complete (v1.0.0); the
-next phase is the manuscript, from the tracked `results/` and `artifacts/`.
+[HANDOFF.md](HANDOFF.md) preserves the completed v1.0.0 experiments and paper notes.
+The layout and scientific conventions below describe that implementation. The
+[GitHub and Kaggle workflow](research/KAGGLE.md) applies to both research tracks.
 
 ## Verification: mandatory, after EVERY change
 
@@ -72,6 +74,8 @@ python scripts/build_paper_artifacts.py       # tables (md/tex) + figures (svg/p
 ```
 
 ## Layout
+
+- `research/` holds the active V2 record, stage template, decision history and diagrams.
 
 - `src/molcompat/layers/`: one module per layer (`physics`, `chemistry`, `biology`), each
   implementing `Layer` (`base.py`): `score(molecule, target=None) -> LayerResult`
@@ -198,7 +202,7 @@ python scripts/build_paper_artifacts.py       # tables (md/tex) + figures (svg/p
 - `tests/`: mirrors the package; toy layers via `make_layer`; real-excerpt fixtures in `tests/data/`.
 - `data/`, `outputs/`, `checkpoints/`, `weights/`: git-ignored; never commit data or weights.
 
-## Conventions
+## Conventions for the existing implementation
 
 - Layers are independent: they never import each other. Only `scoring.py` composes them.
 - Do not invent scientific content (constants, coefficients, formulas). Leave a clear

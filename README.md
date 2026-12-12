@@ -1,5 +1,34 @@
 # molcompat
 
+## MolCompat V2 · پژوهش جاری
+
+**[شروع از اینجا](research/README.md) · [معماری و دیاگرام‌ها](research/ARCHITECTURE.md) · [چرخهٔ Kaggle](research/KAGGLE.md) · [سابقهٔ تصمیم‌ها](research/DECISIONS.md)**
+
+> آیا می‌توان یک تابع ریاضی تفسیرپذیر و تعمیم‌پذیر طراحی کرد که با در نظر گرفتن ویژگی‌های فیزیکی، شیمیایی، زیست‌شناختی و فارماکوکینتیکی، میزان مطلوبیت یک مولکول را برای یک کاربرد زیستی مشخص اندازه‌گیری کند؟
+
+V2 is an open research track. [The current record](research/README.md) identifies the
+question under review and whether a Kaggle run is needed. The team interprets the evidence
+before choosing another step. The scoring method, inputs, targets and evaluation design
+are open. V2 is a research name. The installed package remains at 1.0.0.
+
+```mermaid
+flowchart TD
+    Q["Define one question"] --> E{"Which evidence is needed?"}
+    E -->|Existing reports or literature| R["Review evidence and limitations"]
+    E -->|New computation| S["Prepare a scoped script in GitHub"]
+    S --> K["Run the script on Kaggle"]
+    K --> G["Return compact outputs to GitHub"]
+    G --> R
+    R --> D{"Research decision"}
+    D -->|Continue or revise| Q
+    D -->|Pause or finish| A["Record the reason"]
+```
+
+## MolCompat V1 · implementation and results
+
+The remainder documents V1, including its original formula and Kaggle commands.
+The [V1 evidence review](research/V1-EVIDENCE.md) explains what can be carried forward.
+
 Modular research framework for a three-layer (**Physics / Chemistry / Biology**) molecular
 compatibility score and multi-objective **Pareto** optimization.
 
@@ -430,7 +459,7 @@ Heavy runs happen on Kaggle, not locally. In a notebook with Internet on (add a 
     pip install -q -e ".[chem,fit,ml,parquet]"
 !cd molecule && python scripts/run_step4_kaggle.py --dry-run      # the plan: shards, workers, GPUs
 !cd molecule && python scripts/run_step4_kaggle.py                # everything
-!cd molecule && python scripts/kaggle_push_results.py             # commit + push results/
+!cd molecule && python scripts/kaggle_push_results.py             # push eligible results/ and artifacts/
 ```
 
 `run_step4_kaggle.py` precomputes Physics features with one worker process per CPU core
@@ -443,10 +472,11 @@ It is resumable (a re-run skips whatever any shard already holds) and writes sma
 `oof_predictions.csv`, `formula.json`, `run.json`, plus `summary.md` and `environment.json`
 (hardware, timings, skipped backends). Feature caches stay in the cache directory, outside git.
 
-`kaggle_push_results.py` commits only `results/` and pushes the current branch (the default one
-after a plain clone; add `-b <branch>` to the clone to push to a work branch instead; never forced; it
-rebases onto new remote commits). It aborts before committing if a file is not json/csv/md/png/svg/txt,
-is large, looks like a secret or contains the token. The token is passed to git through its
+`kaggle_push_results.py` commits eligible changes in `results/` and `artifacts/` by default.
+It pushes the current branch and can rebase on remote changes. It never force-pushes.
+Use `--dry-run` to preview the files and `--no-artifacts` to limit the scope to results.
+The script skips files over the per-file limit with a warning and checks the total size,
+file formats and secrets before committing. The token is passed to git through its
 environment, never on a command line, in `.git/config` or in any output. If you cloned with a
 token in the URL, run `git remote set-url origin https://github.com/omidiz/molecule.git` first.
 `.gitignore` tracks those lightweight formats under `results/` and ignores weights, datasets and caches.

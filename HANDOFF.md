@@ -1,9 +1,17 @@
 # Handoff
 
-Read this first in a fresh session (then `CLAUDE.md` for the rules and layout). Update it when a
-milestone lands.
+## Current research · MolCompat V2
 
-## State: ALL experiments are complete (v1.0.0, on `claude/beautiful-lamport-vuiugz`)
+Start with the [current stage and open question](research/README.md), then its linked record
+and [decision log](research/DECISIONS.md). These are the handoff for V2. A new stage follows
+interpretation and an explicit research decision. A returned file alone cannot advance it.
+Keep downloads, real data processing, fitting and benchmarks on Kaggle.
+See the [notebook workflow](research/KAGGLE.md) and [repository conventions](CLAUDE.md).
+
+## V1 archive · completed experiments and manuscript notes
+
+The following is the historical handoff for v1.0.0. Its completed runs and pending writing
+belong to V1. Resume that work if requested. The V1 models are available for comparison.
 
 Every computational experiment is finished and tracked in Git: Step 4 v3, Step 5, Step 6 Boltz-2
 (DRD2 and 5-HT2A) and the CPU-only fingerprint baselines (Kaggle run
@@ -18,7 +26,7 @@ further Kaggle or GPU run is planned.** Nothing has to be attached, downloaded o
 - Version 1.0.0 means "planned scope complete", not "validated": the formula's shapes and every
   fitted number are working values, and the benchmark labels are proxies (see `CLAUDE.md`).
 
-## NEXT STEP (fresh session): draft the manuscript
+## V1 manuscript task
 
 Draft a clean, journal-agnostic LaTeX manuscript under `manuscript/` (nothing exists there yet;
 shortlist *JCIM*, *Journal of Cheminformatics* or *JCAMD*; keep the template swap trivial). Pull
