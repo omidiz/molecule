@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="500" viewBox="0 0 1100 500" role="img" aria-labelledby="title desc">
+  <title id="title">V1 step 5 ROC-AUC and paired differences</title>
+  <desc id="desc">Separate intervals overlap on both targets. The formula minus logistic regression interval lies below zero for DRD2, and spans zero for 5-HT2A.</desc>
+  <rect width="1100" height="500" fill="#f7fafc" rx="14"/>
+  <g font-family="DejaVu Sans, sans-serif">
+  <text x="31" y="46" fill="#15354b" font-size="28" font-weight="700" text-anchor="start">How does the V1 formula compare with logistic regression?</text>
+  <text x="32" y="78" fill="#486175" font-size="19" font-weight="400" text-anchor="start">Step 5   ·   Dots show estimates. Lines show 95% scaffold bootstrap intervals.</text>
+  <path d="M31 104 L1069 104" stroke="#b3c9d6" stroke-width="1"/>
+  <text x="171" y="143" fill="#15354b" font-size="21" font-weight="700" text-anchor="start">ROC-AUC</text>
+  <text x="171" y="176" fill="#007568" font-size="18" font-weight="700" text-anchor="start">●  Formula</text>
+  <text x="318" y="176" fill="#315596" font-size="18" font-weight="700" text-anchor="start">●  Logistic regression</text>
+  <text x="645" y="143" fill="#15354b" font-size="21" font-weight="700" text-anchor="start">Paired difference in ROC-AUC</text>
+  <text x="645" y="176" fill="#486175" font-size="18" font-weight="400" text-anchor="start">Formula minus logistic regression</text>
+  <path d="M172 201 L172 386" stroke="#cedce5" stroke-width="1"/>
+  <text x="172" y="415" fill="#486175" font-size="17" font-weight="400" text-anchor="middle">0.55</text>
+  <path d="M292 201 L292 386" stroke="#cedce5" stroke-width="1"/>
+  <text x="292" y="415" fill="#486175" font-size="17" font-weight="400" text-anchor="middle">0.60</text>
+  <path d="M412 201 L412 386" stroke="#cedce5" stroke-width="1"/>
+  <text x="412" y="415" fill="#486175" font-size="17" font-weight="400" text-anchor="middle">0.65</text>
+  <path d="M532 201 L532 386" stroke="#cedce5" stroke-width="1"/>
+  <text x="532" y="415" fill="#486175" font-size="17" font-weight="400" text-anchor="middle">0.70</text>
+  <path d="M647 201 L647 386" stroke="#cedce5" stroke-width="1"/>
+  <text x="647" y="415" fill="#486175" font-size="17" font-weight="400" text-anchor="middle">−0.10</text>
+  <path d="M747 201 L747 386" stroke="#cedce5" stroke-width="1"/>
+  <text x="747" y="415" fill="#486175" font-size="17" font-weight="400" text-anchor="middle">−0.05</text>
+  <path d="M847 201 L847 386" stroke="#566374" stroke-width="2"/>
+  <text x="847" y="415" fill="#486175" font-size="17" font-weight="400" text-anchor="middle">0</text>
+  <path d="M947 201 L947 386" stroke="#cedce5" stroke-width="1"/>
+  <text x="947" y="415" fill="#486175" font-size="17" font-weight="400" text-anchor="middle">0.05</text>
+  <path d="M1047 201 L1047 386" stroke="#cedce5" stroke-width="1"/>
+  <text x="1047" y="415" fill="#486175" font-size="17" font-weight="400" text-anchor="middle">0.10</text>
+  <text x="31" y="252" fill="#15354b" font-size="22" font-weight="700" text-anchor="start">DRD2</text>
+  <path d="M212.8 229 L431.2 229" stroke="#007568" stroke-width="4"/>
+  <path d="M212.8 221 L212.8 237" stroke="#007568" stroke-width="3"/>
+  <path d="M431.2 221 L431.2 237" stroke="#007568" stroke-width="3"/>
+  <circle cx="320.8" cy="229" r="8" fill="#007568" stroke="#ffffff" stroke-width="1.5"/>
+  <path d="M320.8 261 L527.2 261" stroke="#315596" stroke-width="4"/>
+  <path d="M320.8 253 L320.8 269" stroke="#315596" stroke-width="3"/>
+  <path d="M527.2 253 L527.2 269" stroke="#315596" stroke-width="3"/>
+  <circle cx="424" cy="261" r="8" fill="#315596" stroke="#ffffff" stroke-width="1.5"/>
+  <path d="M687 245 L833 245" stroke="#a8590e" stroke-width="4"/>
+  <path d="M687 237 L687 253" stroke="#a8590e" stroke-width="3"/>
+  <path d="M833 237 L833 253" stroke="#a8590e" stroke-width="3"/>
+  <circle cx="761" cy="245" r="8" fill="#a8590e" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="31" y="351" fill="#15354b" font-size="22" font-weight="700" text-anchor="start">5-HT2A</text>
+  <path d="M284.8 328 L527.2 328" stroke="#007568" stroke-width="4"/>
+  <path d="M284.8 320 L284.8 336" stroke="#007568" stroke-width="3"/>
+  <path d="M527.2 320 L527.2 336" stroke="#007568" stroke-width="3"/>
+  <circle cx="407.2" cy="328" r="8" fill="#007568" stroke="#ffffff" stroke-width="1.5"/>
+  <path d="M227.2 360 L474.4 360" stroke="#315596" stroke-width="4"/>
+  <path d="M227.2 352 L227.2 368" stroke="#315596" stroke-width="3"/>
+  <path d="M474.4 352 L474.4 368" stroke="#315596" stroke-width="3"/>
+  <circle cx="354.4" cy="360" r="8" fill="#315596" stroke="#ffffff" stroke-width="1.5"/>
+  <path d="M789 344 L995 344" stroke="#a8590e" stroke-width="4"/>
+  <path d="M789 336 L789 352" stroke="#a8590e" stroke-width="3"/>
+  <path d="M995 336 L995 352" stroke="#a8590e" stroke-width="3"/>
+  <circle cx="891" cy="344" r="8" fill="#a8590e" stroke="#ffffff" stroke-width="1.5"/>
+  <path d="M31 441 L1069 441" stroke="#b3c9d6" stroke-width="1"/>
+  <text x="31" y="476" fill="#15354b" font-size="20" font-weight="700" text-anchor="start">Only the DRD2 paired interval lies entirely below zero, favoring logistic regression.</text>
+  </g>
+</svg>

@@ -62,6 +62,10 @@ The [scalarization review](reviews/001-scalarization.md) distinguishes represent
 
 The [ground truth review](reviews/001-ground-truth.md) separates evidence for an order, a meaningful difference and a calibrated probability. It corrects the earlier account of V1 receptor labels in the stage and context notes. V1 takes the highest ID-level median when IDs map to one standardized structure. The pair counts describe the resolution of the five existing binary tasks. No reference outcome, interpretation of the scale or new experiment was selected.
 
+### 2026-12-12 · Uncertainty in stage 001
+
+The [uncertainty review](reviews/001-uncertainty.md) examines nine combinations of three definitions and three score interpretations. Step 5 illustrates the difference between separate and paired performance intervals. A constructed comparison shows why separate estimates can leave the probability of one molecule outranking another unknown. All paths remain open. No method, decision rule, experiment or output format was selected.
+
 ## Final scientific decisions
 
 None recorded. Replace this sentence with the first decision when made. The following template can be used for substantive changes.

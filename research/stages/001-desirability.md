@@ -124,8 +124,18 @@ The [review of independent evidence](../reviews/001-ground-truth.md) asks what w
 
 **Limitation.** These counts describe whole pools and depend on class balance. The reported ROC-AUC compares opposite classes within held-out folds. The fitted front offers no independent validation.
 
+## How certain is a ranking?
+
+The [uncertainty review](../reviews/001-uncertainty.md) considers ranking, magnitude and probability for each definition of desirability. All nine combinations remain open. The review distinguishes uncertainty in measurements and predictions from disagreement about priorities.
+
+**Observation.** In step 5, separate ROC-AUC intervals for the V1 formula and logistic regression overlap on both targets. The 95% paired interval for the formula minus logistic regression is [−0.080, −0.007] on DRD2 and [−0.029, 0.074] on 5-HT2A.
+
+**Interpretation.** The DRD2 comparison favors logistic regression under this evaluation. The 5-HT2A comparison remains unresolved. Evaluating the difference directly retains information about how estimates vary together.
+
+**Limitation.** These intervals describe comparisons of methods using fixed held-out predictions. They cannot tell us how likely one molecule is to outrank another. Even complete separate distributions for two molecules can leave their joint behavior unknown.
+
 ## Decision after discussion
 
-All three definitions remain open. What the score could claim for pairs with the same label remains unresolved. More evidence for binding gives it no scientific priority. Essential conditions and preference reversals within an application remain open questions. When trade-offs are unresolved, the choice between showing alternatives, a conditional ranking or both also remains open.
+All three definitions remain open. No uncertainty method or rule for withholding a ranking has been chosen. What the score could claim for pairs with the same label remains unresolved. More evidence for binding gives it no scientific priority. Essential conditions and preference reversals within an application remain open questions. When trade-offs are unresolved, the choice between showing alternatives, a conditional ranking or both also remains open.
 
 This stage reviewed code, compact reports and scientific sources. No raw datasets were retrieved, no models were run or fitted and no new Kaggle command was needed. No next experiment or stage has been selected.
