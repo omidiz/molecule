@@ -69,8 +69,10 @@ CAVEATS = {
         "counts: the controls hold only a handful of non-binders, so those values are imprecise.",
         "`boltz2_intervals` puts stratified-bootstrap intervals on those values: they resample "
         "molecules, not scaffolds, and the controls hold 4-8 non-binders, so they are rough "
-        "guides. Whether the Step 6 molecules appear in Boltz-2's own training data was not "
-        "checked, so the signal is not evidence of zero-shot generalization.",
+        "guides. Boltz-2's affinity head was trained on public affinity data that include ChEMBL "
+        "and BindingDB (unpublished filtered record list; Passaro et al., 2025), so overlap of "
+        "these ChEMBL-derived molecules with its training data cannot be ruled out and the "
+        "signal is not evidence of zero-shot generalization.",
         "The 3-D Pareto figures start each axis at the 5th percentile of the candidates (every "
         "front member is always inside the box); the caption on each figure counts the dominated "
         "candidates left outside it.",

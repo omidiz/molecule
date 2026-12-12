@@ -356,9 +356,11 @@ def interval_table(
         "distribution is coarse there and its percentile interval is a rough guide, not a "
         "guarantee.",
         "The all-subset rows are a BIASED sample (the top of the cheap Pareto ranking "
-        "plus random controls); the controls are the unbiased rows. Whether the molecules "
-        "are in Boltz-2's own training data was not checked, so a high ROC-AUC here is not "
-        "evidence of zero-shot generalization.",
+        "plus random controls); the controls are the unbiased rows. Boltz-2's affinity head "
+        "was trained on public affinity data that include ChEMBL and BindingDB, and the "
+        "filtered training record list is unpublished (Passaro et al., 2025), so overlap of "
+        "these ChEMBL-derived molecules with its training data cannot be ruled out: a high "
+        "ROC-AUC here is not evidence of zero-shot generalization.",
     ]
     if twins and all(twins):
         notes.append("iptm and ligand_iptm have identical intervals: their values coincide here.")

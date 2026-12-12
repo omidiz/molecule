@@ -60,6 +60,34 @@ fronts have two varying objectives (Chemistry, Physics). Planner replay at 20% o
 cheap-only ranking (0.71) and far above random sampling (0.23); on DRD2 they recall 0.60 against
 0.80 for cheap-only (and 0.21 for random sampling), with hypervolume ratio 0.999 against 0.643.
 
+**Fingerprint baselines (CPU only, Kaggle run `results/kaggle_runs/20261211T094211Z_baselines.json`)**,
+`results/fingerprint_baselines/summary.md`: ECFP4 (Morgan radius 2, 2048 bits) on the same molecules,
+the same seed-0 5 scaffold folds and the same bootstrap resamples as the tracked runs (alignment
+verified before pairing on all five tasks; the tracked formula is read back, not refitted). ROC-AUC
+with 95% intervals, and the paired difference formula minus method (* = interval excludes 0; no
+multiplicity correction):
+
+| task | formula | ecfp4-logreg | formula - ecfp4-logreg | tanimoto-nn | formula - tanimoto-nn |
+|---|---|---|---|---|---|
+| clintox-tox | 0.604 | 0.683 [0.604, 0.741] | -0.079 [-0.147, +0.004] | 0.614 [0.554, 0.691] | -0.011 [-0.114, +0.074] |
+| clintox-approved | 0.659 | 0.711 [0.601, 0.789] | -0.052 [-0.147, +0.033] | 0.653 [0.570, 0.746] | +0.006 [-0.149, +0.140] |
+| approved-withdrawn | 0.640 | 0.705 [0.669, 0.740] | -0.065 [-0.097, -0.010] * | 0.520 [0.489, 0.589] | +0.120 [+0.066, +0.159] * |
+| neuro-drd2 | 0.612 | 0.710 [0.668, 0.752] | -0.097 [-0.146, -0.048] * | 0.684 [0.644, 0.724] | -0.072 [-0.118, -0.027] * |
+| neuro-5ht2a | 0.648 | 0.785 [0.742, 0.824] | -0.137 [-0.193, -0.083] * | 0.763 [0.716, 0.808] | -0.116 [-0.181, -0.052] * |
+
+- A plain ECFP4 logistic regression has a higher ROC-AUC than the formula on all five tasks; the
+  paired interval excludes 0 on approved-withdrawn, DRD2 and 5-HT2A. On the two ClinTox tasks it
+  includes 0 (clintox-tox only just: up to +0.004). The formula is the interpretable score, not the
+  best ranker, and on the neuro tasks a structural fingerprint ranks clearly better.
+- Nearest-active Tanimoto beats the formula on both neuro tasks (excludes 0). On clintox-tox /
+  clintox-approved it is indistinguishable from it. Its +0.120 on approved-withdrawn is not a
+  win for the formula: label 1 (approved) is the majority class there, so `tanimoto-nn` measures
+  similarity to the majority and sits near chance (0.520); the same holds for ClinTox.
+- These are SMILES-only baselines on scaffold folds, which keep a scaffold on one side of a split
+  but not close analogues with another scaffold, so they may flatter similarity methods. The neuro
+  pools are the 1000-molecule Step 5 samples. The ECFP4 model was not compared with the
+  descriptor `logreg` in a paired test.
+
 **Step 6 (Boltz-2 on a bounded subset, two Tesla T4s)**, `results/step6_boltz2/summary.md`: 120
 complexes per target, 6.2 h (DRD2) and 6.4 h (5-HT2A) of wall clock including the seed phase; one
 shared MSA file per target was collected (`environment.json`, `boltz_msa`); 239 of the 240
@@ -437,7 +465,7 @@ warning; weights, logs and raw Boltz MSA / CIF are never tracked):
 regression and nearest-active Tanimoto on the tracked Step 4 v3 / Step 5 scaffold folds (it reads
 their `oof_predictions.csv`; no dataset, GPU or feature cache), paired against the tracked formula
 into `results/fingerprint_baselines/`. It checks that the rebuilt folds are the benchmark's before
-it fits anything. **Status: implemented and tested on fixtures; not yet run on Kaggle.**
+it fits anything. **Status: run on Kaggle (143.6 s on 4 CPU workers); results in `results/fingerprint_baselines/`.**
 
 ```python
 !cd molecule && python scripts/kaggle_run.py --stage baselines --dry-run   # plan + alignment check
