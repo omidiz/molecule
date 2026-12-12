@@ -104,8 +104,18 @@ The [feature interaction review](../reviews/001-interactions.md) distinguishes a
 
 **Interpretation and limit.** With the same fit, available columns and positive veto factor, the V1 geometric aggregation is additive on the log scale. Separate single-column terms alone cannot reverse a preference for the same two feature values when only a second column changes. Composite inputs can carry dependencies between their components. Differences across fitted models do not establish a biological interaction.
 
+## What can a single score preserve?
+
+The [scalarization review](../reviews/001-scalarization.md) considers preference representation, multi-criteria decision analysis, multi-attribute utility and Pareto dominance. A finite list with complete, transitive preferences admits a numerical ordering. The ordering alone cannot recover the underlying profiles or tell us whether the method will generalize.
+
+**Observation.** The step 5 DRD2 front contains 15 rows. Biology is constant. Lines 4, 11 and 8 of its CSV illustrate a trade-off between chemistry and physics.
+
+**Inference.** With those layer scores fixed, the candidate on line 11 cannot rank first under any fixed positive weighted sum or weighted geometric mean. The other two candidates' coordinate-wise arithmetic and geometric means each exceed its chemistry and physics values and match its biology value. Under either method, at least one of those two candidates must score higher.
+
+**Limitation.** This is an example about a choice of aggregation. It does not identify a biologically superior candidate, disprove the possibility of a single score or evaluate an independent outcome.
+
 ## Decision after discussion
 
-All three definitions remain open. More evidence for binding gives it no scientific priority. The question of what could justify a non-negotiable condition remains open. We can also ask when a change in another property would reverse a preference within one application.
+All three definitions remain open. More evidence for binding gives it no scientific priority. Essential conditions and preference reversals within an application remain open questions. When trade-offs are unresolved, the choice between showing alternatives, a conditional ranking or both also remains open.
 
 This stage reviewed code, compact reports and scientific sources. No raw datasets were retrieved, no models were run or fitted and no new Kaggle command was needed. No next experiment or stage has been selected.

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 630" width="1000" height="630" role="img" aria-labelledby="title desc">
+<title id="title">A Pareto candidate that a weighted sum cannot select</title>
+<desc id="desc">Three selected rows of the V1 step 5 DRD2 Pareto front. A has more physics and C has more chemistry than B. Their arithmetic midpoint M is above and to the right of B. Biology is constant. M is a mathematical reference only.</desc>
+<rect width="1000" height="630" fill="#fbfcfd"/>
+<g font-family="DejaVu Sans, sans-serif" fill="#17324b">
+<text x="42" y="40" font-size="15" letter-spacing="1.7" font-weight="bold" fill="#10635d">MOLCOMPAT  /  V1 STEP 5  /  DRD2</text>
+<text x="40" y="81" font-size="29" font-weight="bold">B is on the front, yet cannot win a weighted sum</text>
+<text x="112" y="114" font-size="17">Physics score ↑</text>
+<text x="928" y="114" font-size="16" text-anchor="end" fill="#465f75">Three selected rows · Biology = 0.5</text>
+<rect x="112" y="128" width="816" height="360" fill="white"/>
+<g stroke="#d8e0e7" stroke-width="1">
+<path d="M112 128v360"/>
+<path d="M316 128v360"/>
+<path d="M520 128v360"/>
+<path d="M724 128v360"/>
+<path d="M928 128v360"/>
+<path d="M112 128h816"/>
+<path d="M112 188h816"/>
+<path d="M112 248h816"/>
+<path d="M112 308h816"/>
+<path d="M112 368h816"/>
+<path d="M112 428h816"/>
+<path d="M112 488h816"/>
+</g><path d="M112 128v360h816" fill="none" stroke="#627989" stroke-width="1.6"/>
+<g font-size="16" fill="#465f75" text-anchor="end">
+<text x="98" y="134">0.50</text>
+<text x="98" y="194">0.47</text>
+<text x="98" y="254">0.44</text>
+<text x="98" y="314">0.41</text>
+<text x="98" y="374">0.38</text>
+<text x="98" y="434">0.35</text>
+<text x="98" y="494">0.32</text>
+</g><g font-size="16" fill="#465f75" text-anchor="middle">
+<text x="112" y="515">0.7500</text>
+<text x="316" y="515">0.7504</text>
+<text x="520" y="515">0.7508</text>
+<text x="724" y="515">0.7512</text>
+<text x="928" y="515">0.7516</text>
+</g>
+<text x="520" y="548" text-anchor="middle" font-size="18">Chemistry score →</text>
+<path d="M161.47 162.34 L857.62 452.55" fill="none" stroke="#277e7c" stroke-width="3" stroke-dasharray="9 6"/>
+<path d="M416.47 353.78 H509.54 V307.44" fill="none" stroke="#a6381e" stroke-width="2" stroke-dasharray="4 4"/>
+<circle cx="161.47" cy="162.34" r="9" fill="#10635d"/>
+<circle cx="857.62" cy="452.55" r="9" fill="#10635d"/>
+<circle cx="416.47" cy="353.78" r="10" fill="#bc421f"/>
+<path d="M509.54 307.44 m0 -11 l11 11 -11 11 -11 -11 z" fill="#fff" stroke="#17324b" stroke-width="3"/>
+<g font-size="18" font-weight="bold">
+<text x="182" y="153">A · line 4</text>
+<text x="400" y="388" fill="#a6381e" text-anchor="end">B · line 11</text>
+<text x="838" y="473" fill="#10635d" text-anchor="end">C · line 8</text>
+<text x="531" y="294">M · midpoint of A and C</text>
+</g>
+<rect x="42" y="568" width="916" height="44" rx="7" fill="#e5f1f0"/>
+<text x="500" y="596" font-size="16" text-anchor="middle">M exceeds B on both axes. It is a reference point only. Both axes are zoomed in.</text>
+</g></svg>
