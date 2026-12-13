@@ -162,6 +162,10 @@ The [source review](reviews/002-pubchem-provenance.md) links assay source 7 to P
 
 The [measurement review](reviews/002-measurement-meaning.md) derives form-level bounds from existing group counts under T-03 and explains the limits of ranking by a reported concentration. The examples describe possible interpretations. They establish no scoring rule, comparison threshold, assay preference or new study. All thirteen areas and nine claims remain open.
 
+## Interpretation of exposure and joint outcomes within 002.5 · 2026-12-13
+
+The [discussion note](reviews/002-exposure-benefit-harm.md) clarifies when dominance on separate outcomes would resolve a preference and when missing joint information can reverse an order. The examples establish no criterion, aggregation rule or new experiment. The scope of T-03 is unchanged.
+
 ## Final scientific decisions
 
 None recorded. Replace this sentence with the first decision when made. The following template can be used for substantive changes.
