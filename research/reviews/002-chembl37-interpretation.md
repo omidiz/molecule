@@ -51,6 +51,21 @@ The direct restriction retains 64.67% of screened B pairs and 22.26% of screened
 - The one unchecked ID accounts for 77,207 of the 133,728 shared pairs lost to screening (57.73%). This locates losses by ID. It cannot identify which quality check removed a form.
 - Of 36,454 shared pairs lost from screened to direct, 12,308 have other target types and 24,146 already have a single-protein type but lack a confidence-9 record on at least one side. Confidence 9 concerns assignment. It supplies no accuracy guarantee for a measurement or direction for a response.
 
+### When does a comparison need overlap?
+
+**002.5 discussion update · 2026-12-13.** Consider comparing two distinct registered forms at one target. The minimum number of forms follows from the question. It is not a sample-size recommendation. For each of the 7,961 direct rows in [target coverage](../../results/v2/002/chembl37-20261213T063753855770Z/target_coverage.csv), let B = `binding_only + both`, F = `functional_only + both` and I = `both`.
+
+| Question about available records | Necessary count condition | Targets meeting it |
+|---|---|---:|
+| Could two forms be compared on binding alone? | B ≥ 2 | 6,115 |
+| Could two forms be compared on function alone? | F ≥ 2 | 1,200 |
+| Could both comparisons be considered separately, possibly on different forms? | B ≥ 2 and F ≥ 2 | 1,007 |
+| Could both comparisons concern the same two forms? | I ≥ 2 | 626 |
+
+These counts overlap. Among the 1,007 targets with at least two forms in each class, 250 have zero shared forms, 131 have one and 626 have two or more. For example, CHEMBL3797 has 625 binding forms and 3,098 functional forms with none in common in this view. Neither within-class order can be compared with the other on the same two forms there.
+
+The count of 626 is an upper bound on targets that could support this particular matched comparison within the direct view. Applying it to binding-only or function-only questions would discard potential evidence. Conversely, counting 1,007 targets as supporting a comparison of both orders on the same forms would include 381 that lack even the required overlap. No count establishes comparability within an endpoint, independent evidence, a desired response, or a reference for C. No eligibility rule, study or priority has been adopted.
+
 ### Concentration depends on what gets counted
 
 Among 7,961 direct targets, 7,737 have B, 1,472 have F and 1,248 have both classes somewhere. On 363 of the latter the sets of forms are disjoint. Of the 885 with a shared form, 259 have only one. Within these 885, the mean is 52.93 and the median is 4. The largest 10 account for 16,642 shared pairs (35.53%). The largest 23 cover 23,253 and the largest 24 cover 23,617 (50.42%).
