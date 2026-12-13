@@ -19,7 +19,7 @@ The owner approved [T-01](DECISIONS.md#t-01) after discussing the [synthesis](re
 
 ## Discussion update · 2026-12-13
 
-Read the [002.5 interpretation](reviews/002-chembl37-interpretation.md) alongside the verified return. It adds target concentration, bounds on blank relations among first exclusions and a tighter document bound of 25 to 14,203 shared direct pairs with multiple assay document IDs. The owner has yet to choose among the discussion options. Continue at 002.5 without starting another run.
+Read the [002.5 interpretation](reviews/002-chembl37-interpretation.md) alongside the verified return. It adds target concentration, bounds on blank relations among first exclusions and a tighter document bound of 25 to 14,203 shared direct pairs with multiple assay document IDs. The owner then requested the [scientific review of comparability and independence](reviews/002-comparability-independence.md). At least 9,473 shared direct pairs have just one row in each class. A row can summarize several experimental units. Continue the discussion at 002.5 about within-source contrasts, independent replication and transfer. No further experiment has been selected.
 
 ## Discussion with the owner
 
@@ -60,7 +60,7 @@ All three meanings of desirability have equal standing. A is binding, B is the d
 The [previous prompt](https://github.com/omidiz/molecule/blob/99ab52e0c4cfd89e0ad23678eecf30e46aa7053a/research/RESUME.md#prompt-for-a-new-codex-session) predates the successful return.
 
 ```text
-Continue MolCompat V2 at https://github.com/omidiz/molecule on the latest main. Speak Persian with me and use English for everything in GitHub. Check newer commits, decisions and results before relying on this handoff. Read AGENTS.md, research/README.md, research/RESUME.md, research/DECISIONS.md, research/stages/002-data-coverage.md, research/reviews/002-chembl37-results.md and research/reviews/002-chembl37-interpretation.md. Use research/CHEMBL-AUDIT.md and research/KAGGLE.md for definitions and provenance. Revisit the stage 001 synthesis, data feasibility review and stage 002 source assessment as needed.
+Continue MolCompat V2 at https://github.com/omidiz/molecule on the latest main. Speak Persian with me and use English for everything in GitHub. Check newer commits, decisions and results before relying on this handoff. Read AGENTS.md, research/README.md, research/RESUME.md, research/DECISIONS.md, research/stages/002-data-coverage.md, research/reviews/002-chembl37-results.md, research/reviews/002-chembl37-interpretation.md and research/reviews/002-comparability-independence.md. Use research/CHEMBL-AUDIT.md and research/KAGGLE.md for definitions and provenance. Revisit the stage 001 synthesis, data feasibility review and stage 002 source assessment as needed.
 
 If still current, resume joint interpretation in 002.5. The first audit completed on Kaggle. Review results/v2/002/chembl37-20261213T063753855770Z/, executed code 99ab52e and result commit 7c1b9ee. Do not rerun it. Explain in Persian what is measured, what is derived and what remains unknown. Compare registered forms, same-target pairs, target quality, screening losses, document dependence and the implications for A1 through C3. Keep all thirteen areas and nine claims open. Discuss possible next questions without selecting one. Preserve V1 and both fixed notebook cells. Keep downloads, weights, training and heavy work on Kaggle. Record any new evidence in English. Stop for our discussion before another experiment, scientific choice or stage transition.
 ```

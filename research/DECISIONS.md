@@ -129,6 +129,10 @@ The [next session](RESUME.md#prompt-for-a-new-codex-session) starts with joint i
 
 The [002.5 review](reviews/002-chembl37-interpretation.md) derives concentration, missing-relation and document bounds from the existing return. Including activity counts raises the lower bound on shared direct pairs with multiple assay documents from 1 to 25. The number of independent experiments remains unknown. No new agreement, experiment or stage transition. T-01, T-02 and W-06 stand.
 
+## Comparability and independence review · 2026-12-13
+
+Within 002.5, the owner requested [a scientific review](reviews/002-comparability-independence.md) before considering further work. The current aggregates impose lower bounds on pairs with only one row per class. These bounds cannot establish independent experimental replication. The review distinguishes within-source comparisons, replication and transfer. No eligibility rule, study, outcome priority or stage transition was adopted.
+
 ## Final scientific decisions
 
 None recorded. Replace this sentence with the first decision when made. The following template can be used for substantive changes.
