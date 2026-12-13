@@ -111,3 +111,103 @@ def test_invalid_range_never_appends(live, tmp_path, monkeypatch):
     ):
         source.fetch(tmp_path, "0" * 64, progress)
     assert part.read_bytes() == b"abc"
+
+
+def test_refused_connection_recovers_after_four_failures(live, tmp_path, monkeypatch, capsys):
+    from urllib.error import URLError
+
+    import chembl_input as source
+
+    part = tmp_path / (source.ARCHIVE + ".part")
+    part.write_bytes(b"abc")
+    offsets, waits = [], []
+
+    def open_later(request, timeout):
+        offsets.append(request.get_header("Range"))
+        if len(offsets) <= 4:
+            raise URLError(ConnectionRefusedError(111, "Connection refused"))
+        response = io.BytesIO(b"def")
+        response.status = 206
+        response.headers = {"Content-Range": "bytes 3-5/6", "Content-Length": "3"}
+        return response
+
+    monkeypatch.setattr(source, "urlopen", open_later)
+    monkeypatch.setattr(source.time, "sleep", waits.append)
+    with live.Progress() as progress:
+        path, _ = source.fetch(tmp_path, hashlib.sha256(b"abcdef").hexdigest(), progress)
+    assert path.read_bytes() == b"abcdef"
+    assert offsets == ["bytes=3-"] * 5 and waits == [5, 10, 20, 40]
+    assert "Connection refused" in capsys.readouterr().out
+
+
+def test_persistent_refusal_preserves_partial(live, tmp_path, monkeypatch):
+    from urllib.error import URLError
+
+    import chembl_input as source
+
+    part = tmp_path / (source.ARCHIVE + ".part")
+    part.write_bytes(b"abc")
+    waits = []
+
+    def refuse(*args, **kwargs):
+        raise URLError(ConnectionRefusedError(111, "Connection refused"))
+
+    monkeypatch.setattr(source, "urlopen", refuse)
+    monkeypatch.setattr(source.time, "sleep", waits.append)
+    with pytest.raises(OSError, match="Kaggle Internet"):
+        source.fetch(tmp_path, "0" * 64)
+    assert waits == [5, 10, 20, 40, 60, 60]
+    assert part.read_bytes() == b"abc" and not (tmp_path / source.ARCHIVE).exists()
+
+
+def test_permanent_http_error_does_not_retry(live, tmp_path, monkeypatch):
+    from urllib.error import HTTPError
+
+    import chembl_input as source
+
+    def missing(*args, **kwargs):
+        raise HTTPError(source.BASE, 404, "Missing", {}, None)
+
+    monkeypatch.setattr(source, "urlopen", missing)
+    monkeypatch.setattr(source.time, "sleep", lambda _: pytest.fail("unexpected retry"))
+    with pytest.raises(OSError, match="HTTP 404"):
+        source.fetch(tmp_path, "0" * 64)
+
+
+def test_throttling_and_midstream_interruption(live, tmp_path, monkeypatch):
+    from urllib.error import HTTPError
+
+    import chembl_input as source
+
+    offsets, waits = [], []
+
+    def interrupted(request, timeout):
+        offsets.append(request.get_header("Range"))
+        if len(offsets) == 1:
+            raise HTTPError(source.BASE, 429, "Busy", {"Retry-After": "30"}, None)
+        response = io.BytesIO(b"abc" if len(offsets) == 2 else b"def")
+        response.status = 200 if len(offsets) == 2 else 206
+        response.headers = (
+            {"Content-Length": "6"} if response.status == 200 else {"Content-Range": "bytes 3-5/6"}
+        )
+        return response
+
+    monkeypatch.setattr(source, "urlopen", interrupted)
+    monkeypatch.setattr(source.time, "sleep", waits.append)
+    path, _ = source.fetch(tmp_path, hashlib.sha256(b"abcdef").hexdigest())
+    assert path.read_bytes() == b"abcdef"
+    assert offsets == [None, None, "bytes=3-"] and waits == [30, 10]
+
+
+def test_mounted_archive_requires_pinned_digest(live, tmp_path, monkeypatch):
+    from argparse import Namespace
+
+    import chembl_input as source
+
+    archive = tmp_path / source.ARCHIVE
+    archive.write_bytes(b"wrong release")
+    args = Namespace(download=False, archive=archive, db=None, sha256=None)
+    monkeypatch.setattr(source, "urlopen", lambda *a, **kw: pytest.fail("unexpected download"))
+    monkeypatch.setattr(source, "unpack", lambda *a: pytest.fail("unexpected extraction"))
+    with live.Progress() as progress, pytest.raises(ValueError, match="SHA-256 mismatch"):
+        source.prepare(args, tmp_path, tmp_path, progress)

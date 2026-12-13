@@ -13,7 +13,7 @@ Update this table and the linked stage record whenever the stage changes or resu
 | Topic | Status |
 |---|---|
 | Current stage | [002 · Empirical data feasibility and coverage analysis](stages/002-data-coverage.md) · Active, at joint interpretation within 002.5 |
-| Latest work | [T-03](DECISIONS.md#t-03) · [Second ChEMBL 37 audit](CONTEXT-AUDIT.md) implemented for Kaggle. Option 2 covers within-assay comparisons and provenance in all three views. No real second return yet. |
+| Latest work | [T-03](DECISIONS.md#t-03) · [Second ChEMBL 37 audit](CONTEXT-AUDIT.md) implemented for Kaggle. Option 2 covers within-assay comparisons and provenance in all three views. The [download attempt](CONTEXT-AUDIT.md#download-interruption) stopped before analysis. [Recovery instructions](KAGGLE.md#chembl-37-download-recovery) are available. No verified second return yet. |
 | Interpretation | [Comparison, replication and transfer](reviews/002-comparison-replication-transfer.md) · The same evidence can answer different questions. At most 540 direct targets could have the same two forms and both classes in each of two documents. Independent replication remains unresolved. |
 | Evidence limits | [Comparability and independence](reviews/002-comparability-independence.md) · At least 9,473 of 46,845 shared direct pairs have exactly one binding row and one functional row. The number of independent experiments remains unknown. |
 | Coverage | [002.5 interpretation](reviews/002-chembl37-interpretation.md) · Median of four shared forms across 885 direct targets with overlap. At least 32,642 of 46,845 shared pairs have a single assay document ID. Discussion remains open. |

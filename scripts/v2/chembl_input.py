@@ -4,9 +4,11 @@ import hashlib
 import http.client
 import re
 import shutil
+import ssl
 import tarfile
 import time
 from pathlib import Path
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 BASE = "https://ftp.ebi.ac.uk/pub/databases/chembl/ChEMBLdb/releases/chembl_37/"
@@ -16,6 +18,7 @@ ARCHIVE_SHA256 = "33c203740555f96067710cdfc1c3c55d890660e5908ec5cbf5817492c290d2
 DATABASE = "chembl_37.db"
 BLOCK = 4 * 1024**2
 SCRATCH = 6 * 1024**3
+RETRY_DELAYS = (5, 10, 20, 40, 60, 60)
 
 
 def require_space(folder, size):
@@ -39,6 +42,45 @@ def checksum(path, progress=None):
         return digest.hexdigest()
 
 
+def retry_transfer(error, attempt, part, progress):
+    """Back off on transient transfer errors. Keep diagnostics free of request details."""
+    delay = RETRY_DELAYS[attempt] if attempt < len(RETRY_DELAYS) else None
+    reason = error.reason if isinstance(error, URLError) else error
+    if isinstance(error, HTTPError):
+        label = f"HTTP {error.code}"
+        retry_after = (error.headers or {}).get("Retry-After")
+        error.close()
+        if error.code not in (408, 429, 500, 502, 503, 504):
+            delay = None
+        elif delay and retry_after:
+            # Never retry sooner than instructed. Defer long or dated waits to the owner.
+            if retry_after.isdecimal() and len(retry_after) <= 3 and int(retry_after) <= 60:
+                delay = max(delay, int(retry_after))
+            else:
+                label += " (server requested a later retry)"
+                delay = None
+    elif isinstance(reason, ssl.SSLCertVerificationError):
+        raise error
+    elif isinstance(reason, ConnectionRefusedError):
+        label = f"Connection refused (errno {reason.errno})"
+    else:
+        label = type(reason).__name__
+    saved = part.stat().st_size if part.exists() else 0
+    message = (
+        f"EMBL-EBI ftp.ebi.ac.uk HTTPS attempt {attempt + 1}/{len(RETRY_DELAYS) + 1} "
+        f"failed ({label}). Partial file: {saved:,} bytes."
+    )
+    if delay is None:
+        raise OSError(
+            f"{message} Check Kaggle Internet and retry cell 2 later in the same session "
+            f"or attach the official {ARCHIVE} as a Kaggle input. See research/KAGGLE.md."
+        ) from None
+    print(f"{message} Retrying in {delay}s.", flush=True)
+    if progress:
+        progress.begin(f"Waiting {delay}s before download retry")
+    time.sleep(delay)
+
+
 def fetch(folder, expected, progress=None):
     """Resume a partial transfer only when the server honors the requested offset."""
     archive = folder / ARCHIVE
@@ -51,11 +93,13 @@ def fetch(folder, expected, progress=None):
     if part.exists() and checksum(part, progress) == expected:
         part.replace(archive)
         return archive, expected
-    for attempt in range(4):
+    for attempt in range(len(RETRY_DELAYS) + 1):
         offset = part.stat().st_size if part.exists() else 0
         request = Request(BASE + ARCHIVE, headers={"Range": f"bytes={offset}-"} if offset else {})
         if progress:
-            progress.begin(f"Connecting to EMBL-EBI (attempt {attempt + 1}/4)")
+            progress.begin(
+                f"Connecting to EMBL-EBI (attempt {attempt + 1}/{len(RETRY_DELAYS) + 1})"
+            )
         try:
             with urlopen(request, timeout=120) as response:
                 length = int(response.headers.get("Content-Length", 0))
@@ -87,12 +131,10 @@ def fetch(folder, expected, progress=None):
                         if progress:
                             progress.update(written)
                 if (length and written != offset + length) or (total and written != total):
-                    raise OSError("Truncated transfer")
+                    raise http.client.IncompleteRead(b"", (total or offset + length) - written)
             break
-        except (OSError, http.client.IncompleteRead):
-            if attempt == 3:
-                raise
-            time.sleep(2**attempt)
+        except (URLError, ConnectionError, TimeoutError, http.client.IncompleteRead) as exc:
+            retry_transfer(exc, attempt, part, progress)
     if checksum(part, progress) != expected:
         raise ValueError("Archive SHA-256 mismatch. Choose a fresh work directory.")
     part.replace(archive)

@@ -10,6 +10,7 @@ from pathlib import Path
 
 import kaggle_push_results as publish
 from v2.audit_progress import Progress
+from v2.chembl_input import ARCHIVE
 
 ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = "https://github.com/omidiz/molecule.git"
@@ -17,7 +18,7 @@ AUTHOR = ("omidiz", "343078013+omidiz@users.noreply.github.com")
 RESULTS = Path("results/v2/002")
 PREFIX = "context37-"
 AUDIT = ["scripts/v2/audit_chembl.py", "--context", "--jobs", "4"]
-SOURCE = ["--download"]
+INPUT = Path("/kaggle/input")
 REPORTS = {
     "assay_coverage.csv",
     "provenance.csv",
@@ -27,6 +28,22 @@ REPORTS = {
     "context.csv",
     "summary.md",
 }
+
+
+def source_args():
+    """Only accept the named release archive. The audit verifies the pinned SHA-256."""
+    archives = [
+        path
+        for pattern in (f"*/{ARCHIVE}", f"datasets/*/*/{ARCHIVE}")
+        for path in INPUT.glob(pattern)
+        if path.is_file()
+    ]
+    if len(archives) > 1:
+        raise ValueError(f"Multiple copies of {ARCHIVE} attached. Keep one Kaggle input.")
+    if archives:
+        print(f"Using attached {ARCHIVE} subject to SHA-256 verification.", flush=True)
+        return ["--archive", str(archives[0])]
+    return ["--download"]
 
 
 def git(*args, token=None):
@@ -95,7 +112,7 @@ def main(argv=None):
     mode.add_argument("--smoke", action="store_true")
     args = parser.parse_args(argv)
     if args.dry_run:
-        audit(*SOURCE, "--dry-run")
+        audit(*source_args(), "--dry-run")
         return
     if args.smoke:
         audit("--smoke")
@@ -118,10 +135,11 @@ def main(argv=None):
         raise ValueError("Attach GITHUB_TOKEN in Kaggle Secrets before running")
     if folder is None:
         print(f"Running ChEMBL 37 audit at {head}", flush=True)
-        audit(*SOURCE, "--dry-run")
+        source = source_args()
+        audit(*source, "--dry-run")
         audit("--smoke")
         folder = RESULTS / (PREFIX + datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ"))
-        audit(*SOURCE, "--run-id", folder.name)
+        audit(*source, "--run-id", folder.name)
     else:
         print(f"Reusing completed audit {folder}. No new scan.")
     with Progress() as progress:

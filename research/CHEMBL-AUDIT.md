@@ -12,7 +12,7 @@ Use the [fixed two-cell notebook](MolCompat-V2.ipynb) and [setup instructions](K
 
 The entry point sets four workers and requests the official download. It runs the resource preview and smoke test before a new scan. It validates the completed files and invokes the push helper separately so that a transfer can be retried without repeating the audit. After a successful remote check the log ends with `RESULTS VERIFIED ON GITHUB` and the result link.
 
-**Alternative inputs.** If the owner approves a mounted input, change `SOURCE` in the entry point, keeping the notebook fixed. The underlying audit accepts `--db` with a complete immutable `chembl_37.db` or `--archive` with a release archive. The original archive digest is pinned. An explicit `--sha256` for a local file refers to that file's bytes. Without an expected digest for an expanded database the hash is recorded for provenance and remains unverified against an external digest.
+**Alternative inputs.** In the first launcher, a mounted input required changing `SOURCE` in the entry point. The current context job supports an [owner-attached copy of the exact archive](KAGGLE.md#chembl-37-download-recovery) with the same two cells. The underlying audit accepts `--db` with a complete immutable `chembl_37.db` or `--archive` with a release archive. The original archive digest is pinned. An explicit `--sha256` for a local file refers to that file's bytes. Without an expected digest for an expanded database the hash is recorded for provenance and remains unverified against an external digest.
 
 ## Live progress
 

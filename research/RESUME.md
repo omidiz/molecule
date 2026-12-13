@@ -12,6 +12,8 @@ The owner approved [T-01](DECISIONS.md#t-01) after discussing the [synthesis](re
 
 **Resume at 002.5.** The owner approved [T-03](DECISIONS.md#t-03), design and implementation of option 2 across all three views. Check main for a new `results/v2/002/context37-*` folder. If present, verify it against the [context audit guide](CONTEXT-AUDIT.md) before interpretation. Otherwise the real Kaggle return is pending. Do not infer a result from the synthetic check.
 
+**Second audit interruption.** The owner reported [a refused download connection](CONTEXT-AUDIT.md#download-interruption) on Kaggle. Acquisition stopped before analysis. Check for a newer verified return first. If still pending, follow [download recovery](KAGGLE.md#chembl-37-download-recovery) with the same two cells. The retry changes input handling only.
+
 **First audit history.** The owner reported that Kaggle finished. The [verified results review](reviews/002-chembl37-results.md) and [all eight reports](../results/v2/002/chembl37-20261213T063753855770Z/) are in the repository. Do not retry the job. The [pre-return handoff](https://github.com/omidiz/molecule/blob/99ab52e0c4cfd89e0ad23678eecf30e46aa7053a/research/RESUME.md) describes the earlier stop and is historical.
 
 - **Run** · `chembl37-20261213T063753855770Z` · [code 99ab52e](https://github.com/omidiz/molecule/commit/99ab52e0c4cfd89e0ad23678eecf30e46aa7053a) · [results 7c1b9ee](https://github.com/omidiz/molecule/commit/7c1b9ee48aafe0b4f713dab7afc64a5380070f9a). The result commit directly follows the executed code. The later documentation commit is distinct from both.

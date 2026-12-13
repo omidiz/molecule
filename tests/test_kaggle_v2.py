@@ -159,3 +159,24 @@ def test_first_return_cannot_satisfy_context_job(job):
     assert "--context" in runner.AUDIT
     assert calls[-1][-1].startswith("context37-")
     assert runner.completed().name == calls[-1][-1]
+
+
+@pytest.mark.parametrize("mount", ["my-archive", "datasets/owner/my-archive"])
+def test_attached_release_in_preview_and_job(job, tmp_path, monkeypatch, mount):
+    runner, calls, _ = job
+    root = tmp_path / "input"
+    monkeypatch.setattr(runner, "INPUT", root)
+    archive = root / mount / "chembl_37_sqlite.tar.gz"
+    archive.parent.mkdir(parents=True)
+    (archive.parent / "chembl_37.db").touch()
+    runner.main(["--dry-run"])
+    assert calls.pop() == ("--download", "--dry-run")
+    archive.touch()
+    runner.main([])
+    assert calls[0] == ("--archive", str(archive), "--dry-run")
+    assert calls[2][:3] == ("--archive", str(archive), "--run-id")
+    second = root / "other" / archive.name
+    second.parent.mkdir()
+    second.touch()
+    with pytest.raises(ValueError, match="Multiple"):
+        runner.main(["--dry-run"])

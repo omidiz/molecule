@@ -17,6 +17,17 @@ If publication alone fails, keep the same session and retry cell 2 after address
 
 For a different approved job, change the repository entry point and its tests, including the result path or run prefix as appropriate. Do not edit the two cells. A successful publication never starts another experiment.
 
+## ChEMBL 37 download recovery
+
+If cell 2 stops in `chembl_input.fetch` with a refused HTTPS connection, keep the current session when possible. Check that Kaggle Internet is on. After a script update, run cell 1 and then cell 2 without editing either cell. Once the checkout is current, use cell 2 alone to retry a transfer. GitHub access for the checkout and publication is still required.
+
+- The normal download path checks the local archive and any completed partial file first. On a transient failure, the downloader prints the attempt, error class or HTTP status, and saved byte count. There are up to seven attempts. The six default waits are 5, 10, 20, 40, 60 and 60 seconds, in addition to connection and transfer time. The old four-attempt schedule waited a total of seven seconds.
+- A valid range response resumes the partial file. A full HTTP 200 response restarts from byte zero. A malformed range stops the transfer. The final SHA-256 must match the pinned release digest. A new Kaggle session can lose the temporary cache.
+- If the host remains unreachable and you already have the official archive in Kaggle, use **Add Input** to attach one intact `chembl_37_sqlite.tar.gz` at the root of a dataset. The launcher checks `/kaggle/input/<dataset>/` and `/kaggle/input/datasets/<owner>/<dataset>/`. An exact filename match takes precedence over the download path. Multiple matches stop selection. A wrong digest stops before extraction. No expanded database is selected automatically. Remove the attachment to return to the download path.
+- If the error persists, preserve the attempt lines and the final error above the notebook's generic exception. Never include a token. Only a verified GitHub return establishes that publication succeeded.
+
+See the [failed attempt record](CONTEXT-AUDIT.md#download-interruption) and [release digest](CHEMBL-AUDIT.md#costs-and-execution).
+
 ## Responsibilities
 
 ```mermaid

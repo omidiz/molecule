@@ -32,7 +32,7 @@ These populations are nested. Never sum their counts. B and F denote assay class
 
 ## Execution and checks
 
-The owner approved design and implementation. A real run takes place only on Kaggle when the owner launches the two fixed cells. Cell 1 updates main. Cell 2 requests the verified ChEMBL 37 archive, using the existing download cache if available, after a preview and synthetic check. Internet and the existing Kaggle secret are required. The initial storage check budgets up to 42 GiB for a fresh download. Scratch usage and duration for this job have not been measured. Keep free space available for SQLite temporary files. The first scan's elapsed time is historical.
+The owner approved design and implementation. A real run takes place only on Kaggle when the owner launches the two fixed cells. Cell 1 updates main. After a preview and synthetic check, cell 2 uses the [attached release or resumable download](KAGGLE.md#chembl-37-download-recovery) with the same pinned ChEMBL 37 digest. Internet and the existing Kaggle secret are required. The initial storage check budgets up to 42 GiB for a fresh download. Scratch usage and duration for this job have not been measured. Keep free space available for SQLite temporary files. The first scan's elapsed time is historical.
 
 Four CPU workers handle disjoint activity ranges and then disjoint target ranges. No GPU is required for SQLite aggregation. Child tables are collapsed to one row per parent key before joins. Each shard checks the joined B/F total against the original B/F count. All shards contribute to each target range before counting distinct forms and documents. The [live monitor](CHEMBL-AUDIT.md#live-progress) reports resource use and phase progress. Uneven target sizes can affect ETA.
 
@@ -41,6 +41,16 @@ The runner checks release counts, report totals and partitions against the [firs
 Offline checks use only synthetic records for this audit. Run `python scripts/kaggle_v2.py --dry-run` or `python scripts/kaggle_v2.py --smoke` from the repository root. Neither publishes. The tests compare the seven report digests for one and four workers. After a real return, verify the code and result commits, manifest and denominators before interpretation. Document recurrence leaves independence, overlap with V1, response direction, agreement of values and generalization unresolved. No automatic follow-on study or stage change.
 
 **Sources** · [EMBL-EBI release schema](https://ftp.ebi.ac.uk/pub/databases/chembl/ChEMBLdb/releases/chembl_37/schema_documentation.txt) · [ChEMBL data curation](https://pmc.ncbi.nlm.nih.gov/articles/PMC4607714/) · [Experimental units](https://pmc.ncbi.nlm.nih.gov/articles/PMC5902037/). Reference aggregates derive from [ChEMBL 37](https://www.ebi.ac.uk/chembl/), EMBL-EBI, under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
+
+## Download interruption
+
+**2026-12-13 · Owner-reported Kaggle attempt at 13:01:57 UTC · Input acquisition failed**
+
+The notebook screenshot shows `--context --jobs 4 --download` and `urllib.error.URLError: <urlopen error [Errno 111] Connection refused>` in the archive request. The final notebook exception reports the child process exit. The screenshot does not establish which network component refused the connection, how many bytes persisted or which commit ran. The database scan had not started. The [pre-recovery code](https://github.com/omidiz/molecule/blob/2f1517a3d25dbf888239da5126cbf77c2702aebf/scripts/v2/chembl_input.py) is the repository reference at review time.
+
+The [recovery procedure](KAGGLE.md#chembl-37-download-recovery) extends retry spacing and permits an attached copy of the exact archive. Tests simulate four refusals followed by a valid resume, persistent refusal, HTTP throttling, a cut transfer, a permanent HTTP failure, ambiguous inputs and an incorrect digest. These checks cannot establish connectivity from Kaggle. A future return needs its own run ID, code revision and verified reports. T-03 and all counting definitions remain unchanged.
+
+**Recovery checks.** The offline suite in a temporary Git repository reported `1418 passed in 550.76s (0:09:10)`. Ruff lint and format checks passed for the changed Python files. No live archive download or real audit ran during this verification.
 
 ## Offline implementation record · 2026-12-13
 
