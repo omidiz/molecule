@@ -13,15 +13,15 @@ Update this table and the linked stage record whenever the stage changes or resu
 | Topic | Status |
 |---|---|
 | Current stage | [002 · Empirical data feasibility and coverage analysis](stages/002-data-coverage.md) · Active, at joint interpretation within 002.5 |
-| Latest work | [T-03](DECISIONS.md#t-03) · [Second ChEMBL 37 audit](CONTEXT-AUDIT.md) implemented for Kaggle. Option 2 covers within-assay comparisons and provenance in all three views. The [download attempt](CONTEXT-AUDIT.md#download-interruption) stopped before analysis. [Recovery instructions](KAGGLE.md#chembl-37-download-recovery) are available. No verified second return yet. |
-| Interpretation | [Comparison, replication and transfer](reviews/002-comparison-replication-transfer.md) · The same evidence can answer different questions. At most 540 direct targets could have the same two forms and both classes in each of two documents. Independent replication remains unresolved. |
+| Latest work | [Second ChEMBL 37 return verified](reviews/002-context37-results.md) · [T-03](DECISIONS.md#t-03) · Direct targets with a candidate comparison within one assay and quantity include 5,798 of 6,115 B and 1,078 of 1,200 F targets with at least two forms. |
+| Interpretation | [Document overlap](reviews/002-context37-results.md#document-overlap) · The [earlier 540-target ceiling](reviews/002-comparison-replication-transfer.md) falls to 211 for the narrow two-form, two-class, two-document pattern. Actual recurrence and independence remain unresolved. |
 | Evidence limits | [Comparability and independence](reviews/002-comparability-independence.md) · At least 9,473 of 46,845 shared direct pairs have exactly one binding row and one functional row. The number of independent experiments remains unknown. |
-| Coverage | [002.5 interpretation](reviews/002-chembl37-interpretation.md) · Median of four shared forms across 885 direct targets with overlap. At least 32,642 of 46,845 shared pairs have a single assay document ID. Discussion remains open. |
+| Coverage | The [first bounds](reviews/002-chembl37-interpretation.md) are refined by [document counts](reviews/002-context37-results.md#document-overlap). Of 46,845 shared direct combinations, 40,634 have one assay document and 6,211 have several. |
 | First return | [Verified ChEMBL 37 findings](reviews/002-chembl37-results.md) · 161,539 forms share a target ID across assay classes in the broad view. 39,300 share a direct single-protein target after screening. [T-02](DECISIONS.md#t-02) covers this audit only. |
 | Previous stage | [001 closed provisionally](stages/001-desirability.md#decision-after-discussion) by [T-01](DECISIONS.md#t-01). All nine claims remain open with equal standing. |
 | Open question | How many independent observations survive identity, context, measurement, timing and reuse checks for each claim? |
-| Next discussion | After a verified return, compare local coverage, documented conditions and source dependence. Exact recurrence of two forms together remains outside scope. |
-| Kaggle | [Eight verified reports](../results/v2/002/chembl37-20261213T063753855770Z/) · [code 99ab52e](https://github.com/omidiz/molecule/commit/99ab52e0c4cfd89e0ad23678eecf30e46aa7053a) · [results 7c1b9ee](https://github.com/omidiz/molecule/commit/7c1b9ee48aafe0b4f713dab7afc64a5380070f9a) · Keep the [two fixed cells](MolCompat-V2.ipynb). The first audit is complete. The launcher now looks for a separate context37- return. |
+| Next discussion | How should local comparisons be interpreted given sparse condition fields and concentration of 69.88% of direct functional rows in one dataset document? No further study selected. |
+| Kaggle | [First return](../results/v2/002/chembl37-20261213T063753855770Z/) · [Second return](../results/v2/002/context37-20261213T172347132986Z/) · [code 04e812a](https://github.com/omidiz/molecule/commit/04e812ae635a241c0e7131e0279cebf7edd6fa54) · [results cad108e](https://github.com/omidiz/molecule/commit/cad108e74af1a82c093e0d16f607e280c837bcaa) · Keep the [two fixed cells](MolCompat-V2.ipynb). Neither audit needs a rerun. |
 
 ## Where to continue
 

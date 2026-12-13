@@ -1,6 +1,6 @@
 # ChEMBL 37 | Within-assay coverage and provenance
 
-**002.5 · 2026-12-13 · [T-03](DECISIONS.md#t-03) · Option 2 implemented for Kaggle. No second return at this checkpoint.**
+**002.5 · 2026-12-13 · [T-03](DECISIONS.md#t-03) · [Second return verified](reviews/002-context37-results.md). Interpretation remains open.**
 
 [Scope discussion](reviews/002-chembl37-follow-up-options.md) · [First audit](CHEMBL-AUDIT.md) · [Fixed notebook and recovery](KAGGLE.md#fixed-v2-notebook) · [Entry point](../scripts/kaggle_v2.py) · [Grouping](../scripts/v2/context_sql.py) · [Reporting](../scripts/v2/context_audit.py)
 
@@ -32,7 +32,7 @@ These populations are nested. Never sum their counts. B and F denote assay class
 
 ## Execution and checks
 
-The owner approved design and implementation. A real run takes place only on Kaggle when the owner launches the two fixed cells. Cell 1 updates main. After a preview and synthetic check, cell 2 uses the [attached release or resumable download](KAGGLE.md#chembl-37-download-recovery) with the same pinned ChEMBL 37 digest. Internet and the existing Kaggle secret are required. The initial storage check budgets up to 42 GiB for a fresh download. Scratch usage and duration for this job have not been measured. Keep free space available for SQLite temporary files. The first scan's elapsed time is historical.
+The owner approved design and implementation. A real run takes place only on Kaggle when the owner launches the two fixed cells. Cell 1 updates main. After a preview and synthetic check, cell 2 uses the [attached release or resumable download](KAGGLE.md#chembl-37-download-recovery) with the same pinned ChEMBL 37 digest. Internet and the existing Kaggle secret are required. The initial storage check budgets up to 42 GiB for a fresh download. The successful audit took 2,115.92 seconds. Peak scratch usage remains unmeasured. Keep free space available for SQLite temporary files. The first scan's elapsed time is historical.
 
 Four CPU workers handle disjoint activity ranges and then disjoint target ranges. No GPU is required for SQLite aggregation. Child tables are collapsed to one row per parent key before joins. Each shard checks the joined B/F total against the original B/F count. All shards contribute to each target range before counting distinct forms and documents. The [live monitor](CHEMBL-AUDIT.md#live-progress) reports resource use and phase progress. Uneven target sizes can affect ETA.
 
@@ -48,7 +48,7 @@ Offline checks use only synthetic records for this audit. Run `python scripts/ka
 
 The notebook screenshot shows `--context --jobs 4 --download` and `urllib.error.URLError: <urlopen error [Errno 111] Connection refused>` in the archive request. The final notebook exception reports the child process exit. The screenshot does not establish which network component refused the connection, how many bytes persisted or which commit ran. The database scan had not started. The [pre-recovery code](https://github.com/omidiz/molecule/blob/2f1517a3d25dbf888239da5126cbf77c2702aebf/scripts/v2/chembl_input.py) is the repository reference at review time.
 
-The [recovery procedure](KAGGLE.md#chembl-37-download-recovery) extends retry spacing and permits an attached copy of the exact archive. Tests simulate four refusals followed by a valid resume, persistent refusal, HTTP throttling, a cut transfer, a permanent HTTP failure, ambiguous inputs and an incorrect digest. These checks cannot establish connectivity from Kaggle. A future return needs its own run ID, code revision and verified reports. T-03 and all counting definitions remain unchanged.
+The [recovery procedure](KAGGLE.md#chembl-37-download-recovery) extends retry spacing and permits an attached copy of the exact archive. Tests simulate four refusals followed by a valid resume, persistent refusal, HTTP throttling, a cut transfer, a permanent HTTP failure, ambiguous inputs and an incorrect digest. These checks cannot establish connectivity from Kaggle. The [subsequent verified return](reviews/002-context37-results.md#verified-return) completed on the EBI archive path. The earlier failure remains part of the execution history. T-03 and all counting definitions remain unchanged.
 
 **Recovery checks.** The offline suite in a temporary Git repository reported `1418 passed in 550.76s (0:09:10)`. Ruff lint and format checks passed for the changed Python files. No live archive download or real audit ran during this verification.
 

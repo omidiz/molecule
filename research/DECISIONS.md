@@ -150,6 +150,10 @@ The owner invited discussion of a possible second ChEMBL 37 audit within 002.5. 
 - **Boundary.** Exclude exact recurrence counts for comparisons between two forms. Preserve [T-02](#t-02), all thirteen areas and A1 through C3. No training population, desirability rule, model or stage change follows.
 - **Implementation.** The [second audit guide](CONTEXT-AUDIT.md) documents operational definitions and checks. The fixed notebook now calls the context job via the repository entry point. Actual execution remains with the owner on Kaggle. At this checkpoint only synthetic checks have run for this job. Verify any return and discuss its limitations before a further decision.
 
+## Evidence checkpoint after T-03 · 2026-12-13
+
+The owner reported completion. [Verification and joint interpretation](reviews/002-context37-results.md) link the code and result commits and supersede the interrupted download. Of 46,845 shared direct form–target combinations, 40,634 have a single assay document. Local comparisons, documentary recurrence and transfer remain distinct. This is an evidence update within 002.5. No new experiment, scientific selection or stage transition was approved.
+
 ## Final scientific decisions
 
 None recorded. Replace this sentence with the first decision when made. The following template can be used for substantive changes.
