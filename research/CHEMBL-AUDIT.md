@@ -4,6 +4,8 @@
 
 **2026-12-13 · [First successful return verified](reviews/002-chembl37-results.md)** · [code 99ab52e](https://github.com/omidiz/molecule/commit/99ab52e0c4cfd89e0ad23678eecf30e46aa7053a) · [results 7c1b9ee](https://github.com/omidiz/molecule/commit/7c1b9ee48aafe0b4f713dab7afc64a5380070f9a). The [earlier validation failure](#version-check-recovery) was resolved. No rerun is pending. This guide describes a binding (B) and functional (F) coverage audit. No target, training set or model is selected.
 
+**Historical job.** This page describes the first audit. The current [second audit](CONTEXT-AUDIT.md) uses its own job identity and shares the input and monitoring utilities.
+
 ## Notebook
 
 Use the [fixed two-cell notebook](MolCompat-V2.ipynb) and [setup instructions](KAGGLE.md#fixed-v2-notebook). Cell 1 updates the repository. Cell 2 runs [scripts/kaggle_v2.py](../scripts/kaggle_v2.py). Use Python 3.11+ with Kaggle Secrets and Internet enabled. No package install, accelerator or V1 command is needed.

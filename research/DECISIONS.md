@@ -141,6 +141,15 @@ The [002.5 discussion](reviews/002-comparison-replication-transfer.md) maps the 
 
 The owner invited discussion of a possible second ChEMBL 37 audit within 002.5. The [options review](reviews/002-chembl37-follow-up-options.md) compares within-assay coverage, additional provenance and exact recurrence. It documents the release schema and the scale of possible comparisons. The suggested scope is provisional. T-02 remains limited to the first audit. No second study, implementation, execution or stage transition was approved.
 
+### T-03
+
+**2026-12-13 · Owner approval for technical design and GitHub implementation of option 2 in 002.5**
+
+- **Scope.** The owner chose [within-assay coverage plus provenance](reviews/002-chembl37-follow-up-options.md) with all three views. Inventory original and standardized relations before screening. Describe screened and direct coverage separately by class. Count single-form recurrence across assay documents for the same target, class, standardized type and unit. Distinguish shared and disjoint document evidence for B and F.
+- **Reason.** The [first return](reviews/002-chembl37-results.md) can establish common target IDs without establishing a shared measurement context. Counts of forms or documents alone cannot identify independent replication.
+- **Boundary.** Exclude exact recurrence counts for comparisons between two forms. Preserve [T-02](#t-02), all thirteen areas and A1 through C3. No training population, desirability rule, model or stage change follows.
+- **Implementation.** The [second audit guide](CONTEXT-AUDIT.md) documents operational definitions and checks. The fixed notebook now calls the context job via the repository entry point. Actual execution remains with the owner on Kaggle. At this checkpoint only synthetic checks have run for this job. Verify any return and discuss its limitations before a further decision.
+
 ## Final scientific decisions
 
 None recorded. Replace this sentence with the first decision when made. The following template can be used for substantive changes.

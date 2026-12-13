@@ -44,6 +44,7 @@ def job(tmp_path, monkeypatch):
             (folder / name).write_bytes(b"fixture")
         info = {
             "status": "complete",
+            "audit": "context37",
             "branch": "main",
             "run_id": folder.name,
             "synthetic": False,
@@ -146,3 +147,15 @@ def test_fixed_cells_clone_then_pick_up_updated_script(job, tmp_path, capsys):
         exec(setup, scope)
         exec(execute, scope)
         assert capsys.readouterr().out.strip() == version
+
+
+def test_first_return_cannot_satisfy_context_job(job):
+    runner, calls, _ = job
+    old = runner.ROOT / runner.RESULTS / "chembl37-first"
+    old.mkdir(parents=True)
+    (old / "run.json").write_text('{"status":"complete"}')
+    assert runner.completed() is None
+    runner.main([])
+    assert "--context" in runner.AUDIT
+    assert calls[-1][-1].startswith("context37-")
+    assert runner.completed().name == calls[-1][-1]

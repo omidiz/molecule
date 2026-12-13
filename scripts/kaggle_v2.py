@@ -15,16 +15,16 @@ ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = "https://github.com/omidiz/molecule.git"
 AUTHOR = ("omidiz", "343078013+omidiz@users.noreply.github.com")
 RESULTS = Path("results/v2/002")
-PREFIX = "chembl37-"
-AUDIT = ["scripts/v2/audit_chembl.py", "--jobs", "4"]
+PREFIX = "context37-"
+AUDIT = ["scripts/v2/audit_chembl.py", "--context", "--jobs", "4"]
 SOURCE = ["--download"]
 REPORTS = {
-    "coverage.csv",
-    "overlap.csv",
-    "quality.csv",
-    "exclusions.csv",
-    "endpoint_inventory.csv",
-    "target_coverage.csv",
+    "assay_coverage.csv",
+    "provenance.csv",
+    "metadata.csv",
+    "sources.csv",
+    "relations.csv",
+    "context.csv",
     "summary.md",
 }
 
@@ -48,6 +48,7 @@ def validate(folder):
     info = json.loads((directory / "run.json").read_text(encoding="utf-8"))
     if (
         files != REPORTS | {"run.json"}
+        or info.get("audit") != "context37"
         or info["status"] != "complete"
         or info["synthetic"] is not False
         or info["run_id"] != folder.name
@@ -149,7 +150,7 @@ def send(folder, files, head, upstream, token):
             artifacts=None,
             author=AUTHOR,
             environ={"GITHUB_TOKEN": token},
-            message=f"results: ChEMBL 37 coverage audit {folder.name}",
+            message=f"results: ChEMBL 37 context audit {folder.name}",
         )
 
 

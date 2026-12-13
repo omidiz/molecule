@@ -20,6 +20,7 @@ from pathlib import Path
 
 import chembl_input as source
 import chembl_sql as sql
+import context_audit
 from audit_progress import Progress
 
 REPO = Path(__file__).resolve().parents[2]
@@ -284,11 +285,17 @@ def main(argv=None):
         "--work-dir", type=Path, default=Path(tempfile.gettempdir()) / "molcompat-37"
     )
     parser.add_argument("--sha256", type=str.lower, help="Expected SHA-256 of the supplied input")
-    parser.add_argument("--run-id", default=datetime.now(UTC).strftime("chembl37-%Y%m%dT%H%M%S%fZ"))
+    parser.add_argument("--run-id")
+    parser.add_argument("--context", action="store_true", help="Within-assay and source audit")
     parser.add_argument("--push", action="store_true", help="Push only this completed run")
     parser.add_argument("--author-name")
     parser.add_argument("--author-email")
     args = parser.parse_args(argv)
+    prefix = "context37-" if args.context else "chembl37-"
+    if args.run_id is None:
+        args.run_id = prefix + datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
+    if args.context != args.run_id.startswith("context37-"):
+        parser.error("Use context37- IDs exclusively with --context")
     if bool(args.author_name) != bool(args.author_email):
         parser.error("--author-name and --author-email go together")
     if args.download and args.sha256 and args.sha256 != source.ARCHIVE_SHA256:
@@ -325,6 +332,7 @@ def main(argv=None):
     started = time.monotonic()
     meta = {
         "run_id": args.run_id,
+        "audit": "context37" if args.context else "chembl37",
         "synthetic": args.smoke,
         "started_utc": datetime.now(UTC).isoformat(),
         "code_commit": revision("rev-parse", "HEAD"),
@@ -349,6 +357,8 @@ def main(argv=None):
             if args.smoke:
                 path = folder / "synthetic.db"
                 smoke_db(path)
+                if args.context:
+                    context_audit.extend_fixture(path)
             else:
                 path, meta["input"] = source.prepare(args, work, folder, progress)
             meta["input_seconds"] = time.monotonic() - started
@@ -356,7 +366,8 @@ def main(argv=None):
             old = os.environ.get("SQLITE_TMPDIR")
             os.environ["SQLITE_TMPDIR"] = tmp
             try:
-                result = scan(path, folder, args.jobs, meta, progress)
+                run = context_audit.scan if args.context else scan
+                result = run(path, folder, args.jobs, meta, progress)
             finally:
                 if old is None:
                     os.environ.pop("SQLITE_TMPDIR", None)
@@ -369,7 +380,10 @@ def main(argv=None):
                 if mismatch:
                     meta["release_count_mismatch"] = mismatch
                     raise ValueError(f"Check ChEMBL 37 release totals: {mismatch}")
-            report(out, path, *result, args.smoke)
+            if args.context:
+                context_audit.report(out, path, *result, args.smoke, write_table)
+            else:
+                report(out, path, *result, args.smoke)
         outputs = sorted([*out.glob("*.csv"), out / "summary.md"])
         if len(outputs) != 7 or any(p.stat().st_size > 25 * 1024**2 for p in outputs):
             raise ValueError("Unexpected report count or oversized report")

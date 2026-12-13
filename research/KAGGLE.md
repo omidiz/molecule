@@ -2,7 +2,7 @@
 
 [Current status](README.md) · [Architecture](ARCHITECTURE.md) · [Stage record](stages/TEMPLATE.md)
 
-**V2 uses two fixed cells.** Import [MolCompat-V2.ipynb](MolCompat-V2.ipynb) once. Run the same cells in order after each approved script change. Keep the experiment, inputs, resource choices, author identity and publication logic in [scripts/kaggle_v2.py](../scripts/kaggle_v2.py) and the scripts it calls. The current [ChEMBL 37 audit](CHEMBL-AUDIT.md#notebook) uses four CPU workers. Existing `kaggle_run.py` commands remain V1 only.
+**V2 uses two fixed cells.** Import [MolCompat-V2.ipynb](MolCompat-V2.ipynb) once. Run the same cells in order after each approved script change. Keep the experiment, inputs, resource choices, author identity and publication logic in [scripts/kaggle_v2.py](../scripts/kaggle_v2.py) and the scripts it calls. The current [ChEMBL 37 context audit](CONTEXT-AUDIT.md#execution-and-checks) uses four CPU workers. Existing `kaggle_run.py` commands remain V1 only.
 
 ## Fixed V2 notebook
 
@@ -13,7 +13,7 @@ Enable Internet and attach `GITHUB_TOKEN` in Kaggle Secrets with repository cont
 
 Read [live phase progress, speed, ETA and job CPU/RAM](CHEMBL-AUDIT.md#live-progress) in the existing cell 2 log. Wait until the current run finishes before updating the checkout. Updates do not change a running Python process.
 
-If publication alone fails, keep the same session and retry cell 2 after addressing the error. A single completed ChEMBL audit in the checkout is reused, including one already returned to GitHub. A pending local commit is retried only when it contains exactly the expected files and directly follows remote `main`. Multiple complete attempts or divergent history require inspection. An interrupted scan requires a fresh attempt. No completed report survives notebook storage loss unless saved or pushed.
+If publication alone fails, keep the same session and retry cell 2 after addressing the error. A single completed `context37-` audit in the checkout is reused, including one already returned to GitHub. A pending local commit is retried only when it contains exactly the expected files and directly follows remote `main`. Multiple complete attempts or divergent history require inspection. An interrupted scan requires a fresh attempt. No completed report survives notebook storage loss unless saved or pushed.
 
 For a different approved job, change the repository entry point and its tests, including the result path or run prefix as appropriate. Do not edit the two cells. A successful publication never starts another experiment.
 
@@ -62,7 +62,7 @@ Keep reproducible logic in the versioned script. The notebook calls that script.
 
 ## Traceable outputs
 
-The [first verified return](../results/v2/002/chembl37-20261213T063753855770Z/) uses `results/v2/<stage-id>/<run-id>/`. Read the [verification and interpretation](reviews/002-chembl37-results.md) without rerunning the job. The current launcher reuses this completed audit. For a future approved run, specify its identity and reuse policy in the repository. V1 scripts retain their original locations.
+The [first verified return](../results/v2/002/chembl37-20261213T063753855770Z/) uses `results/v2/<stage-id>/<run-id>/`. Read the [verification and interpretation](reviews/002-chembl37-results.md) without rerunning the job. Under [T-03](DECISIONS.md#t-03) the launcher calls `audit_chembl.py --context --jobs 4`. It ignores the earlier `chembl37-` folder and checks the audit ID, expected files and checksums for `context37-` before publication. V1 scripts retain their original locations.
 
 | Information needed for interpretation | Suggested location or format |
 |---|---|

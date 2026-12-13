@@ -281,3 +281,44 @@ def test_checksum_and_resume(tmp_path, monkeypatch):
     assert archive.read_bytes() == b"abcdef" and actual == digest
     with pytest.raises(ValueError, match="SHA-256"):
         source.fetch(tmp_path, "0" * 64)
+
+
+def test_context_views_and_provenance(runner, tmp_path):
+    runner("--context", "--smoke", "--run-id", "chembl37-old", ok=False)
+    runner("--smoke", "--run-id", "context37-wrong", ok=False)
+    reports = []
+    for jobs in ("1", "4"):
+        name = f"context37-test{jobs}"
+        runner("--context", "--smoke", "--jobs", jobs, "--run-id", name)
+        folder = tmp_path / "results/_smoke/002" / name
+        info = json.loads((folder / "run.json").read_text())
+        assert info["status"] == "complete" and info["synthetic"]
+        assert info["audit"] == "context37" and info["scanned_bf_rows"] == 17
+        reports.append(info["outputs"])
+    assert reports[0] == reports[1]
+    assert len(reports[0]) == 7
+
+    def select(file, **criteria):
+        return [r for r in rows(folder, file) if criteria.items() <= r.items()]
+
+    (b,) = select("metadata", view="direct", **{"class": "B"})
+    assert (b["rows"], b["parameters"], b["properties"]) == ("6", "5", "3")
+    assert (b["condition_values"], b["dependent_result"]) == ("2", "2")
+    assert b["activity_doc_diff"] == b["activity_src_diff"] == "1"
+    (unknown,) = select("metadata", view="before", target_type="")
+    assert unknown["activity_doc_unknown"] == "1" and unknown["activity_doc_diff"] == "0"
+    (blank,) = select("relations", standard="blank")
+    assert blank["first_reason"] == "not_equality" and blank["has_text"] == "1"
+    (f,) = select("sources", view="before", doc_type="A", **{"class": "F"})
+    assert (f["documents"], f["top_doc_rows"]) == ("2", "6")
+    (same,) = select("context", view="direct", standard_type="Ki", units="nM")
+    assert same["multi_groups"] == same["partial_conditions"] == same["varying_signatures"] == "1"
+    (one,) = select("assay_coverage", view="screened", target_chembl_id="TEST2")
+    assert one["rows"] == "2" and one["forms"] == "1" and one["multi_groups"] == "0"
+    assert not select("assay_coverage", view="direct", target_chembl_id="TEST2")
+    (binding,) = select("assay_coverage", view="direct", **{"class": "B"})
+    assert binding["multi_groups"] == binding["recurring_forms"] == "1"
+    assert binding["recurring_quantities"] == "1" and binding["quantities"] == "4"
+    (link,) = select("provenance", view="direct")
+    assert link["shared"] == "3"
+    assert link["single_doc"] == link["multiple_with_common"] == link["disjoint_docs"] == "1"
