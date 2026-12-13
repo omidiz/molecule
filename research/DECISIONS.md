@@ -178,6 +178,10 @@ The [evidence review](reviews/002-missing-harm-evidence.md) distinguishes report
 
 The [linkage review](reviews/002-evidence-linkage.md) uses existing T-03 summaries to distinguish target coverage, document overlap and comparison opportunities. Document overlap is an illustrative condition. The review adopts no evidence filter, linkage policy, ranking priority or experiment. The nine claims and thirteen areas remain open.
 
+## Interim synthesis within 002.5 · 2026-12-13
+
+The [critical synthesis](reviews/002-critical-synthesis.md) derives a conditional bound on single-document coverage from existing aggregate reports and compares five open questions. The concentration check selects no target or eligibility rule. No further experiment, scientific priority or stage transition has been agreed. T-03 remains unchanged.
+
 ## Final scientific decisions
 
 None recorded. Replace this sentence with the first decision when made. The following template can be used for substantive changes.

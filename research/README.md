@@ -13,7 +13,8 @@ Update this table and the linked stage record whenever the stage changes or resu
 | Topic | Status |
 |---|---|
 | Current stage | [002 · Empirical data feasibility and coverage analysis](stages/002-data-coverage.md) · Active, at joint interpretation within 002.5 |
-| Latest work | [Linking evidence across domains](reviews/002-evidence-linkage.md) · 42,950 of 46,845 shared direct combinations have a common B/F document. Only 565 of 885 targets have any such combination. Even full two-way tables can leave a three-way outcome unresolved. |
+| Latest work | [Critical synthesis of both returns](reviews/002-critical-synthesis.md) · Among shared direct combinations with a local comparison opportunity in each class, at least 80.6% have only one assay document. Independent reference counts remain unknown. |
+| Evidence linkage | [Linking evidence across domains](reviews/002-evidence-linkage.md) · 42,950 of 46,845 shared direct combinations have a common B/F document. Only 565 of 885 targets have any such combination. Even full two-way tables can leave a three-way outcome unresolved. |
 | Missing evidence | [Missing and zero adverse event counts](reviews/002-missing-harm-evidence.md) · Reporting rules affect visibility. Which outcomes are missing can determine whether a joint event order is identifiable. |
 | Harm over time | [Rare persistent and frequent transient harm](reviews/002-harm-over-time.md) · A joint event can favor one alternative while its expected burden is higher. The examples distinguish risk, timing and value. |
 | Exposure review | [Exposure, benefit and harm](reviews/002-exposure-benefit-harm.md) · Worked examples show why equal exposure area can hide opposite response orders and why better separate rates can leave joint outcomes unresolved. |
@@ -26,7 +27,7 @@ Update this table and the linked stage record whenever the stage changes or resu
 | First return | [Verified ChEMBL 37 findings](reviews/002-chembl37-results.md) · 161,539 forms share a target ID across assay classes in the broad view. 39,300 share a direct single-protein target after screening. [T-02](DECISIONS.md#t-02) covers this audit only. |
 | Previous stage | [001 closed provisionally](stages/001-desirability.md#decision-after-discussion) by [T-01](DECISIONS.md#t-01). All nine claims remain open with equal standing. |
 | Open question | How many independent observations survive identity, context, measurement, timing and reuse checks for each claim? |
-| Next discussion | Which evidence gap matters most for the intended claim? Compare interpretable local orders, eligible event denominators and joint outcomes for the same use. All claims remain open. |
+| Next discussion | [Five open questions](reviews/002-critical-synthesis.md#decision-for-discussion) cover the intended decision, local comparisons, independence, event denominators and evidence for the same use. No priority has been agreed. |
 | Kaggle | [First return](../results/v2/002/chembl37-20261213T063753855770Z/) · [Second return](../results/v2/002/context37-20261213T172347132986Z/) · [code 04e812a](https://github.com/omidiz/molecule/commit/04e812ae635a241c0e7131e0279cebf7edd6fa54) · [results cad108e](https://github.com/omidiz/molecule/commit/cad108e74af1a82c093e0d16f607e280c837bcaa) · Keep the [two fixed cells](MolCompat-V2.ipynb). Neither audit needs a rerun. |
 
 ## Where to continue
