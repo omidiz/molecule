@@ -1,6 +1,6 @@
 # Stage 002 | Empirical data feasibility and coverage analysis
 
-**Opened 2026-12-12 · Active · First ChEMBL 37 return verified 2026-12-13 · [Interpretation pending with the owner](../reviews/002-chembl37-results.md)**
+**Opened 2026-12-12 · Active · First ChEMBL 37 return verified 2026-12-13 · [Interpretation for discussion with the owner](../reviews/002-chembl37-interpretation.md)**
 
 [Research home](../README.md) · [Transition decision](../DECISIONS.md#t-01) · [Stage 001](001-desirability.md) · [Source assessment](../reviews/002-source-assessment.md) · [Kaggle workflow](../KAGGLE.md)
 
@@ -20,7 +20,7 @@ How many independent observations could support each proposed claim after checki
 | 002.2 · Inventory | What is one record, and how many distinct entities and observations are present? | [First inventory](../../results/v2/002/chembl37-20261213T063753855770Z/coverage.csv) verified for ChEMBL. No cross-source linkage or product inventory. |
 | 002.3 · Overlap | Which observations can actually be linked? | [Form and form–target counts](../../results/v2/002/chembl37-20261213T063753855770Z/overlap.csv) verified in three diagnostic views. |
 | 002.4 · Quality | How many matches retain comparable conditions and independent provenance? | [First screen](../reviews/002-chembl37-results.md#why-records-leave-the-numeric-screen) measured exclusions and unequal repeat values. Protocol and independence checks remain unresolved. |
-| 002.5 · Interpretation | Which claims have potentially usable references and which remain uncertain? | [Initial evidence map](../reviews/002-chembl37-results.md#interpretation-for-discussion) ready for joint interpretation. No subsequent audit agreed. |
+| 002.5 · Interpretation | Which claims have potentially usable references and which remain uncertain? | [Initial evidence map](../reviews/002-chembl37-results.md#interpretation-for-discussion) and [quantitative interpretation](../reviews/002-chembl37-interpretation.md) available for discussion. No subsequent audit agreed. |
 
 These are questions within 002. A returned report does not advance the stage.
 
@@ -86,4 +86,4 @@ Check that all expected inputs and tables are present, counts reconcile, joins p
 
 **What could change our view?** If many identity matches vanish after protocol matching, the next discussion should focus on what makes measurements comparable. If evidence concentrates in one source, discuss whether it can support the intended transfer claim. If a directly observed joint outcome exists, reconsider C3 for that setting. An unavailable reference leaves a claim untested.
 
-**Pending interpretation.** Discuss which source of uncertainty matters most to the scientific question. Keep all nine claims open. The next session should interpret the completed return before deciding on any new work. No stage after 002 has been chosen.
+**002.5 · Open discussion.** The [interpretation](../reviews/002-chembl37-interpretation.md) uses the existing aggregate reports to distinguish target coverage, relation blanks and documentary support. Only 626 direct targets have at least two shared forms. Comparability and independence remain unresolved. Discuss which uncertainty matters most before deciding on any new work. All nine claims remain open. No stage after 002 has been chosen.

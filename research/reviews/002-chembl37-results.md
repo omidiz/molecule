@@ -91,6 +91,8 @@ A target's `pairs_multiple_docs` covers all its form–target pairs, including t
 
 Across the 46,845 direct shared pairs, **between 1 and 14,203** can have multiple assay document IDs under those margins. At least 32,642 therefore have only one such ID, since screened rows require a document. This bound concerns documentation. One document can report several experiments, and different documents can reuse one experiment.
 
+**Later refinement within 002.5.** The [activity-count bound](002-chembl37-interpretation.md#repetition-documents-and-leakage) also uses the number of activity rows at each target. This tightens the lower bound from 1 to 25 and leaves the upper bound at 14,203. The original calculation above uses only the pair margins.
+
 ## Interpretation for discussion
 
 | Claims | Evidence available | What remains unresolved |

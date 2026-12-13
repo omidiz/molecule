@@ -17,7 +17,11 @@ The owner approved [T-01](DECISIONS.md#t-01) after discussing the [synthesis](re
 - **Resources** · Four CPU workers, 3.43 mean cores while scanning. The successful audit took 852.69 seconds, including 211.45 seconds for the scan. Live progress is in the script. The [parallel download assessment](CHEMBL-AUDIT.md#parallel-download-assessment) used metadata only. Archive transfer remains single-stream.
 - **Scope** · [T-02](DECISIONS.md#t-02) authorized ChEMBL 37 for descriptive coverage only. No training dataset, endpoint priority, target, application, threshold, feature set, formula, weights, architecture, split or model has been chosen. Stage 003 has not started.
 
-## First discussion in the next session
+## Discussion update · 2026-12-13
+
+Read the [002.5 interpretation](reviews/002-chembl37-interpretation.md) alongside the verified return. It adds target concentration, bounds on blank relations among first exclusions and a tighter document bound of 25 to 14,203 shared direct pairs with multiple assay document IDs. The owner has yet to choose among the discussion options. Continue at 002.5 without starting another run.
+
+## Discussion with the owner
 
 1. Explain the [observed overlap](reviews/002-chembl37-results.md#keep-the-unit-fixed) in Persian. Of 538,316 forms with both assay classes anywhere, 161,539 have a common target ID. After the numeric screen, 68,150 do. In the direct single-protein view, 39,300 forms contribute 46,845 shared form–target pairs over 885 targets. Counts of forms, pairs, activities, targets and independent experiments answer different questions.
 2. Explain why 84,183 linked shared pairs at one `UNCHECKED` ID, concentration at a small number of targets, blank functional relations and repeated values affect interpretation. Distinguish overlapping quality flags from exclusive first exclusions. Distinguish assay codes B/F from scientific claim families A/B/C. Joint effect, exposure and harm were not assessed.
@@ -56,7 +60,7 @@ All three meanings of desirability have equal standing. A is binding, B is the d
 The [previous prompt](https://github.com/omidiz/molecule/blob/99ab52e0c4cfd89e0ad23678eecf30e46aa7053a/research/RESUME.md#prompt-for-a-new-codex-session) predates the successful return.
 
 ```text
-Continue MolCompat V2 at https://github.com/omidiz/molecule on the latest main. Speak Persian with me and use English for everything in GitHub. Check newer commits, decisions and results before relying on this handoff. Read AGENTS.md, research/README.md, research/RESUME.md, research/DECISIONS.md, research/stages/002-data-coverage.md and research/reviews/002-chembl37-results.md. Use research/CHEMBL-AUDIT.md and research/KAGGLE.md for definitions and provenance. Revisit the stage 001 synthesis, data feasibility review and stage 002 source assessment as needed.
+Continue MolCompat V2 at https://github.com/omidiz/molecule on the latest main. Speak Persian with me and use English for everything in GitHub. Check newer commits, decisions and results before relying on this handoff. Read AGENTS.md, research/README.md, research/RESUME.md, research/DECISIONS.md, research/stages/002-data-coverage.md, research/reviews/002-chembl37-results.md and research/reviews/002-chembl37-interpretation.md. Use research/CHEMBL-AUDIT.md and research/KAGGLE.md for definitions and provenance. Revisit the stage 001 synthesis, data feasibility review and stage 002 source assessment as needed.
 
 If still current, resume joint interpretation in 002.5. The first audit completed on Kaggle. Review results/v2/002/chembl37-20261213T063753855770Z/, executed code 99ab52e and result commit 7c1b9ee. Do not rerun it. Explain in Persian what is measured, what is derived and what remains unknown. Compare registered forms, same-target pairs, target quality, screening losses, document dependence and the implications for A1 through C3. Keep all thirteen areas and nine claims open. Discuss possible next questions without selecting one. Preserve V1 and both fixed notebook cells. Keep downloads, weights, training and heavy work on Kaggle. Record any new evidence in English. Stop for our discussion before another experiment, scientific choice or stage transition.
 ```

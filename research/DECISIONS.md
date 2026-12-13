@@ -125,6 +125,10 @@ The owner reported completion on Kaggle and requested a handoff for a new sessio
 
 The [next session](RESUME.md#prompt-for-a-new-codex-session) starts with joint interpretation within 002.5. Discuss target ambiguity, differential exclusions, concentration and the limits of document counts. Shared IDs leave protocol compatibility and independent evidence unresolved. This records evidence only. T-01, T-02 and W-06 stand. Stage 002 remains open, 003 has not started, and no new run or scientific selection is authorized by this checkpoint.
 
+## Interpretation for discussion · 2026-12-13
+
+The [002.5 review](reviews/002-chembl37-interpretation.md) derives concentration, missing-relation and document bounds from the existing return. Including activity counts raises the lower bound on shared direct pairs with multiple assay documents from 1 to 25. The number of independent experiments remains unknown. No new agreement, experiment or stage transition. T-01, T-02 and W-06 stand.
+
 ## Final scientific decisions
 
 None recorded. Replace this sentence with the first decision when made. The following template can be used for substantive changes.
