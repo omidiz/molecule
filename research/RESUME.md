@@ -1,6 +1,6 @@
 # Resume MolCompat V2 in Codex
 
-**Handoff dated 2026-12-13 · [omidiz/molecule](https://github.com/omidiz/molecule) · branch `main`**
+**Handoff dated 2026-12-13 after the verified Kaggle return · [omidiz/molecule](https://github.com/omidiz/molecule) · branch `main`**
 
 [Copy the start prompt](#prompt-for-a-new-codex-session) · [Current status](README.md) · [Data feasibility findings](reviews/001-data-feasibility.md)
 
@@ -10,9 +10,18 @@ The owner wants to continue this research across sessions. Speak Persian (Farsi)
 
 The owner approved [T-01](DECISIONS.md#t-01) after discussing the [synthesis](reviews/001-synthesis.md) and [data feasibility review](reviews/001-data-feasibility.md). **Stage 001 closed with a provisional conclusion. Stage 002 is active.** The [previous handoff](https://github.com/omidiz/molecule/blob/4903d09040f6467b89827885c953460fe363d941/research/RESUME.md) records the position before that decision.
 
-After the [source assessment](reviews/002-source-assessment.md), the owner approved [T-02](DECISIONS.md#t-02). The [first ChEMBL 37 audit](CHEMBL-AUDIT.md) is prepared for four CPU workers on Kaggle. The [pre-selection handoff](https://github.com/omidiz/molecule/blob/194fc1105f9c8d62dd0c7971fd3f32e73f48c973/research/RESUME.md) preserves the prior question. No real results had returned at this checkpoint. Check `results/v2/002/` and the latest commits before suggesting any execution. The choice of ChEMBL for coverage leaves the training dataset, target, application, scoring method and all nine claims open.
+**Resume at 002.5, joint interpretation of the first ChEMBL 37 coverage audit.** The owner reported that Kaggle finished. The [verified results review](reviews/002-chembl37-results.md) and [all eight reports](../results/v2/002/chembl37-20261213T063753855770Z/) are in the repository. Do not retry the job. The [pre-return handoff](https://github.com/omidiz/molecule/blob/99ab52e0c4cfd89e0ad23678eecf30e46aa7053a/research/RESUME.md) describes the earlier stop and is historical.
 
-The owner's screenshot subsequently showed a download in progress at `b9a3bc5`. A later [live progress](CHEMBL-AUDIT.md#live-progress) log showed an attempt stopping at release validation after extraction. See [version check recovery](CHEMBL-AUDIT.md#version-check-recovery) before suggesting a retry. Preserve the Kaggle session and verified archive if available. The [parallel transfer assessment](CHEMBL-AUDIT.md#parallel-download-assessment) used metadata only. Download concurrency remains one.
+- **Run** · `chembl37-20261213T063753855770Z` · [code 99ab52e](https://github.com/omidiz/molecule/commit/99ab52e0c4cfd89e0ad23678eecf30e46aa7053a) · [results 7c1b9ee](https://github.com/omidiz/molecule/commit/7c1b9ee48aafe0b4f713dab7afc64a5380070f9a). The result commit directly follows the executed code. The later documentation commit is distinct from both.
+- **Verification** · [Manifest](../results/v2/002/chembl37-20261213T063753855770Z/run.json) complete and non-synthetic. Archive digest recorded as verified by Kaggle. Seven output hashes and four script hashes matched the Git blobs. Totals and denominators reconciled. The earlier failed `chembl37-20261213T060502591480Z` attempt was resolved by [fixing the VERSION check](CHEMBL-AUDIT.md#version-check-recovery).
+- **Resources** · Four CPU workers, 3.43 mean cores while scanning. The successful audit took 852.69 seconds, including 211.45 seconds for the scan. Live progress is in the script. The [parallel download assessment](CHEMBL-AUDIT.md#parallel-download-assessment) used metadata only. Archive transfer remains single-stream.
+- **Scope** · [T-02](DECISIONS.md#t-02) authorized ChEMBL 37 for descriptive coverage only. No training dataset, endpoint priority, target, application, threshold, feature set, formula, weights, architecture, split or model has been chosen. Stage 003 has not started.
+
+## First discussion in the next session
+
+1. Explain the [observed overlap](reviews/002-chembl37-results.md#keep-the-unit-fixed) in Persian. Of 538,316 forms with both assay classes anywhere, 161,539 have a common target ID. After the numeric screen, 68,150 do. In the direct single-protein view, 39,300 forms contribute 46,845 shared form–target pairs over 885 targets. Counts of forms, pairs, activities, targets and independent experiments answer different questions.
+2. Explain why 84,183 linked shared pairs at one `UNCHECKED` ID, concentration at a small number of targets, blank functional relations and repeated values affect interpretation. Distinguish overlapping quality flags from exclusive first exclusions. Distinguish assay codes B/F from scientific claim families A/B/C. Joint effect, exposure and harm were not assessed.
+3. Discuss what would establish comparable, independent evidence. Consider the [alternatives](reviews/002-source-assessment.md) on equal terms. The owner has not chosen a follow-up. Stop for discussion before designing or launching further work, closing 002 or opening 003.
 
 On a later visit, check the latest `main` head and [research status](README.md) for changes since this snapshot. Read [AGENTS.md](../AGENTS.md), the [active stage](stages/002-data-coverage.md) and [decision log](DECISIONS.md). Follow later recorded decisions and the owner's current instructions if they supersede this snapshot. The [V1 archive](../HANDOFF.md) contains historical manuscript tasks. Preserve its code, results and history.
 
@@ -44,10 +53,10 @@ All three meanings of desirability have equal standing. A is binding, B is the d
 
 ## Prompt for a new Codex session
 
-The [previous prompt](https://github.com/omidiz/molecule/blob/4903d09040f6467b89827885c953460fe363d941/research/RESUME.md#prompt-for-a-new-codex-session) covered discussion of the completed documentation review.
+The [previous prompt](https://github.com/omidiz/molecule/blob/99ab52e0c4cfd89e0ad23678eecf30e46aa7053a/research/RESUME.md#prompt-for-a-new-codex-session) predates the successful return.
 
 ```text
-Continue MolCompat V2 in omidiz/molecule on the latest main branch. Speak Persian with me and use English for everything on GitHub. Check for newer decisions first. Read AGENTS.md, research/README.md, research/RESUME.md, research/DECISIONS.md, research/stages/002-data-coverage.md, research/reviews/002-source-assessment.md and research/KAGGLE.md. Review the stage 001 conclusion, synthesis and data feasibility findings.
+Continue MolCompat V2 at https://github.com/omidiz/molecule on the latest main. Speak Persian with me and use English for everything in GitHub. Check newer commits, decisions and results before relying on this handoff. Read AGENTS.md, research/README.md, research/RESUME.md, research/DECISIONS.md, research/stages/002-data-coverage.md and research/reviews/002-chembl37-results.md. Use research/CHEMBL-AUDIT.md and research/KAGGLE.md for definitions and provenance. Revisit the stage 001 synthesis, data feasibility review and stage 002 source assessment as needed.
 
-If T-02 remains current, read research/CHEMBL-AUDIT.md and check for returned stage 002 results. Verify the input, executed revision, result commit, completion status, all eight files and count reconciliation. Interpret overlap and losses in Persian before deciding anything further. If no results have returned, check for a pending or failed push before repeating an audit. Keep A1 through C3 open and preserve V1. Keep all data downloads and real runs on Kaggle.
+If still current, resume joint interpretation in 002.5. The first audit completed on Kaggle. Review results/v2/002/chembl37-20261213T063753855770Z/, executed code 99ab52e and result commit 7c1b9ee. Do not rerun it. Explain in Persian what is measured, what is derived and what remains unknown. Compare registered forms, same-target pairs, target quality, screening losses, document dependence and the implications for A1 through C3. Keep all thirteen areas and nine claims open. Discuss possible next questions without selecting one. Preserve V1 and both fixed notebook cells. Keep downloads, weights, training and heavy work on Kaggle. Record any new evidence in English. Stop for our discussion before another experiment, scientific choice or stage transition.
 ```

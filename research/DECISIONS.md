@@ -119,6 +119,12 @@ The owner requested the [documentation review](reviews/001-data-feasibility.md) 
 - **Limits.** The source choice applies only to this descriptive audit. The numerical screen and direct target subset are diagnostic views. No benchmark dataset, endpoint priority, threshold for desirability, model, formula or later stage has been chosen.
 - **Reconsideration.** Confirm the executed revision, input and return files before interpreting real counts. Review the unit, restrictions and exclusions if coverage is concentrated or the observed losses change the question. No follow-on experiment is automatic.
 
+## Evidence checkpoint · 2026-12-13
+
+The owner reported completion on Kaggle and requested a handoff for a new session. Under [T-02](#t-02), the [verified return](reviews/002-chembl37-results.md) supersedes the pending-run status in the [earlier snapshot](https://github.com/omidiz/molecule/blob/99ab52e0c4cfd89e0ad23678eecf30e46aa7053a/research/RESUME.md). The earlier release validation failure remains documented. Successful run provenance · [code 99ab52e](https://github.com/omidiz/molecule/commit/99ab52e0c4cfd89e0ad23678eecf30e46aa7053a) · [results 7c1b9ee](https://github.com/omidiz/molecule/commit/7c1b9ee48aafe0b4f713dab7afc64a5380070f9a).
+
+The [next session](RESUME.md#prompt-for-a-new-codex-session) starts with joint interpretation within 002.5. Discuss target ambiguity, differential exclusions, concentration and the limits of document counts. Shared IDs leave protocol compatibility and independent evidence unresolved. This records evidence only. T-01, T-02 and W-06 stand. Stage 002 remains open, 003 has not started, and no new run or scientific selection is authorized by this checkpoint.
+
 ## Final scientific decisions
 
 None recorded. Replace this sentence with the first decision when made. The following template can be used for substantive changes.

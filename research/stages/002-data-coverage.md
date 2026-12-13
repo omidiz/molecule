@@ -1,6 +1,6 @@
 # Stage 002 | Empirical data feasibility and coverage analysis
 
-**Opened 2026-12-12 · Active · First ChEMBL 37 audit prepared 2026-12-13**
+**Opened 2026-12-12 · Active · First ChEMBL 37 return verified 2026-12-13 · [Interpretation pending with the owner](../reviews/002-chembl37-results.md)**
 
 [Research home](../README.md) · [Transition decision](../DECISIONS.md#t-01) · [Stage 001](001-desirability.md) · [Source assessment](../reviews/002-source-assessment.md) · [Kaggle workflow](../KAGGLE.md)
 
@@ -17,10 +17,10 @@ How many independent observations could support each proposed claim after checki
 | Part | Question | Deliverable and status |
 |---|---|---|
 | 002.1 · Sources | Which bounded input could answer a meaningful question under its access terms? | [Initial comparison](../reviews/002-source-assessment.md) · Full ChEMBL 37 SQLite release selected for the first check. |
-| 002.2 · Inventory | What is one record, and how many distinct entities and observations are present? | Planned counts by release, form, parent, target, system, assay, study and product where applicable. |
-| 002.3 · Overlap | Which observations can actually be linked? | Planned match counts with explicit denominators, ambiguity and exclusions. |
-| 002.4 · Quality | How many matches retain comparable conditions and independent provenance? | Planned attrition by reason, replicate disagreement, missingness and selection checks. |
-| 002.5 · Interpretation | Which claims have potentially usable references and which remain uncertain? | Planned evidence table for A1–C3, limitations, costs and questions for discussion. |
+| 002.2 · Inventory | What is one record, and how many distinct entities and observations are present? | [First inventory](../../results/v2/002/chembl37-20261213T063753855770Z/coverage.csv) verified for ChEMBL. No cross-source linkage or product inventory. |
+| 002.3 · Overlap | Which observations can actually be linked? | [Form and form–target counts](../../results/v2/002/chembl37-20261213T063753855770Z/overlap.csv) verified in three diagnostic views. |
+| 002.4 · Quality | How many matches retain comparable conditions and independent provenance? | [First screen](../reviews/002-chembl37-results.md#why-records-leave-the-numeric-screen) measured exclusions and unequal repeat values. Protocol and independence checks remain unresolved. |
+| 002.5 · Interpretation | Which claims have potentially usable references and which remain uncertain? | [Initial evidence map](../reviews/002-chembl37-results.md#interpretation-for-discussion) ready for joint interpretation. No subsequent audit agreed. |
 
 These are questions within 002. A returned report does not advance the stage.
 
@@ -72,17 +72,18 @@ How many registered forms have both binding and functional observations, and how
 |---|---|
 | Code | [scripts/v2/audit_chembl.py](../../scripts/v2/audit_chembl.py) on `main`. Capture the executed revision and script hashes in `run.json`. |
 | Kaggle command | The [fixed notebook](../MolCompat-V2.ipynb) invokes `python -u scripts/kaggle_v2.py`. The [entry point](../../scripts/kaggle_v2.py) owns input selection, four workers, validation, publication and recovery. |
-| Resources | Four worker processes, no GPU. Budget 42 GiB free for a fresh download or 6 GiB scratch for a mounted expanded database. Runtime awaits measurement. |
+| Resources | Four worker processes, no GPU. Budget 42 GiB free for a fresh download or 6 GiB scratch for a mounted expanded database. [Measured costs](../reviews/002-chembl37-results.md#resources-observed) include 211.45 seconds of parallel scanning. |
 | Return | One new `results/v2/002/<run-id>/` directory with a manifest, six CSV files and summary. No raw inputs, credentials or per-molecule records. |
 | Earlier observation | The owner's Kaggle screenshot showed [b9a3bc5](https://github.com/omidiz/molecule/commit/b9a3bc57e9455f919b2a9b7a634291dd7d6fafb8), four visible CPUs, a completed synthetic check and 0.25 GiB downloaded. Neither the preview ID nor the smoke ID identifies the real audit. |
-| Later attempt | `chembl37-20261213T060502591480Z` stopped after extraction at the VERSION check. The [correction and retry](../CHEMBL-AUDIT.md#version-check-recovery) preserve the release requirement. Await a verified real run before interpreting any counts. |
+| Failed attempt | `chembl37-20261213T060502591480Z` stopped after extraction at the VERSION check. The [correction and retry](../CHEMBL-AUDIT.md#version-check-recovery) preserved the release requirement. |
+| Verified return | [Run chembl37-20261213T063753855770Z](../../results/v2/002/chembl37-20261213T063753855770Z/) · [code 99ab52e](https://github.com/omidiz/molecule/commit/99ab52e0c4cfd89e0ad23678eecf30e46aa7053a) · [results 7c1b9ee](https://github.com/omidiz/molecule/commit/7c1b9ee48aafe0b4f713dab7afc64a5380070f9a). All eight files verified. |
 
 Check that all expected inputs and tables are present, counts reconcile, joins preserve the declared unit and every reported rate has a denominator. Identify both the executed code commit and the separate result commit. Preserve partial attempts and causes. An interrupted scan cannot establish that an endpoint is absent.
 
 ## Evidence and interpretation
 
-**Prior observation.** The [two V1 exports](../reviews/001-unit-of-analysis.md) illustrate how coverage changes with the question. The [source assessment](../reviews/002-source-assessment.md) uses their published counts to check the proposed reporting logic. No new empirical coverage has been measured.
+**Evidence.** The [source assessment](../reviews/002-source-assessment.md) used V1 exports to illustrate denominator choices. The [new audit](../reviews/002-chembl37-results.md) measures overlap in ChEMBL 37 itself. A shared target ID was present for 161,539 linked forms, 68,150 screened forms and 39,300 direct forms. Only 885 direct targets have any overlap. Shared IDs may still group incomparable observations.
 
 **What could change our view?** If many identity matches vanish after protocol matching, the next discussion should focus on what makes measurements comparable. If evidence concentrates in one source, discuss whether it can support the intended transfer claim. If a directly observed joint outcome exists, reconsider C3 for that setting. An unavailable reference leaves a claim untested.
 
-**Pending interpretation.** Determine how much coverage survives each check and whether a further protocol review would be informative. No stage after 002 has been chosen.
+**Pending interpretation.** Discuss which source of uncertainty matters most to the scientific question. Keep all nine claims open. The next session should interpret the completed return before deciding on any new work. No stage after 002 has been chosen.

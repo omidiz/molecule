@@ -12,18 +12,18 @@ Update this table and the linked stage record whenever the stage changes or resu
 
 | Topic | Status |
 |---|---|
-| Current stage | [002 · Empirical data feasibility and coverage analysis](stages/002-data-coverage.md) · First audit prepared |
-| Latest work | [ChEMBL 37 audit](CHEMBL-AUDIT.md) checks binding and functional coverage on four CPU workers. [T-02](DECISIONS.md#t-02) limits the choice to this audit. |
+| Current stage | [002 · Empirical data feasibility and coverage analysis](stages/002-data-coverage.md) · Active, at joint interpretation within 002.5 |
+| Latest work | [Verified ChEMBL 37 findings](reviews/002-chembl37-results.md) · 161,539 forms share a target ID across assay classes in the broad view. 39,300 share a direct single-protein target after screening. [T-02](DECISIONS.md#t-02) covers this audit only. |
 | Previous stage | [001 closed provisionally](stages/001-desirability.md#decision-after-discussion) by [T-01](DECISIONS.md#t-01). All nine claims remain open with equal standing. |
 | Open question | How many independent observations survive identity, context, measurement, timing and reuse checks for each claim? |
-| Next discussion | Compare form-only and same-target overlap, then interpret changes under the quality checks. All nine scientific paths remain open. |
-| Kaggle | [Fixed two-cell notebook](MolCompat-V2.ipynb) · [Version check corrected after extraction](CHEMBL-AUDIT.md#version-check-recovery). A verified real run is still pending. |
+| Next discussion | What could establish biological comparability and independence beyond shared identifiers? Interpret the evidence with the owner before choosing any further work. All nine claims remain open. |
+| Kaggle | [Eight verified reports](../results/v2/002/chembl37-20261213T063753855770Z/) · [code 99ab52e](https://github.com/omidiz/molecule/commit/99ab52e0c4cfd89e0ad23678eecf30e46aa7053a) · [results 7c1b9ee](https://github.com/omidiz/molecule/commit/7c1b9ee48aafe0b4f713dab7afc64a5380070f9a) · Keep the [two fixed cells](MolCompat-V2.ipynb). No rerun needed. |
 
 ## Where to continue
 
 | Purpose | Document |
 |---|---|
-| Run and interpret the first audit | [Notebook commands and report definitions](CHEMBL-AUDIT.md) · [Stage 002 design](stages/002-data-coverage.md) · [Source assessment](reviews/002-source-assessment.md) |
+| Interpret the completed first audit | [Results and limits](reviews/002-chembl37-results.md) · [Report definitions](CHEMBL-AUDIT.md) · [Stage 002 design](stages/002-data-coverage.md) · [Source assessment](reviews/002-source-assessment.md) |
 | Check what the source documentation can establish | [Data feasibility](reviews/001-data-feasibility.md) and [original brief](DATA-FEASIBILITY.md) |
 | Read the findings together and compare open paths | [Scientific synthesis, conflicts and evidence needed for a first study](reviews/001-synthesis.md) |
 | Revisit the starting point | [000 · Scope and prior evidence](stages/000-scope.md) |

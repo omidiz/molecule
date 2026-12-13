@@ -62,7 +62,7 @@ Keep reproducible logic in the versioned script. The notebook calls that script.
 
 ## Traceable outputs
 
-A possible location for compact outputs is `results/v2/<stage-id>/<run-id>/`. The stage record and script will specify the exact convention. This path has yet to be created. Existing scripts continue to write to their original locations.
+The [first verified return](../results/v2/002/chembl37-20261213T063753855770Z/) uses `results/v2/<stage-id>/<run-id>/`. Read the [verification and interpretation](reviews/002-chembl37-results.md) without rerunning the job. The current launcher reuses this completed audit. For a future approved run, specify its identity and reuse policy in the repository. V1 scripts retain their original locations.
 
 | Information needed for interpretation | Suggested location or format |
 |---|---|

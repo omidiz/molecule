@@ -2,7 +2,7 @@
 
 [Stage 002](stages/002-data-coverage.md) · [Decision](DECISIONS.md#t-02) · [Runner](../scripts/v2/audit_chembl.py) · [Return workflow](KAGGLE.md)
 
-**2026-12-13 · [SQLite version check corrected after a failed attempt](#version-check-recovery).** Count binding (B) and functional (F) observations within one release. Determine how often the same registered form has both classes on the same target, how many forms have several targets, and which records would be lost under explicit quality checks. No target, training set or model is selected.
+**2026-12-13 · [First successful return verified](reviews/002-chembl37-results.md)** · [code 99ab52e](https://github.com/omidiz/molecule/commit/99ab52e0c4cfd89e0ad23678eecf30e46aa7053a) · [results 7c1b9ee](https://github.com/omidiz/molecule/commit/7c1b9ee48aafe0b4f713dab7afc64a5380070f9a). The [earlier validation failure](#version-check-recovery) was resolved. No rerun is pending. This guide describes a binding (B) and functional (F) coverage audit. No target, training set or model is selected.
 
 ## Notebook
 
@@ -14,7 +14,7 @@ The entry point sets four workers and requests the official download. It runs th
 
 ## Live progress
 
-The [fixed notebook](MolCompat-V2.ipynb) already streams lines from the runner. A job launched at [b9a3bc5](https://github.com/omidiz/molecule/commit/b9a3bc57e9455f919b2a9b7a634291dd7d6fafb8) keeps its original logging. Leave it running. The updated [reporter](../scripts/v2/audit_progress.py) applies to future launches after the next checkout update. A completed audit is still reused.
+The [fixed notebook](MolCompat-V2.ipynb) streams lines from the runner. The [reporter](../scripts/v2/audit_progress.py) was introduced after the first observed download at [b9a3bc5](https://github.com/omidiz/molecule/commit/b9a3bc57e9455f919b2a9b7a634291dd7d6fafb8). A completed audit is reused.
 
 During long phases expect one line approximately every ten seconds, even while waiting for the server or a worker. Phase changes and completed units can produce additional lines. Example with illustrative values only.
 
@@ -38,7 +38,7 @@ During long phases expect one line approximately every ten seconds, even while w
 
 - The [EBI release directory](https://ftp.ebi.ac.uk/pub/databases/chembl/ChEMBLdb/releases/chembl_37/) lists the SQLite archive as 5.4G. The [release checksum](https://ftp.ebi.ac.uk/pub/databases/chembl/ChEMBLdb/releases/chembl_37/checksums.txt) is `33c203740555f96067710cdfc1c3c55d890660e5908ec5cbf5817492c290d281`. A partial transfer can resume when the server honors ranges. The verified archive remains cached in the work directory. Only the database member is expanded into a temporary directory.
 - The fresh download check budgets 42 GiB of scratch space including the archive. Extraction checks the actual database member size plus 6 GiB for working files. An attached expanded database only needs the scratch allowance. Choose a sufficient temporary volume with `--work-dir` outside the repository. Do not publish the work directory. Disk use can exceed estimates during sorting.
-- At an illustrative 10 MiB/s the archive transfer alone would take roughly nine minutes. Actual throughput, scan time and peak system memory are unmeasured. Use the dry run to check free space. A failed transfer, time limit or interrupted scan cannot establish missing biological evidence.
+- The [successful audit](reviews/002-chembl37-results.md#resources-observed) took 852.69 seconds, including 640.16 seconds of input preparation and 211.45 seconds of parallel scanning. Actual network throughput and peak system memory remain unknown. An interrupted scan cannot establish missing biological evidence.
 - Four worker processes share a queue. Eight disjoint SQLite row ranges feed indexed local files. Then up to 128 form ranges bring every record of a form together across files. Counts of forms, form–target pairs and repeats are independent of the shard boundaries. SQLite auxiliary threads are disabled. The coordinator merges compact counts. No GPU is used. Network, decompression, verification, sorting, disk I/O and final merging can limit utilization.
 - The manifest records per-process task CPU seconds, their sum divided by wall time for the parallel scan (`average_worker_cores`), maximum individual worker RSS on Linux, partition bytes and elapsed time. RSS includes mapped pages and is not the whole process tree's peak. A tiny smoke test mostly measures process startup.
 
@@ -81,7 +81,7 @@ The owner's log for `chembl37-20261213T060502591480Z` showed 28.387 GiB extracte
 
 The [corrected check](../scripts/v2/chembl_sql.py) requires exactly one database release label matching the whole name and verifies that the version is 37. It ignores unrelated component names and rejects missing, conflicting or wrong database labels. The checksum, schema and four release-total checks still apply. The failed run never reached projection and establishes no coverage counts.
 
-Keep the Kaggle session. Run unchanged cell 1 to update the code, then unchanged cell 2 to start a new attempt. The failed manifest stays local. A cached `chembl_37_sqlite.tar.gz` in the same scratch directory is verified again and reused. The temporary SQLite copy is normally cleaned up on failure, so extraction repeats. After the synthetic test, look for `Skipping download`, then `SQLite release verified` and `Projection` in the real run. Loss of scratch storage requires downloading again. A completed report must still pass remote verification.
+The [successful return](reviews/002-chembl37-results.md#verified-return) supersedes this retry instruction. For a future comparable failure, preserve the session and the failed manifest. After a code correction, cell 1 updates the checkout and cell 2 can start a new attempt. A cached archive in the same scratch directory is verified before reuse. The temporary SQLite copy is normally cleaned up on failure, so extraction repeats. No action is required for the completed run.
 
 ### Publication recovery
 
