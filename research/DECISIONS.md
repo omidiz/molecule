@@ -137,6 +137,10 @@ Within 002.5, the owner requested [a scientific review](reviews/002-comparabilit
 
 The [002.5 discussion](reviews/002-comparison-replication-transfer.md) maps the three questions across all nine claims. A bound on recurrence of the same two forms in two assay documents illustrates the limits of aggregate counts. Document recurrence is neither necessary nor sufficient for independent experimental replication. No publication requirement, scientific priority, new experiment or stage transition was adopted.
 
+## Follow-up design discussion · 2026-12-13
+
+The owner invited discussion of a possible second ChEMBL 37 audit within 002.5. The [options review](reviews/002-chembl37-follow-up-options.md) compares within-assay coverage, additional provenance and exact recurrence. It documents the release schema and the scale of possible comparisons. The suggested scope is provisional. T-02 remains limited to the first audit. No second study, implementation, execution or stage transition was approved.
+
 ## Final scientific decisions
 
 None recorded. Replace this sentence with the first decision when made. The following template can be used for substantive changes.

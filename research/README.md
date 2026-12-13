@@ -13,13 +13,14 @@ Update this table and the linked stage record whenever the stage changes or resu
 | Topic | Status |
 |---|---|
 | Current stage | [002 · Empirical data feasibility and coverage analysis](stages/002-data-coverage.md) · Active, at joint interpretation within 002.5 |
-| Latest work | [Comparison, replication and transfer](reviews/002-comparison-replication-transfer.md) · The same evidence can answer different questions. At most 540 direct targets could have the same two forms and both classes in each of two documents. Independent replication remains unresolved. |
+| Latest work | [Possible second ChEMBL audit](reviews/002-chembl37-follow-up-options.md) · Design discussion at 002.5. The release schema separates assay conditions, activity-level properties and document routes. No new run agreed. |
+| Interpretation | [Comparison, replication and transfer](reviews/002-comparison-replication-transfer.md) · The same evidence can answer different questions. At most 540 direct targets could have the same two forms and both classes in each of two documents. Independent replication remains unresolved. |
 | Evidence limits | [Comparability and independence](reviews/002-comparability-independence.md) · At least 9,473 of 46,845 shared direct pairs have exactly one binding row and one functional row. The number of independent experiments remains unknown. |
 | Coverage | [002.5 interpretation](reviews/002-chembl37-interpretation.md) · Median of four shared forms across 885 direct targets with overlap. At least 32,642 of 46,845 shared pairs have a single assay document ID. Discussion remains open. |
 | First return | [Verified ChEMBL 37 findings](reviews/002-chembl37-results.md) · 161,539 forms share a target ID across assay classes in the broad view. 39,300 share a direct single-protein target after screening. [T-02](DECISIONS.md#t-02) covers this audit only. |
 | Previous stage | [001 closed provisionally](stages/001-desirability.md#decision-after-discussion) by [T-01](DECISIONS.md#t-01). All nine claims remain open with equal standing. |
 | Open question | How many independent observations survive identity, context, measurement, timing and reuse checks for each claim? |
-| Next discussion | What can one well-described source support, and which claims require independent confirmation? All nine claims remain open. |
+| Next discussion | Compare within-assay coverage, added provenance and recurrence of the same comparison. Which populations would each describe? All nine claims remain open. |
 | Kaggle | [Eight verified reports](../results/v2/002/chembl37-20261213T063753855770Z/) · [code 99ab52e](https://github.com/omidiz/molecule/commit/99ab52e0c4cfd89e0ad23678eecf30e46aa7053a) · [results 7c1b9ee](https://github.com/omidiz/molecule/commit/7c1b9ee48aafe0b4f713dab7afc64a5380070f9a) · Keep the [two fixed cells](MolCompat-V2.ipynb). No rerun needed. |
 
 ## Where to continue
