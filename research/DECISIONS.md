@@ -174,6 +174,10 @@ The [discussion of severity and timing](reviews/002-harm-over-time.md) separates
 
 The [evidence review](reviews/002-missing-harm-evidence.md) distinguishes reporting limits, uncertainty after zero events and bounds from incomplete follow-up. The regulatory reporting frequency and illustrative confidence level set no MolCompat threshold. No data source, imputation rule or new experiment has been agreed.
 
+## Interpretation of links across domains within 002.5 · 2026-12-13
+
+The [linkage review](reviews/002-evidence-linkage.md) uses existing T-03 summaries to distinguish target coverage, document overlap and comparison opportunities. Document overlap is an illustrative condition. The review adopts no evidence filter, linkage policy, ranking priority or experiment. The nine claims and thirteen areas remain open.
+
 ## Final scientific decisions
 
 None recorded. Replace this sentence with the first decision when made. The following template can be used for substantive changes.
