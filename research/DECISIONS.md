@@ -154,6 +154,10 @@ The owner invited discussion of a possible second ChEMBL 37 audit within 002.5. 
 
 The owner reported completion. [Verification and joint interpretation](reviews/002-context37-results.md) link the code and result commits and supersede the interrupted download. Of 46,845 shared direct form–target combinations, 40,634 have a single assay document. Local comparisons, documentary recurrence and transfer remain distinct. This is an evidence update within 002.5. No new experiment, scientific selection or stage transition was approved.
 
+## Evidence clarification within T-03 · 2026-12-13
+
+The [source review](reviews/002-pubchem-provenance.md) links assay source 7 to PubChem BioAssays using ChEMBL documentation. The concentration of direct functional rows and the distribution of assays answer different questions. Existing aggregates bound both. No source was removed and no missing relation was reinterpreted. This documentation update leaves the thirteen areas, all nine claims and stage 002 open.
+
 ## Final scientific decisions
 
 None recorded. Replace this sentence with the first decision when made. The following template can be used for substantive changes.
