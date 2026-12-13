@@ -11,6 +11,8 @@ Enable Internet and attach `GITHUB_TOKEN` in Kaggle Secrets with repository cont
 1. Cell 1 clones the public `main` branch to `/kaggle/working/molcompat-v2` or updates it by fast-forward. Stop if the update fails. Preserve pending results and inspect divergence before proceeding.
 2. Cell 2 streams the current job's log. For a new audit the script checks the checkout and secret, previews resources, runs the synthetic test, executes the audit, validates the report and publishes only the eight files for this run. The author and committer use the repository owner's GitHub noreply identity for this commit only. The final confirmation compares every local report with the fetched remote and prints a link.
 
+Read [live phase progress, speed, ETA and job CPU/RAM](CHEMBL-AUDIT.md#live-progress) in the existing cell 2 log. Wait until the current run finishes before updating the checkout. Updates do not change a running Python process.
+
 If publication alone fails, keep the same session and retry cell 2 after addressing the error. A single completed ChEMBL audit in the checkout is reused, including one already returned to GitHub. A pending local commit is retried only when it contains exactly the expected files and directly follows remote `main`. Multiple complete attempts or divergent history require inspection. An interrupted scan requires a fresh attempt. No completed report survives notebook storage loss unless saved or pushed.
 
 For a different approved job, change the repository entry point and its tests, including the result path or run prefix as appropriate. Do not edit the two cells. A successful publication never starts another experiment.

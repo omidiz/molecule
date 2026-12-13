@@ -2,6 +2,7 @@
 
 import hashlib
 import http.client
+import re
 import shutil
 import tarfile
 import time
@@ -26,72 +27,97 @@ def require_space(folder, size):
         )
 
 
-def checksum(path):
+def checksum(path, progress=None):
     with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
+        if progress is None:
+            return hashlib.file_digest(stream, "sha256").hexdigest()
+        progress.begin("SHA-256 " + path.name, path.stat().st_size, "bytes")
+        digest = hashlib.sha256()
+        while block := stream.read(BLOCK):
+            digest.update(block)
+            progress.update(stream.tell())
+        return digest.hexdigest()
 
 
-def fetch(folder, expected):
+def fetch(folder, expected, progress=None):
     """Resume a partial transfer only when the server honors the requested offset."""
     archive = folder / ARCHIVE
     part = archive.with_suffix(".gz.part")
     if archive.exists():
-        if checksum(archive) != expected:
+        if checksum(archive, progress) != expected:
             raise ValueError("Cached archive SHA-256 mismatch. Choose a fresh work directory.")
         return archive, expected
-    if part.exists() and checksum(part) == expected:
+    if part.exists() and checksum(part, progress) == expected:
         part.replace(archive)
         return archive, expected
     for attempt in range(4):
         offset = part.stat().st_size if part.exists() else 0
         request = Request(BASE + ARCHIVE, headers={"Range": f"bytes={offset}-"} if offset else {})
+        if progress:
+            progress.begin(f"Connecting to EMBL-EBI (attempt {attempt + 1}/4)")
         try:
             with urlopen(request, timeout=120) as response:
+                length = int(response.headers.get("Content-Length", 0))
+                total = length or None
                 if response.status == 206:
-                    if not response.headers.get("Content-Range", "").startswith(f"bytes {offset}-"):
+                    match = re.fullmatch(
+                        r"bytes (\d+)-(\d+)/(\d+|\*)", response.headers.get("Content-Range", "")
+                    )
+                    if not match or int(match[1]) != offset or int(match[2]) < offset:
                         raise ValueError("Unexpected download range")
+                    size = int(match[2]) - offset + 1
+                    total = None if match[3] == "*" else int(match[3])
+                    if (length and size != length) or (
+                        total is not None and int(match[2]) >= total
+                    ):
+                        raise ValueError("Inconsistent download range")
+                    length = size
                 elif response.status == 200:
                     offset = 0
                 else:
                     raise ValueError("Unexpected download status")
-                length = int(response.headers.get("Content-Length", 0))
+                if progress:
+                    progress.begin("Download", total, "bytes", offset)
                 with part.open("ab" if offset else "wb") as stream:
                     written = offset
-                    while block := response.read(BLOCK):
+                    while block := response.read(256 * 1024):
                         stream.write(block)
                         written += len(block)
-                        if written // 2**28 != (written - len(block)) // 2**28:
-                            print(f"Downloaded {written / 2**30:.2f} GiB", flush=True)
-                if length and written != offset + length:
+                        if progress:
+                            progress.update(written)
+                if (length and written != offset + length) or (total and written != total):
                     raise OSError("Truncated transfer")
             break
         except (OSError, http.client.IncompleteRead):
             if attempt == 3:
                 raise
             time.sleep(2**attempt)
-    if checksum(part) != expected:
+    if checksum(part, progress) != expected:
         raise ValueError("Archive SHA-256 mismatch. Choose a fresh work directory.")
     part.replace(archive)
     return archive, expected
 
 
-def unpack(archive, folder):
+def unpack(archive, folder, progress):
     """Copy only the regular DB member into a fresh temporary directory."""
     target = folder / DATABASE
+    progress.begin("Reading archive")
     with tarfile.open(archive, mode="r|gz", bufsize=1024**2) as tar:
         for member in tar:
             if member.isfile() and Path(member.name).name == DATABASE:
                 require_space(folder, member.size + SCRATCH)
-                print(f"Expanding {DATABASE} ({member.size / 2**30:.1f} GiB)", flush=True)
+                progress.begin("Extract " + DATABASE, member.size, "bytes")
                 with tar.extractfile(member) as source, target.open("xb") as dest:
-                    shutil.copyfileobj(source, dest, BLOCK)
+                    while block := source.read(BLOCK):
+                        dest.write(block)
+                        progress.update(dest.tell())
                 if target.stat().st_size != member.size:
                     raise ValueError("Incomplete SQLite member")
                 return target
     raise ValueError(f"No regular {DATABASE} member in archive")
 
 
-def prepare(args, work, scratch):
+def prepare(args, work, scratch, progress):
     """Report the digest of the supplied file, or the verified upstream archive."""
     if args.download:
         archive = work / ARCHIVE
@@ -99,19 +125,18 @@ def prepare(args, work, scratch):
         cached = partial.stat().st_size if partial.exists() else 0
         remaining = 0 if archive.exists() else max(0, 6 * 1024**3 - cached)
         require_space(work, 36 * 1024**3 + remaining)
-        path, digest = fetch(work, ARCHIVE_SHA256)
+        path, digest = fetch(work, ARCHIVE_SHA256, progress)
         source = "EBI archive"
     else:
         path = args.db or args.archive
         if not path.is_file():
             raise FileNotFoundError(path)
-        print("Computing input SHA-256", flush=True)
-        digest = checksum(path)
+        digest = checksum(path, progress)
         expected = args.sha256 or (ARCHIVE_SHA256 if args.archive else None)
         if expected and digest != expected:
             raise ValueError("Supplied input SHA-256 mismatch")
         source = "attached SQLite" if args.db else "attached archive"
-    database = path if args.db else unpack(path, scratch)
+    database = path if args.db else unpack(path, scratch, progress)
     require_space(scratch, SCRATCH)
     return database, {
         "source": source,

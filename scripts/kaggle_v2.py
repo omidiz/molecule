@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import kaggle_push_results as publish
+from v2.audit_progress import Progress
 
 ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = "https://github.com/omidiz/molecule.git"
@@ -122,7 +123,16 @@ def main(argv=None):
         audit(*SOURCE, "--run-id", folder.name)
     else:
         print(f"Reusing completed audit {folder}. No new scan.")
-    files = validate(folder)
+    with Progress() as progress:
+        progress.begin("Validate reports")
+        files = validate(folder)
+        progress.begin("Publish or confirm existing reports")
+        send(folder, files, head, upstream, token)
+        progress.begin("Verify eight files on GitHub")
+        verify_remote(folder, files)
+
+
+def send(folder, files, head, upstream, token):
     if head != upstream:
         # Retry only a single results commit on top of current main.
         if (
@@ -141,7 +151,6 @@ def main(argv=None):
             environ={"GITHUB_TOKEN": token},
             message=f"results: ChEMBL 37 coverage audit {folder.name}",
         )
-    verify_remote(folder, files)
 
 
 if __name__ == "__main__":

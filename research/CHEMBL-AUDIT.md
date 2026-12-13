@@ -2,7 +2,7 @@
 
 [Stage 002](stages/002-data-coverage.md) · [Decision](DECISIONS.md#t-02) · [Runner](../scripts/v2/audit_chembl.py) · [Return workflow](KAGGLE.md)
 
-**2026-12-13 · Ready for the first notebook run.** Count binding (B) and functional (F) observations within one release. Determine how often the same registered form has both classes on the same target, how many forms have several targets, and which records would be lost under explicit quality checks. No target, training set or model is selected.
+**2026-12-13 · First download observed on Kaggle.** Count binding (B) and functional (F) observations within one release. Determine how often the same registered form has both classes on the same target, how many forms have several targets, and which records would be lost under explicit quality checks. No target, training set or model is selected.
 
 ## Notebook
 
@@ -11,6 +11,28 @@ Use the [fixed two-cell notebook](MolCompat-V2.ipynb) and [setup instructions](K
 The entry point sets four workers and requests the official download. It runs the resource preview and smoke test before a new scan. It validates the completed files and invokes the push helper separately so that a transfer can be retried without repeating the audit. After a successful remote check the log ends with `RESULTS VERIFIED ON GITHUB` and the result link.
 
 **Alternative inputs.** If the owner approves a mounted input, change `SOURCE` in the entry point, keeping the notebook fixed. The underlying audit accepts `--db` with a complete immutable `chembl_37.db` or `--archive` with a release archive. The original archive digest is pinned. An explicit `--sha256` for a local file refers to that file's bytes. Without an expected digest for an expanded database the hash is recorded for provenance and remains unverified against an external digest.
+
+## Live progress
+
+The [fixed notebook](MolCompat-V2.ipynb) already streams lines from the runner. A job launched at [b9a3bc5](https://github.com/omidiz/molecule/commit/b9a3bc57e9455f919b2a9b7a634291dd7d6fafb8) keeps its original logging. Leave it running. The updated [reporter](../scripts/v2/audit_progress.py) applies to future launches after the next checkout update. A completed audit is still reused.
+
+During long phases expect one line approximately every ten seconds, even while waiting for the server or a worker. Phase changes and completed units can produce additional lines. Example with illustrative values only.
+
+```text
+[00:03:00] Download | 1.500/5.368 GiB | 8.00 MiB/s | [##--------] 27.9% | Phase ETA 00:08:16 | Job CPU 1.2% | RAM 0.04 GiB PSS
+```
+
+- The clock measures elapsed time within the current monitor. The smoke test, audit and publication use separate clocks. Download, SHA-256 and extraction count transferred, hashed and expanded bytes respectively. Live speeds use the latest sampling interval. A completion line uses the phase average. A resumed download counts existing bytes toward progress but excludes them from speed. A full HTTP 200 response restarts from zero.
+- ETA covers the current phase only. Projection and grouping use completed shards and form ranges and their average rate. Unequal work per partition and parallel completion bursts can shift these estimates. Missing size, zero transfer speed and phases without countable units give `--:--:--`. A 100% transfer still requires digest validation.
+- Linux job CPU measures user and system CPU time over the sampling interval divided by elapsed time and visible CPUs. The scope is the reporting process and direct children. Short-lived processes can be missed. RAM is proportional memory (PSS), which apportions shared pages. If unavailable, the RSS sum may double-count shared pages. Inaccessible metrics show `n/a`. Notebook-wide readings can differ. These transient logs do not add a ninth file or change the scientific tables.
+
+## Parallel download assessment
+
+**Observed on 2026-12-13.** For the [official ChEMBL 37 release](https://chembl.gitbook.io/chembl-interface-documentation/downloads), a header-only HTTPS request for `chembl_37_sqlite.tar.gz` reported `Accept-Ranges: bytes`, a length of 5,764,252,857 bytes and ETag `"1579384b9-652ef0cfb83a4"`. A second HEAD with `Range: bytes=0-127` returned HTTP 206 and `Content-Range: bytes 0-127/5764252857`. No archive body was retrieved. Two simultaneous GET requests for ranges 0–394 and 395–789 of the small [checksums text](https://ftp.ebi.ac.uk/pub/databases/chembl/ChEMBLdb/releases/chembl_37/checksums.txt) both returned 206. Joining them reproduced the full 790-byte text exactly.
+
+**Interpretation.** These responses support feasibility on this host. A ranged HEAD is only a server observation. [HTTP range semantics](https://www.rfc-editor.org/rfc/rfc9110.html#section-14.2) apply to GET. The checks do not establish throughput on Kaggle, a concurrency allowance for bulk transfers or a speed gain. No provider recommendation for a ChEMBL connection count was identified in the linked download guide.
+
+**Current behavior.** Retain one resumable connection. Four CPU workers apply to SQL processing. A possible future Kaggle comparison would use one versus two bounded transfers under provider guidance, measure total elapsed time including retries and assembly, require matching validators and exact non-overlapping Content-Range values, and verify the pinned archive digest. Fall back to a single stream if range requests are ignored and back off if throttled. No parallel archive test was scheduled.
 
 ## Costs and execution
 

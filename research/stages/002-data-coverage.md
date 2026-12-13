@@ -74,7 +74,7 @@ How many registered forms have both binding and functional observations, and how
 | Kaggle command | The [fixed notebook](../MolCompat-V2.ipynb) invokes `python -u scripts/kaggle_v2.py`. The [entry point](../../scripts/kaggle_v2.py) owns input selection, four workers, validation, publication and recovery. |
 | Resources | Four worker processes, no GPU. Budget 42 GiB free for a fresh download or 6 GiB scratch for a mounted expanded database. Runtime awaits measurement. |
 | Return | One new `results/v2/002/<run-id>/` directory with a manifest, six CSV files and summary. No raw inputs, credentials or per-molecule records. |
-| Status | Awaiting execution. Run ID, executed revision and result commit are unknown. Offline fixtures provide no empirical evidence. |
+| Status | The owner's Kaggle screenshot showed [b9a3bc5](https://github.com/omidiz/molecule/commit/b9a3bc57e9455f919b2a9b7a634291dd7d6fafb8), four visible CPUs, a completed synthetic check and 0.25 GiB downloaded. Neither the preview ID nor the smoke ID identifies the real audit. Verify the actual manifest and result commit when available. |
 
 Check that all expected inputs and tables are present, counts reconcile, joins preserve the declared unit and every reported rate has a denominator. Identify both the executed code commit and the separate result commit. Preserve partial attempts and causes. An interrupted scan cannot establish that an endpoint is absent.
 

@@ -12,6 +12,8 @@ The owner approved [T-01](DECISIONS.md#t-01) after discussing the [synthesis](re
 
 After the [source assessment](reviews/002-source-assessment.md), the owner approved [T-02](DECISIONS.md#t-02). The [first ChEMBL 37 audit](CHEMBL-AUDIT.md) is prepared for four CPU workers on Kaggle. The [pre-selection handoff](https://github.com/omidiz/molecule/blob/194fc1105f9c8d62dd0c7971fd3f32e73f48c973/research/RESUME.md) preserves the prior question. No real results had returned at this checkpoint. Check `results/v2/002/` and the latest commits before suggesting any execution. The choice of ChEMBL for coverage leaves the training dataset, target, application, scoring method and all nine claims open.
 
+The owner's screenshot subsequently showed a download in progress at `b9a3bc5`. It did not establish completion. Leave that session undisturbed. The [live progress update](CHEMBL-AUDIT.md#live-progress) applies to later launches. The [parallel transfer assessment](CHEMBL-AUDIT.md#parallel-download-assessment) used metadata only. Download concurrency remains one.
+
 On a later visit, check the latest `main` head and [research status](README.md) for changes since this snapshot. Read [AGENTS.md](../AGENTS.md), the [active stage](stages/002-data-coverage.md) and [decision log](DECISIONS.md). Follow later recorded decisions and the owner's current instructions if they supersede this snapshot. The [V1 archive](../HANDOFF.md) contains historical manuscript tasks. Preserve its code, results and history.
 
 ## Research question and original motivation

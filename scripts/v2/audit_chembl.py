@@ -20,6 +20,7 @@ from pathlib import Path
 
 import chembl_input as source
 import chembl_sql as sql
+from audit_progress import Progress
 
 REPO = Path(__file__).resolve().parents[2]
 RESULTS = REPO / "results/v2/002"
@@ -207,7 +208,8 @@ def report(out, path, counts, totals, targets, registry, synthetic):
     (out / "summary.md").write_text("\n".join(summary) + "\n", encoding="utf-8")
 
 
-def scan(path, folder, jobs, meta):
+def scan(path, folder, jobs, meta, progress):
+    progress.begin("Inspect SQLite schema")
     version, low, high = sql.inspect_db(path)
     meta.update(version=version, sqlite=sqlite3.sqlite_version, worker_cpu_seconds={})
     start = time.monotonic()
@@ -224,6 +226,7 @@ def scan(path, folder, jobs, meta):
     ranges = sql.ranges(low, high, 8)
     shards = [folder / f"shard-{i}.sqlite" for i in range(len(ranges))]
     with ProcessPoolExecutor(max_workers=jobs, mp_context=mp.get_context("spawn")) as pool:
+        progress.begin("Projection", len(shards), "shards")
         futures = [
             pool.submit(sql.project, path, shard, bounds)
             for shard, bounds in zip(shards, ranges, strict=True)
@@ -238,17 +241,21 @@ def scan(path, folder, jobs, meta):
             if limits[0] is not None:
                 keys.extend(limits)
             meta["scanned_rows"] = sum(counts[0].values())
-            print(f"Projection {i}/{len(shards)} · {meta['scanned_rows']:,} rows", flush=True)
+            progress.update(i)
+            print(f"Projected {i}/{len(shards)} · {meta['scanned_rows']:,} rows", flush=True)
         meta["partition_bytes"] = sum(p.stat().st_size for p in shards)
         partitions = sql.ranges(min(keys), max(keys), 128) if keys else []
+        progress.begin("Grouping", len(partitions), "ranges")
         pending = [pool.submit(sql.regroup, shards, bounds) for bounds in partitions]
         for i, job in enumerate(as_completed(pending), 1):
             partial, by_target, resource = job.result()
             totals.update(partial)
             targets.update(by_target)
             record(resource)
+            progress.update(i)
             if i % 8 == 0 or i == len(pending):
                 print(f"Grouped {i}/{len(pending)} form ranges", flush=True)
+        progress.begin("Finish inventory")
         registry, resource = reference.result()
         record(resource)
     meta["scan_seconds"] = time.monotonic() - start
@@ -336,24 +343,25 @@ def main(argv=None):
     save()
     try:
         # SQLite spill files live with the other scratch files in worker processes.
-        with tempfile.TemporaryDirectory(dir=work) as tmp:
+        with Progress() as progress, tempfile.TemporaryDirectory(dir=work) as tmp:
             folder = Path(tmp)
             if args.smoke:
                 path = folder / "synthetic.db"
                 smoke_db(path)
             else:
-                path, meta["input"] = source.prepare(args, work, folder)
+                path, meta["input"] = source.prepare(args, work, folder, progress)
             meta["input_seconds"] = time.monotonic() - started
             save()
             old = os.environ.get("SQLITE_TMPDIR")
             os.environ["SQLITE_TMPDIR"] = tmp
             try:
-                result = scan(path, folder, args.jobs, meta)
+                result = scan(path, folder, args.jobs, meta, progress)
             finally:
                 if old is None:
                     os.environ.pop("SQLITE_TMPDIR", None)
                 else:
                     os.environ["SQLITE_TMPDIR"] = old
+            progress.begin("Reconcile totals and write reports")
             if not args.smoke:
                 registry = result[-1]
                 mismatch = {k: registry[k] for k, n in RELEASE.items() if registry[k] != n}
