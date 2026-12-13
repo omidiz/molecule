@@ -170,6 +170,10 @@ The [discussion note](reviews/002-exposure-benefit-harm.md) clarifies when domin
 
 The [discussion of severity and timing](reviews/002-harm-over-time.md) separates a joint event order from a value judgment. The numerical trade-offs depend on illustrative assumptions. No time horizon, severity scale, risk tolerance or new experiment has been agreed. Stage 002 remains open.
 
+## Interpretation of absent and zero event counts within 002.5 · 2026-12-13
+
+The [evidence review](reviews/002-missing-harm-evidence.md) distinguishes reporting limits, uncertainty after zero events and bounds from incomplete follow-up. The regulatory reporting frequency and illustrative confidence level set no MolCompat threshold. No data source, imputation rule or new experiment has been agreed.
+
 ## Final scientific decisions
 
 None recorded. Replace this sentence with the first decision when made. The following template can be used for substantive changes.

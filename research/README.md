@@ -13,7 +13,8 @@ Update this table and the linked stage record whenever the stage changes or resu
 | Topic | Status |
 |---|---|
 | Current stage | [002 · Empirical data feasibility and coverage analysis](stages/002-data-coverage.md) · Active, at joint interpretation within 002.5 |
-| Latest work | [Rare persistent and frequent transient harm](reviews/002-harm-over-time.md) · A joint event can favor one alternative while its expected burden is higher. The examples distinguish risk, timing and value. |
+| Latest work | [Missing and zero adverse event counts](reviews/002-missing-harm-evidence.md) · Reporting rules affect visibility. Which outcomes are missing can determine whether a joint event order is identifiable. |
+| Harm over time | [Rare persistent and frequent transient harm](reviews/002-harm-over-time.md) · A joint event can favor one alternative while its expected burden is higher. The examples distinguish risk, timing and value. |
 | Exposure review | [Exposure, benefit and harm](reviews/002-exposure-benefit-harm.md) · Worked examples show why equal exposure area can hide opposite response orders and why better separate rates can leave joint outcomes unresolved. |
 | Measurement review | [Measurement meaning and bounds on local comparisons](reviews/002-measurement-meaning.md) · At least 28,555 of 46,845 shared direct combinations have a comparator in each class. The comparator can differ across classes. |
 | Source review | [PubChem provenance and blank relations](reviews/002-pubchem-provenance.md) · Source 7 contributes 69.88% of direct functional activity rows. At least 11,597 of 14,596 direct functional assays with local comparisons come from other sources. |
@@ -24,7 +25,7 @@ Update this table and the linked stage record whenever the stage changes or resu
 | First return | [Verified ChEMBL 37 findings](reviews/002-chembl37-results.md) · 161,539 forms share a target ID across assay classes in the broad view. 39,300 share a direct single-protein target after screening. [T-02](DECISIONS.md#t-02) covers this audit only. |
 | Previous stage | [001 closed provisionally](stages/001-desirability.md#decision-after-discussion) by [T-01](DECISIONS.md#t-01). All nine claims remain open with equal standing. |
 | Open question | How many independent observations survive identity, context, measurement, timing and reuse checks for each claim? |
-| Next discussion | What evidence distinguishes an unreported event, zero observed events and unknown recovery after follow-up ends? What still depends on preferences? |
+| Next discussion | What could separate group totals, a table retaining unknown outcomes or a directly reported joint event establish for the same use? |
 | Kaggle | [First return](../results/v2/002/chembl37-20261213T063753855770Z/) · [Second return](../results/v2/002/context37-20261213T172347132986Z/) · [code 04e812a](https://github.com/omidiz/molecule/commit/04e812ae635a241c0e7131e0279cebf7edd6fa54) · [results cad108e](https://github.com/omidiz/molecule/commit/cad108e74af1a82c093e0d16f607e280c837bcaa) · Keep the [two fixed cells](MolCompat-V2.ipynb). Neither audit needs a rerun. |
 
 ## Where to continue
