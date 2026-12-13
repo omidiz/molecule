@@ -12,18 +12,18 @@ Update this table and the linked stage record whenever the stage changes or resu
 
 | Topic | Status |
 |---|---|
-| Current stage | [002 · Empirical data feasibility and coverage analysis](stages/002-data-coverage.md) · Active, design in progress |
-| Latest work | [002.1 · Source assessment](reviews/002-source-assessment.md) compares candidate questions and checks how the denominator changes reported coverage using published V1 counts. |
+| Current stage | [002 · Empirical data feasibility and coverage analysis](stages/002-data-coverage.md) · First audit prepared |
+| Latest work | [ChEMBL 37 audit](CHEMBL-AUDIT.md) checks binding and functional coverage on four CPU workers. [T-02](DECISIONS.md#t-02) limits the choice to this audit. |
 | Previous stage | [001 closed provisionally](stages/001-desirability.md#decision-after-discussion) by [T-01](DECISIONS.md#t-01). All nine claims remain open with equal standing. |
 | Open question | How many independent observations survive identity, context, measurement, timing and reuse checks for each claim? |
-| Next discussion | Which bounded input and coverage question should the first audit address? No dataset or scoring method has been selected. |
-| Kaggle | No V2 command, run or result yet. Actual source intersections remain unknown. |
+| Next discussion | Compare form-only and same-target overlap, then interpret changes under the quality checks. All nine scientific paths remain open. |
+| Kaggle | [Notebook instructions](CHEMBL-AUDIT.md#notebook) · Awaiting real execution. No measured ChEMBL overlap yet. |
 
 ## Where to continue
 
 | Purpose | Document |
 |---|---|
-| Compare possible first audits | [Stage 002 design](stages/002-data-coverage.md) and [source assessment](reviews/002-source-assessment.md) |
+| Run and interpret the first audit | [Notebook commands and report definitions](CHEMBL-AUDIT.md) · [Stage 002 design](stages/002-data-coverage.md) · [Source assessment](reviews/002-source-assessment.md) |
 | Check what the source documentation can establish | [Data feasibility](reviews/001-data-feasibility.md) and [original brief](DATA-FEASIBILITY.md) |
 | Read the findings together and compare open paths | [Scientific synthesis, conflicts and evidence needed for a first study](reviews/001-synthesis.md) |
 | Revisit the starting point | [000 · Scope and prior evidence](stages/000-scope.md) |

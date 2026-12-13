@@ -106,6 +106,15 @@ The owner requested the [documentation review](reviews/001-data-feasibility.md) 
 - **Scope and revision.** No source, model, formula, feature set, threshold or Kaggle run was selected. V1 and the earlier reviews remain historical evidence. Revisit 001 if the application, available observations or interpretation changes. Interpret coverage before choosing any later stage.
 - **Next discussion.** Compare [candidate audit questions](reviews/002-source-assessment.md). Agree on a bounded input and permitted outputs before defining a run.
 
+### T-02
+
+**2026-12-13 · ChEMBL 37 as the first audit input · Approved by the owner**
+
+- **Scope.** Within [stage 002](stages/002-data-coverage.md), inspect the full SQLite release for binding and functional coverage, including overlap on a common target, missing fields, repeat groups and sensitivity to quality checks. Use four CPU workers on Kaggle. The [runner and interpretation guide](CHEMBL-AUDIT.md) records the implementation.
+- **Reason.** A single release can reveal how much apparent overlap changes with the unit of analysis and target mapping. Step 5 reused this release, so overlap with V1 remains possible. The [other proposed checks](reviews/002-source-assessment.md) of functional systems and joint clinical outcomes remain available.
+- **Limits.** The source choice applies only to this descriptive audit. The numerical screen and direct target subset are diagnostic views. No benchmark dataset, endpoint priority, threshold for desirability, model, formula or later stage has been chosen.
+- **Reconsideration.** Confirm the executed revision, input and return files before interpreting real counts. Review the unit, restrictions and exclusions if coverage is concentrated or the observed losses change the question. No follow-on experiment is automatic.
+
 ## Final scientific decisions
 
 None recorded. Replace this sentence with the first decision when made. The following template can be used for substantive changes.

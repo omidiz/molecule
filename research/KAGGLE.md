@@ -2,7 +2,7 @@
 
 [Current status](README.md) · [Architecture](ARCHITECTURE.md) · [Stage record](stages/TEMPLATE.md)
 
-**Starting V2 requires no command.** The current scripts belong to V1. Each future experiment will have a command in its stage record once the question is selected and the script is ready. There is currently no `--stage v2` option.
+**V2 stage 002** uses the [standalone ChEMBL 37 audit](CHEMBL-AUDIT.md#notebook) with four CPU workers. The existing `kaggle_run.py` commands remain V1 only. There is no `--stage v2` option.
 
 ## Responsibilities
 

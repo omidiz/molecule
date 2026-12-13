@@ -1,6 +1,6 @@
 # Resume MolCompat V2 in Codex
 
-**Handoff dated 2026-12-12 · [omidiz/molecule](https://github.com/omidiz/molecule) · branch `main`**
+**Handoff dated 2026-12-13 · [omidiz/molecule](https://github.com/omidiz/molecule) · branch `main`**
 
 [Copy the start prompt](#prompt-for-a-new-codex-session) · [Current status](README.md) · [Data feasibility findings](reviews/001-data-feasibility.md)
 
@@ -10,7 +10,7 @@ The owner wants to continue this research across sessions. Speak Persian (Farsi)
 
 The owner approved [T-01](DECISIONS.md#t-01) after discussing the [synthesis](reviews/001-synthesis.md) and [data feasibility review](reviews/001-data-feasibility.md). **Stage 001 closed with a provisional conclusion. Stage 002 is active.** The [previous handoff](https://github.com/omidiz/molecule/blob/4903d09040f6467b89827885c953460fe363d941/research/RESUME.md) records the position before that decision.
 
-Resume at [002.1 · Source assessment](reviews/002-source-assessment.md). The design distinguishes identity matches, comparable measurements and independent evidence. The denominator example uses published V1 counts. No new empirical coverage has been measured. Discuss the first bounded audit question and input. No dataset, biological target, application, score, feature set, formula or later stage has been selected. No Kaggle run is queued.
+After the [source assessment](reviews/002-source-assessment.md), the owner approved [T-02](DECISIONS.md#t-02). The [first ChEMBL 37 audit](CHEMBL-AUDIT.md) is prepared for four CPU workers on Kaggle. The [pre-selection handoff](https://github.com/omidiz/molecule/blob/194fc1105f9c8d62dd0c7971fd3f32e73f48c973/research/RESUME.md) preserves the prior question. No real results had returned at this checkpoint. Check `results/v2/002/` and the latest commits before suggesting any execution. The choice of ChEMBL for coverage leaves the training dataset, target, application, scoring method and all nine claims open.
 
 On a later visit, check the latest `main` head and [research status](README.md) for changes since this snapshot. Read [AGENTS.md](../AGENTS.md), the [active stage](stages/002-data-coverage.md) and [decision log](DECISIONS.md). Follow later recorded decisions and the owner's current instructions if they supersede this snapshot. The [V1 archive](../HANDOFF.md) contains historical manuscript tasks. Preserve its code, results and history.
 
@@ -37,7 +37,7 @@ All three meanings of desirability have equal standing. A is binding, B is the d
 
 - Use Codex for documentation review, script changes, small offline checks and interpretation of compact reports. Use GitHub to record evidence, assumptions, diagrams, decisions and their revisions.
 - Use the owner's GitHub-connected Kaggle notebook for dataset and model downloads, preparation, feature extraction, fitting, benchmarks and expensive work. The notebook reads versioned scripts and sends compact results back to GitHub. Verify both the executed code revision and the result commit before interpreting a run.
-- Existing commands, including `--stage all`, belong to V1. No V2 run command exists at this checkpoint. Keep credentials, raw datasets and model weights out of commits.
+- Existing `kaggle_run.py` commands, including `--stage all`, belong to V1. Use the [standalone V2 script](../scripts/v2/audit_chembl.py) for this audit. Keep credentials, raw datasets and model weights out of commits.
 - After each review, separate observations, implications, limitations and unresolved choices. Update the [research index](README.md), stage record and [decision log](DECISIONS.md) where applicable. Keep this snapshot dated and link a replacement if the resume point changes.
 
 ## Prompt for a new Codex session
@@ -47,5 +47,5 @@ The [previous prompt](https://github.com/omidiz/molecule/blob/4903d09040f6467b89
 ```text
 Continue MolCompat V2 in omidiz/molecule on the latest main branch. Speak Persian with me and use English for everything on GitHub. Check for newer decisions first. Read AGENTS.md, research/README.md, research/RESUME.md, research/DECISIONS.md, research/stages/002-data-coverage.md, research/reviews/002-source-assessment.md and research/KAGGLE.md. Review the stage 001 conclusion, synthesis and data feasibility findings.
 
-If T-01 remains current, resume stage 002.1. Compare the candidate audit questions and help me decide what input, population, evidence and permitted outputs would make the first check useful. Keep A1 through C3 open. Do not select a dataset or scientific method without agreement. Keep all downloads and real runs on Kaggle. Preserve V1 and interpret findings before any further stage change.
+If T-02 remains current, read research/CHEMBL-AUDIT.md and check for returned stage 002 results. Verify the input, executed revision, result commit, completion status, all eight files and count reconciliation. Interpret overlap and losses in Persian before deciding anything further. If no results have returned, check for a pending or failed push before repeating an audit. Keep A1 through C3 open and preserve V1. Keep all data downloads and real runs on Kaggle.
 ```

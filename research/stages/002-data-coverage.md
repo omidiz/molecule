@@ -1,6 +1,6 @@
 # Stage 002 | Empirical data feasibility and coverage analysis
 
-**Opened 2026-12-12 · Active · 002.1 source assessment and audit design**
+**Opened 2026-12-12 · Active · First ChEMBL 37 audit prepared 2026-12-13**
 
 [Research home](../README.md) · [Transition decision](../DECISIONS.md#t-01) · [Stage 001](001-desirability.md) · [Source assessment](../reviews/002-source-assessment.md) · [Kaggle workflow](../KAGGLE.md)
 
@@ -10,13 +10,13 @@ How many independent observations could support each proposed claim after checki
 
 [Stage 001](../reviews/001-synthesis.md) distinguished nine claims. The [documentation review](../reviews/001-data-feasibility.md) found potential references across thirteen scientific areas. A large catalog can still yield few comparable cases. We will distinguish the availability of a field, the presence of a value and its suitability for an independent comparison.
 
-**Scope.** The owner approved the stage transition and design work. All nine paths remain open. No source, target, application, feature, score, threshold or model has been chosen. This stage concerns evidence coverage. It excludes training, scoring, model weights and expensive feature extraction. No Kaggle run has been defined or requested.
+**Scope.** The owner approved [ChEMBL 37 for the initial coverage audit](../DECISIONS.md#t-02). All nine paths remain open. No training dataset, target, application, feature, score, threshold for desirability or model has been chosen. The audit excludes training, scoring, model weights and expensive feature extraction.
 
 ## Work within this stage
 
 | Part | Question | Deliverable and status |
 |---|---|---|
-| 002.1 · Sources | Which bounded input could answer a meaningful question under its access terms? | [Initial comparison and proposed input checks](../reviews/002-source-assessment.md). Exact input and scope await discussion. |
+| 002.1 · Sources | Which bounded input could answer a meaningful question under its access terms? | [Initial comparison](../reviews/002-source-assessment.md) · Full ChEMBL 37 SQLite release selected for the first check. |
 | 002.2 · Inventory | What is one record, and how many distinct entities and observations are present? | Planned counts by release, form, parent, target, system, assay, study and product where applicable. |
 | 002.3 · Overlap | Which observations can actually be linked? | Planned match counts with explicit denominators, ambiguity and exclusions. |
 | 002.4 · Quality | How many matches retain comparable conditions and independent provenance? | Planned attrition by reason, replicate disagreement, missingness and selection checks. |
@@ -64,11 +64,17 @@ flowchart TD
 
 Report an unexamined claim as **not assessed**. A measured zero requires a defined eligible population and a completed check. If a necessary field is unavailable, state which inference remains blocked. Never require complete data in all thirteen areas for a claim that needs only a subset.
 
-## Future Kaggle work
+## First Kaggle audit
 
-Before a run, record the agreed question, release, rights for notebook processing and compact reporting, input scope, expected cost, script revision, command and resource limits here. Use the [Kaggle guide](../KAGGLE.md). No V1 command runs this audit.
+How many registered forms have both binding and functional observations, and how many still have both for a single target? Compare broad linkage, a numeric screen and direct single-protein assignments. Count repeated values and reasons for exclusion. The [run guide](../CHEMBL-AUDIT.md) defines the eight output files, access terms, expected costs and limits.
 
-Proposed compact returns under `results/v2/002/<run-id>/` are a run manifest, an aggregate coverage table, an exclusions table and a short interpretation note. Exact files depend on the input agreement. Include code revision, options, source versions, processed and failed counts, elapsed time, memory, storage and completion status. Keep raw records, sensitive identifiers and secrets off GitHub.
+| Item | First attempt |
+|---|---|
+| Code | [scripts/v2/audit_chembl.py](../../scripts/v2/audit_chembl.py) on `main`. Capture the executed revision and script hashes in `run.json`. |
+| Kaggle command | `python -u scripts/v2/audit_chembl.py --download --jobs 4 --push` after the [notebook checks](../CHEMBL-AUDIT.md#notebook). Attached input options are available. |
+| Resources | Four worker processes, no GPU. Budget 42 GiB free for a fresh download or 6 GiB scratch for a mounted expanded database. Runtime awaits measurement. |
+| Return | One new `results/v2/002/<run-id>/` directory with a manifest, six CSV files and summary. No raw inputs, credentials or per-molecule records. |
+| Status | Awaiting execution. Run ID, executed revision and result commit are unknown. Offline fixtures provide no empirical evidence. |
 
 Check that all expected inputs and tables are present, counts reconcile, joins preserve the declared unit and every reported rate has a denominator. Identify both the executed code commit and the separate result commit. Preserve partial attempts and causes. An interrupted scan cannot establish that an endpoint is absent.
 
@@ -78,4 +84,4 @@ Check that all expected inputs and tables are present, counts reconcile, joins p
 
 **What could change our view?** If many identity matches vanish after protocol matching, the next discussion should focus on what makes measurements comparable. If evidence concentrates in one source, discuss whether it can support the intended transfer claim. If a directly observed joint outcome exists, reconsider C3 for that setting. An unavailable reference leaves a claim untested.
 
-**Pending discussion.** Which limited question and input should the first audit address? No stage after 002 has been chosen.
+**Pending interpretation.** Determine how much coverage survives each check and whether a further protocol review would be informative. No stage after 002 has been chosen.

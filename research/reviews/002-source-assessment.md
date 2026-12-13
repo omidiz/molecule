@@ -2,7 +2,7 @@
 
 [Stage 002](../stages/002-data-coverage.md) · [Decision](../DECISIONS.md#t-01) · [Source documentation](001-data-feasibility.md#source-inventory) · [Access and reuse](001-data-feasibility.md#access-and-reuse)
 
-**2026-12-12 · Initial assessment for discussion.** This note uses the documentation reviewed in stage 001 and previously published V1 counts. It does not report a new scan. The options address different uncertainties. None is selected.
+**2026-12-12 · Initial assessment for discussion.** This note uses the documentation reviewed in stage 001 and previously published V1 counts. It does not report a new scan. The options address different uncertainties. The subsequent [T-02 decision](../DECISIONS.md#t-02) selects the [ChEMBL 37 coverage check](../CHEMBL-AUDIT.md) for the first audit only.
 
 ## A check on the reporting design
 
