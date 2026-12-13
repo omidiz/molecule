@@ -1,0 +1,50 @@
+{
+  "audit": "context37",
+  "average_worker_cores": 2.9099492730257652,
+  "branch": "main",
+  "code_commit": "04e812ae635a241c0e7131e0279cebf7edd6fa54",
+  "elapsed_seconds": 2115.9183149240002,
+  "input": {
+    "bytes": 5764252857,
+    "database_bytes": 30480314368,
+    "sha256": "33c203740555f96067710cdfc1c3c55d890660e5908ec5cbf5817492c290d281",
+    "source": "EBI archive",
+    "verified_digest": true
+  },
+  "input_seconds": 1756.261754825,
+  "jobs": 4,
+  "max_single_worker_rss_kib": 484144,
+  "outputs": {
+    "assay_coverage.csv": "50d2077a971378d4c0dba0aa5bd4435847409df7fbc641ec6de49f42cc095d42",
+    "context.csv": "12160946e5d459163dbd9e2a6b0fd9ec664683850cf4d6a624312be3d843b2ac",
+    "metadata.csv": "a17d873a55c214b93f0b20ff5be7a4bf1dcc17a4226938df6e8c9d8287ce21f4",
+    "provenance.csv": "c5faf22248a34e1851bad4b3e2bc50593321674a3efdf22c1397bd7b7e9d1439",
+    "relations.csv": "d955b5e80d3bf33048f8a9704732e91c50a156257fec6bf9c5a89db43d87f48d",
+    "sources.csv": "493797ee61db490ea7623bde46c1b26748f2bb060eb19c5bf508dabb96b64c70",
+    "summary.md": "327ac09635390dcc70eb0653e3fa9307a62757219c4930899fbb2bd84d7159fa"
+  },
+  "python": "3.13.18",
+  "run_id": "context37-20261213T172347132986Z",
+  "scan_seconds": 358.617447311,
+  "scanned_bf_rows": 21540378,
+  "scripts": {
+    "audit_chembl.py": "7aaa9337a1b3e7e94fc853c3cbb37b4ec3352a040e534364c74b2cb7fd5ec366",
+    "audit_progress.py": "0a8ab354d430731c3c2f540c4e76d2c8504e8c77068222989789c26786823412",
+    "chembl_input.py": "463d56b2070582aab16585b04aa75b286d0c18074f0ded5d285b3a8263beb5b2",
+    "chembl_sql.py": "db0253b260de2a3abe60251bd9d052ccb1f6a3c4f8b713ac98163ca5f4696494",
+    "context_audit.py": "9b9214bee766fb5bf016bff0fc0e59e4ef82b250efb3fcc31c0d3cd675644ec9",
+    "context_sql.py": "efe856bb495bf58d1b736093a4f0455b348672652a8863a6a0f6ddd0d78c5386"
+  },
+  "sqlite": "3.45.1",
+  "started_utc": "2026-12-13T17:23:47.286421+00:00",
+  "status": "complete",
+  "synthetic": false,
+  "version": "ChEMBL_37",
+  "visible_cpus": 4,
+  "worker_cpu_seconds": {
+    "77": 263.24635071200004,
+    "80": 252.720870754,
+    "81": 287.77920836699997,
+    "82": 239.812150264
+  }
+}
