@@ -37,7 +37,7 @@ All three meanings of desirability have equal standing. A is binding, B is the d
 
 - Use Codex for documentation review, script changes, small offline checks and interpretation of compact reports. Use GitHub to record evidence, assumptions, diagrams, decisions and their revisions.
 - Use the owner's GitHub-connected Kaggle notebook for dataset and model downloads, preparation, feature extraction, fitting, benchmarks and expensive work. The notebook reads versioned scripts and sends compact results back to GitHub. Verify both the executed code revision and the result commit before interpreting a run.
-- Existing `kaggle_run.py` commands, including `--stage all`, belong to V1. Use the [standalone V2 script](../scripts/v2/audit_chembl.py) for this audit. Keep credentials, raw datasets and model weights out of commits.
+- Keep the [two Kaggle cells](MolCompat-V2.ipynb) fixed under [W-06](DECISIONS.md#notebook-agreement--2026-12-13). Update [scripts/kaggle_v2.py](../scripts/kaggle_v2.py) and its called scripts for agreed work. See the [retry procedure](KAGGLE.md#fixed-v2-notebook) before repeating a computation. Existing `kaggle_run.py` commands belong to V1. Keep credentials, raw datasets and model weights out of commits.
 - After each review, separate observations, implications, limitations and unresolved choices. Update the [research index](README.md), stage record and [decision log](DECISIONS.md) where applicable. Keep this snapshot dated and link a replacement if the resume point changes.
 
 ## Prompt for a new Codex session

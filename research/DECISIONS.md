@@ -16,6 +16,10 @@ The project owner requested these working arrangements. [Stage 000](stages/000-s
 | W-04 | Allow revision at any time. | Preserve the history and document why a change matters for earlier evidence. |
 | W-05 | Write all GitHub content in English. | The owner requested this for existing and future contributions. The translation preserves the evidence and leaves the scientific choices open. |
 
+## Notebook agreement · 2026-12-13
+
+**W-06 · Fixed Kaggle cells.** The owner requested a short, stable notebook. The [two cells](MolCompat-V2.ipynb) update the checkout and launch [one repository script](../scripts/kaggle_v2.py). Keep job changes, validation, publication and retry behavior in GitHub. The [workflow](KAGGLE.md#fixed-v2-notebook) preserves pending results. This implements W-03 and leaves the scientific scope unchanged.
+
 ## Options raised so far
 
 These topics are open for discussion. Their order carries no priority. Options may be removed or added.

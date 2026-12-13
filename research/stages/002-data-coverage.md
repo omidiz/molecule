@@ -71,7 +71,7 @@ How many registered forms have both binding and functional observations, and how
 | Item | First attempt |
 |---|---|
 | Code | [scripts/v2/audit_chembl.py](../../scripts/v2/audit_chembl.py) on `main`. Capture the executed revision and script hashes in `run.json`. |
-| Kaggle command | `python -u scripts/v2/audit_chembl.py --download --jobs 4 --push` after the [notebook checks](../CHEMBL-AUDIT.md#notebook). Attached input options are available. |
+| Kaggle command | The [fixed notebook](../MolCompat-V2.ipynb) invokes `python -u scripts/kaggle_v2.py`. The [entry point](../../scripts/kaggle_v2.py) owns input selection, four workers, validation, publication and recovery. |
 | Resources | Four worker processes, no GPU. Budget 42 GiB free for a fresh download or 6 GiB scratch for a mounted expanded database. Runtime awaits measurement. |
 | Return | One new `results/v2/002/<run-id>/` directory with a manifest, six CSV files and summary. No raw inputs, credentials or per-molecule records. |
 | Status | Awaiting execution. Run ID, executed revision and result commit are unknown. Offline fixtures provide no empirical evidence. |

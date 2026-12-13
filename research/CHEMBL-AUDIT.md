@@ -6,33 +6,11 @@
 
 ## Notebook
 
-Use the repository root on the checked-out `main` branch. Preserve any pending local results before updating. This standalone runner uses Python 3.11+ and the standard library. No package install, accelerator or V1 command is needed. First check the branch, working tree, temporary disk and a tiny synthetic end-to-end run.
+Use the [fixed two-cell notebook](MolCompat-V2.ipynb) and [setup instructions](KAGGLE.md#fixed-v2-notebook). Cell 1 updates the repository. Cell 2 runs [scripts/kaggle_v2.py](../scripts/kaggle_v2.py). Use Python 3.11+ with Kaggle Secrets and Internet enabled. No package install, accelerator or V1 command is needed.
 
-```python
-import subprocess
-import sys
+The entry point sets four workers and requests the official download. It runs the resource preview and smoke test before a new scan. It validates the completed files and invokes the push helper separately so that a transfer can be retried without repeating the audit. After a successful remote check the log ends with `RESULTS VERIFIED ON GITHUB` and the result link.
 
-
-def checked(*args):
-    subprocess.run(args, check=True)
-
-
-checked("git", "branch", "--show-current")
-checked("git", "status", "--short")
-checked("git", "pull", "--ff-only", "origin", "main")
-checked("git", "rev-parse", "HEAD")
-audit = [sys.executable, "-u", "scripts/v2/audit_chembl.py", "--jobs", "4"]
-checked(*audit, "--download", "--dry-run")
-checked(*audit, "--smoke")
-```
-
-With internet enabled and enough space, the following cell retrieves the official archive, verifies its SHA-256, runs the audit and returns only this run's compact results. Attach `GITHUB_TOKEN` through Kaggle Secrets. Omit `--push` to inspect the results before any transfer. If Git has no identity, supply `--author-name` and `--author-email` together with the owner's preferred commit identity.
-
-```python
-checked(*audit, "--download", "--push")
-```
-
-**Alternative inputs.** Choose one source per execution. Substitute `"--db", str(db_path)` for `"--download"` to read an existing complete, immutable `chembl_37.db` under Kaggle Inputs. Use `"--archive", str(archive_path)` for an attached release archive. Set the path variable to the actual attached file. The original archive digest is pinned. An explicit `--sha256` for a local file refers to that file's bytes. Without an expected digest for an expanded database the hash is recorded for provenance and remains unverified against an external digest.
+**Alternative inputs.** If the owner approves a mounted input, change `SOURCE` in the entry point, keeping the notebook fixed. The underlying audit accepts `--db` with a complete immutable `chembl_37.db` or `--archive` with a release archive. The original archive digest is pinned. An explicit `--sha256` for a local file refers to that file's bytes. Without an expected digest for an expanded database the hash is recorded for provenance and remains unverified against an external digest.
 
 ## Costs and execution
 
@@ -75,4 +53,4 @@ Repeat groups share class, form, target, assay, endpoint and units among screene
 
 ## Recovery
 
-If a push fails, keep the completed directory. Check `git status --short`, `git log -1 --oneline` and the remote before retrying. For uncommitted results use the [push helper](../scripts/kaggle_push_results.py) with `--results results/v2/002/<run-id> --no-artifacts --dry-run` and inspect the file list. Remove `--dry-run` only for the intended transfer. If a local result commit already exists, recover that commit instead of running the audit again. A successful push still requires verification of all eight files and a separate interpretation.
+If only publication failed, keep the session and completed directory. After fixing the cause, retry cell 2. See [recovery conditions](KAGGLE.md#fixed-v2-notebook). If automatic recovery stops, inspect `git status --short --branch`, `git log -1 --oneline` and remote history. Avoid repeating a completed audit or overwriting local work. Verified results still require a separate interpretation.

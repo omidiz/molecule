@@ -2,7 +2,18 @@
 
 [Current status](README.md) · [Architecture](ARCHITECTURE.md) · [Stage record](stages/TEMPLATE.md)
 
-**V2 stage 002** uses the [standalone ChEMBL 37 audit](CHEMBL-AUDIT.md#notebook) with four CPU workers. The existing `kaggle_run.py` commands remain V1 only. There is no `--stage v2` option.
+**V2 uses two fixed cells.** Import [MolCompat-V2.ipynb](MolCompat-V2.ipynb) once. Run the same cells in order after each approved script change. Keep the experiment, inputs, resource choices, author identity and publication logic in [scripts/kaggle_v2.py](../scripts/kaggle_v2.py) and the scripts it calls. The current [ChEMBL 37 audit](CHEMBL-AUDIT.md#notebook) uses four CPU workers. Existing `kaggle_run.py` commands remain V1 only.
+
+## Fixed V2 notebook
+
+Enable Internet and attach `GITHUB_TOKEN` in Kaggle Secrets with repository contents read and write access. The public checkout does not require the token. Never copy a token into a cell. Keep existing V1 work in its original checkout.
+
+1. Cell 1 clones the public `main` branch to `/kaggle/working/molcompat-v2` or updates it by fast-forward. Stop if the update fails. Preserve pending results and inspect divergence before proceeding.
+2. Cell 2 streams the current job's log. For a new audit the script checks the checkout and secret, previews resources, runs the synthetic test, executes the audit, validates the report and publishes only the eight files for this run. The author and committer use the repository owner's GitHub noreply identity for this commit only. The final confirmation compares every local report with the fetched remote and prints a link.
+
+If publication alone fails, keep the same session and retry cell 2 after addressing the error. A single completed ChEMBL audit in the checkout is reused, including one already returned to GitHub. A pending local commit is retried only when it contains exactly the expected files and directly follows remote `main`. Multiple complete attempts or divergent history require inspection. An interrupted scan requires a fresh attempt. No completed report survives notebook storage loss unless saved or pushed.
+
+For a different approved job, change the repository entry point and its tests, including the result path or run prefix as appropriate. Do not edit the two cells. A successful publication never starts another experiment.
 
 ## Responsibilities
 
