@@ -166,6 +166,10 @@ The [measurement review](reviews/002-measurement-meaning.md) derives form-level 
 
 The [discussion note](reviews/002-exposure-benefit-harm.md) clarifies when dominance on separate outcomes would resolve a preference and when missing joint information can reverse an order. The examples establish no criterion, aggregation rule or new experiment. The scope of T-03 is unchanged.
 
+## Interpretation of rare and persistent harm within 002.5 · 2026-12-13
+
+The [discussion of severity and timing](reviews/002-harm-over-time.md) separates a joint event order from a value judgment. The numerical trade-offs depend on illustrative assumptions. No time horizon, severity scale, risk tolerance or new experiment has been agreed. Stage 002 remains open.
+
 ## Final scientific decisions
 
 None recorded. Replace this sentence with the first decision when made. The following template can be used for substantive changes.
