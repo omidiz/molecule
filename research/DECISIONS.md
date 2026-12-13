@@ -133,6 +133,10 @@ The [002.5 review](reviews/002-chembl37-interpretation.md) derives concentration
 
 Within 002.5, the owner requested [a scientific review](reviews/002-comparability-independence.md) before considering further work. The current aggregates impose lower bounds on pairs with only one row per class. These bounds cannot establish independent experimental replication. The review distinguishes within-source comparisons, replication and transfer. No eligibility rule, study, outcome priority or stage transition was adopted.
 
+## Comparison, replication and transfer · 2026-12-13
+
+The [002.5 discussion](reviews/002-comparison-replication-transfer.md) maps the three questions across all nine claims. A bound on recurrence of the same two forms in two assay documents illustrates the limits of aggregate counts. Document recurrence is neither necessary nor sufficient for independent experimental replication. No publication requirement, scientific priority, new experiment or stage transition was adopted.
+
 ## Final scientific decisions
 
 None recorded. Replace this sentence with the first decision when made. The following template can be used for substantive changes.
