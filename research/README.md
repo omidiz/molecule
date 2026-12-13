@@ -17,7 +17,7 @@ Update this table and the linked stage record whenever the stage changes or resu
 | Previous stage | [001 closed provisionally](stages/001-desirability.md#decision-after-discussion) by [T-01](DECISIONS.md#t-01). All nine claims remain open with equal standing. |
 | Open question | How many independent observations survive identity, context, measurement, timing and reuse checks for each claim? |
 | Next discussion | Compare form-only and same-target overlap, then interpret changes under the quality checks. All nine scientific paths remain open. |
-| Kaggle | [Fixed two-cell notebook](MolCompat-V2.ipynb) · First download observed at `b9a3bc5`. [Live progress](CHEMBL-AUDIT.md#live-progress) applies to subsequent launches. Verify returned files before interpreting coverage. |
+| Kaggle | [Fixed two-cell notebook](MolCompat-V2.ipynb) · [Version check corrected after extraction](CHEMBL-AUDIT.md#version-check-recovery). A verified real run is still pending. |
 
 ## Where to continue
 

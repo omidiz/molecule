@@ -46,6 +46,7 @@ def fetch(folder, expected, progress=None):
     if archive.exists():
         if checksum(archive, progress) != expected:
             raise ValueError("Cached archive SHA-256 mismatch. Choose a fresh work directory.")
+        print("Verified cached ChEMBL 37 archive. Skipping download.", flush=True)
         return archive, expected
     if part.exists() and checksum(part, progress) == expected:
         part.replace(archive)

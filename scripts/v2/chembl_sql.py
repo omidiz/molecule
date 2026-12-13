@@ -31,14 +31,26 @@ def inspect_db(path):
             missing = set(names.split()) - present
             if missing:
                 raise ValueError(f"{table} missing fields: {sorted(missing)}")
-        versions = [str(x[0]) for x in db.execute("SELECT name FROM version")]
-        if len(versions) != 1 or not re.fullmatch(r"chembl[_ -]?37", versions[0], re.I):
-            raise ValueError("Expected ChEMBL 37 in version.name")
+        # VERSION also lists associated packages and ontologies. Only full
+        # database release names identify the SQLite dump being scanned.
+        versions = [str(row[0]).strip() for row in db.execute("SELECT name FROM version")]
+        releases = []
+        for name in versions:
+            match = re.fullmatch(r"chembl[_ -]?([0-9]+)", name, re.I)
+            if match:
+                releases.append(match)
+        if len(releases) != 1 or releases[0][1] != "37":
+            labels = [match[0] for match in releases] or versions
+            raise ValueError(
+                "Expected exactly one ChEMBL 37 release in version.name. "
+                f"Found {len(releases)} database labels in {len(versions)} rows. "
+                f"Sample: {[name[:50] for name in labels[:5]]!r}"
+            )
         low = db.execute("SELECT min(rowid) FROM activities").fetchone()[0]
         high = db.execute("SELECT max(rowid) FROM activities").fetchone()[0]
         if low is None:
             raise ValueError("Empty activities table")
-        return versions[0], low, high
+        return releases[0][0], low, high
 
 
 def ranges(low, high, n):

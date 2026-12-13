@@ -40,7 +40,7 @@ def smoke_db(path):
     with closing(sqlite3.connect(path)) as db:
         db.executescript("""
         CREATE TABLE version(name);
-        INSERT INTO version VALUES ('ChEMBL_37');
+        INSERT INTO version VALUES ('Test ontology 1'),('ChEMBL_37'),('Test package 2');
         CREATE TABLE molecule_dictionary(molregno INTEGER PRIMARY KEY);
         INSERT INTO molecule_dictionary VALUES (1),(2),(3),(4),(5),(6);
         CREATE TABLE compound_structures(molregno,canonical_smiles);
@@ -211,6 +211,7 @@ def report(out, path, counts, totals, targets, registry, synthetic):
 def scan(path, folder, jobs, meta, progress):
     progress.begin("Inspect SQLite schema")
     version, low, high = sql.inspect_db(path)
+    print(f"SQLite release verified: {version}", flush=True)
     meta.update(version=version, sqlite=sqlite3.sqlite_version, worker_cpu_seconds={})
     start = time.monotonic()
 

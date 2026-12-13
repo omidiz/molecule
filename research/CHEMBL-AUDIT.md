@@ -2,7 +2,7 @@
 
 [Stage 002](stages/002-data-coverage.md) · [Decision](DECISIONS.md#t-02) · [Runner](../scripts/v2/audit_chembl.py) · [Return workflow](KAGGLE.md)
 
-**2026-12-13 · First download observed on Kaggle.** Count binding (B) and functional (F) observations within one release. Determine how often the same registered form has both classes on the same target, how many forms have several targets, and which records would be lost under explicit quality checks. No target, training set or model is selected.
+**2026-12-13 · [SQLite version check corrected after a failed attempt](#version-check-recovery).** Count binding (B) and functional (F) observations within one release. Determine how often the same registered form has both classes on the same target, how many forms have several targets, and which records would be lost under explicit quality checks. No target, training set or model is selected.
 
 ## Notebook
 
@@ -74,5 +74,15 @@ Repeat groups share class, form, target, assay, endpoint and units among screene
 **Rights.** Attribute ChEMBL 37 to EMBL-EBI under its [provider notice](https://www.ebi.ac.uk/chembl/) and [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The report describes grouping and filtering. Preserve credit, changes and license with the released aggregates. No combined database is published.
 
 ## Recovery
+
+### Version check recovery
+
+The owner's log for `chembl37-20261213T060502591480Z` showed 28.387 GiB extracted and a stop during SQLite inspection at 00:12:48. The [previous check](https://github.com/omidiz/molecule/blob/5c4fc953519bff19b412b9fb9effcaecdff47a9b/scripts/v2/chembl_sql.py#L34-L36) required the entire VERSION table to contain one row. The [official release schema](https://ftp.ebi.ac.uk/pub/databases/chembl/ChEMBLdb/releases/chembl_37/schema_documentation.txt) explicitly includes package and ontology versions in that table. The [service status](https://www.ebi.ac.uk/chembl/api/data/status.json) reported `ChEMBL_37` on 2026-12-13. The log did not show the actual rows. A synthetic database with extra component rows reproduced the failure.
+
+The [corrected check](../scripts/v2/chembl_sql.py) requires exactly one database release label matching the whole name and verifies that the version is 37. It ignores unrelated component names and rejects missing, conflicting or wrong database labels. The checksum, schema and four release-total checks still apply. The failed run never reached projection and establishes no coverage counts.
+
+Keep the Kaggle session. Run unchanged cell 1 to update the code, then unchanged cell 2 to start a new attempt. The failed manifest stays local. A cached `chembl_37_sqlite.tar.gz` in the same scratch directory is verified again and reused. The temporary SQLite copy is normally cleaned up on failure, so extraction repeats. After the synthetic test, look for `Skipping download`, then `SQLite release verified` and `Projection` in the real run. Loss of scratch storage requires downloading again. A completed report must still pass remote verification.
+
+### Publication recovery
 
 If only publication failed, keep the session and completed directory. After fixing the cause, retry cell 2. See [recovery conditions](KAGGLE.md#fixed-v2-notebook). If automatic recovery stops, inspect `git status --short --branch`, `git log -1 --oneline` and remote history. Avoid repeating a completed audit or overwriting local work. Verified results still require a separate interpretation.

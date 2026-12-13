@@ -111,6 +111,53 @@ def test_two_shared_targets_still_count_one_form(tmp_path, monkeypatch):
     assert counts["screened", "same_target_forms"] == 1
 
 
+def test_version_table_includes_packages_and_ontologies(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(SCRIPTS))
+    import audit_chembl as audit
+
+    path = tmp_path / "input.db"
+    audit.smoke_db(path)
+    with sqlite3.connect(path) as db:
+        db.execute("DELETE FROM version")
+        db.executemany(
+            "INSERT INTO version(name) VALUES (?)",
+            [
+                ("Package 37",),
+                ("ChEMBL_37",),
+                ("Ontology 12",),
+                ("ChEMBL_37_dictionary",),
+            ],
+        )
+    db.close()
+    assert audit.sql.inspect_db(path) == ("ChEMBL_37", 1, 12)
+
+
+@pytest.mark.parametrize(
+    "names",
+    [
+        [],
+        ["Package 37"],
+        ["ChEMBL_36"],
+        ["ChEMBL_370"],
+        ["ChEMBL_37_dictionary"],
+        ["ChEMBL_36", "ChEMBL_37"],
+        ["ChEMBL_37", "chembl37"],
+    ],
+)
+def test_missing_or_ambiguous_release_is_rejected(tmp_path, monkeypatch, names):
+    monkeypatch.syspath_prepend(str(SCRIPTS))
+    import audit_chembl as audit
+
+    path = tmp_path / "input.db"
+    audit.smoke_db(path)
+    with sqlite3.connect(path) as db:
+        db.execute("DELETE FROM version")
+        db.executemany("INSERT INTO version(name) VALUES (?)", [(name,) for name in names])
+    db.close()
+    with pytest.raises(ValueError, match="37"):
+        audit.sql.inspect_db(path)
+
+
 def test_wrong_release_fails_closed(runner, tmp_path, monkeypatch):
     monkeypatch.syspath_prepend(str(SCRIPTS))
     import audit_chembl as audit
@@ -170,6 +217,45 @@ def test_verified_archive_and_empty_denominators(tmp_path, monkeypatch):
     out = tmp_path / "results/empty"
     assert all(r["both_fraction"] == "" for r in rows(out, "overlap"))
     assert not rows(out, "target_coverage")
+
+
+def test_retry_reuses_verified_archive_without_network(tmp_path, monkeypatch, capsys):
+    monkeypatch.syspath_prepend(str(SCRIPTS))
+    import audit_chembl as audit
+
+    def offline(*args, **kwargs):
+        pytest.fail("A valid cached archive should not access the network")
+
+    monkeypatch.setattr(audit.source, "urlopen", offline)
+    monkeypatch.setattr(audit.source, "require_space", lambda *_: None)
+    monkeypatch.setattr(audit, "RESULTS", tmp_path / "results")
+    monkeypatch.setattr(
+        audit,
+        "RELEASE",
+        {"activity_rows": 12, "registered_forms": 6, "assays": 5, "target_records": 2},
+    )
+    db = tmp_path / "test.db"
+    audit.smoke_db(db)
+    archive = tmp_path / audit.source.ARCHIVE
+    with tarfile.open(archive, "w:gz") as tar:
+        tar.add(db, arcname="nested/chembl_37.db")
+    monkeypatch.setattr(audit.source, "ARCHIVE_SHA256", audit.source.checksum(archive))
+    args = ["--download", "--work-dir", str(tmp_path), "--run-id"]
+    with monkeypatch.context() as old:
+
+        def old_check(path):
+            raise ValueError("Expected ChEMBL 37 in version.name")
+
+        old.setattr(audit.sql, "inspect_db", old_check)
+        with pytest.raises(ValueError, match="version.name"):
+            audit.main([*args, "failed"])
+    assert archive.exists() and not list(tmp_path.rglob("chembl_37.db"))
+    assert audit.main([*args, "retry"]) == 0
+    assert "Skipping download" in capsys.readouterr().out
+    assert json.loads((audit.RESULTS / "failed/run.json").read_text())["status"] == "failed"
+    report = json.loads((audit.RESULTS / "retry/run.json").read_text())
+    assert report["status"] == "complete" and report["version"] == "ChEMBL_37"
+    assert report["input"]["verified_digest"] and report["jobs"] == 4
 
 
 def test_checksum_and_resume(tmp_path, monkeypatch):
