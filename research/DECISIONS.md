@@ -158,6 +158,10 @@ The owner reported completion. [Verification and joint interpretation](reviews/0
 
 The [source review](reviews/002-pubchem-provenance.md) links assay source 7 to PubChem BioAssays using ChEMBL documentation. The concentration of direct functional rows and the distribution of assays answer different questions. Existing aggregates bound both. No source was removed and no missing relation was reinterpreted. This documentation update leaves the thirteen areas, all nine claims and stage 002 open.
 
+## Measurement interpretation within 002.5 · 2026-12-13
+
+The [measurement review](reviews/002-measurement-meaning.md) derives form-level bounds from existing group counts under T-03 and explains the limits of ranking by a reported concentration. The examples describe possible interpretations. They establish no scoring rule, comparison threshold, assay preference or new study. All thirteen areas and nine claims remain open.
+
 ## Final scientific decisions
 
 None recorded. Replace this sentence with the first decision when made. The following template can be used for substantive changes.

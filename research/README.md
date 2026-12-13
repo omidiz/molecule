@@ -13,7 +13,8 @@ Update this table and the linked stage record whenever the stage changes or resu
 | Topic | Status |
 |---|---|
 | Current stage | [002 · Empirical data feasibility and coverage analysis](stages/002-data-coverage.md) · Active, at joint interpretation within 002.5 |
-| Latest work | [PubChem provenance and blank relations](reviews/002-pubchem-provenance.md) · Source 7 contributes 69.88% of direct functional activity rows. At least 11,597 of 14,596 direct functional assays with local comparisons come from other sources. |
+| Latest work | [Measurement meaning and bounds on local comparisons](reviews/002-measurement-meaning.md) · At least 28,555 of 46,845 shared direct combinations have a comparator in each class. The comparator can differ across classes. |
+| Source review | [PubChem provenance and blank relations](reviews/002-pubchem-provenance.md) · Source 7 contributes 69.88% of direct functional activity rows. At least 11,597 of 14,596 direct functional assays with local comparisons come from other sources. |
 | Second return | [Second ChEMBL 37 return verified](reviews/002-context37-results.md) · [T-03](DECISIONS.md#t-03) · Direct targets with a candidate comparison within one assay and quantity include 5,798 of 6,115 B and 1,078 of 1,200 F targets with at least two forms. |
 | Interpretation | [Document overlap](reviews/002-context37-results.md#document-overlap) · The [earlier 540-target ceiling](reviews/002-comparison-replication-transfer.md) falls to 211 for the narrow two-form, two-class, two-document pattern. Actual recurrence and independence remain unresolved. |
 | Evidence limits | [Comparability and independence](reviews/002-comparability-independence.md) · At least 9,473 of 46,845 shared direct pairs have exactly one binding row and one functional row. The number of independent experiments remains unknown. |
@@ -21,7 +22,7 @@ Update this table and the linked stage record whenever the stage changes or resu
 | First return | [Verified ChEMBL 37 findings](reviews/002-chembl37-results.md) · 161,539 forms share a target ID across assay classes in the broad view. 39,300 share a direct single-protein target after screening. [T-02](DECISIONS.md#t-02) covers this audit only. |
 | Previous stage | [001 closed provisionally](stages/001-desirability.md#decision-after-discussion) by [T-01](DECISIONS.md#t-01). All nine claims remain open with equal standing. |
 | Open question | How many independent observations survive identity, context, measurement, timing and reuse checks for each claim? |
-| Next discussion | Which evidence would clarify whether a recorded value supports a local order, a quantitative difference or an event? Source conventions and protocol compatibility remain unresolved. No further study selected. |
+| Next discussion | How would the interpretation change between half-response concentration, response at a specified exposure and application-level benefit and harm? All claims remain open. |
 | Kaggle | [First return](../results/v2/002/chembl37-20261213T063753855770Z/) · [Second return](../results/v2/002/context37-20261213T172347132986Z/) · [code 04e812a](https://github.com/omidiz/molecule/commit/04e812ae635a241c0e7131e0279cebf7edd6fa54) · [results cad108e](https://github.com/omidiz/molecule/commit/cad108e74af1a82c093e0d16f607e280c837bcaa) · Keep the [two fixed cells](MolCompat-V2.ipynb). Neither audit needs a rerun. |
 
 ## Where to continue

@@ -2,7 +2,7 @@
 
 **2026-12-13 · Second Kaggle return verified · [T-03](../DECISIONS.md#t-03) · [Stage 002](../stages/002-data-coverage.md) remains open**
 
-[Eight reports](../../results/v2/002/context37-20261213T172347132986Z/) · [Definitions](../CONTEXT-AUDIT.md) · [First return](002-chembl37-results.md) · [Earlier bounds](002-comparison-replication-transfer.md) · [Subsequent source interpretation](002-pubchem-provenance.md)
+[Eight reports](../../results/v2/002/context37-20261213T172347132986Z/) · [Definitions](../CONTEXT-AUDIT.md) · [First return](002-chembl37-results.md) · [Earlier bounds](002-comparison-replication-transfer.md) · [Subsequent source interpretation](002-pubchem-provenance.md) · [Measurement interpretation](002-measurement-meaning.md)
 
 Most direct targets that already have two registered forms also have a candidate within-assay comparison. Cross-document support is much sparser. On 753 of 1,078 such functional targets **no form** recurs for the same standardized type and unit across two assay documents. A single dataset document accounts for 69.88% of direct functional activity rows.
 
