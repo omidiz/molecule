@@ -194,6 +194,10 @@ The [reference discussion](reviews/002-independent-reference.md) illustrates how
 
 The [desirability discussion](reviews/002-desirability-and-scales.md) separates measured consequences, defined events and value judgments. The algebraic examples describe limitations of interpreting geometric weights when the component scales can change. They select no scale, weight, method, scientific priority or experiment. All nine claims remain open.
 
+## Interpreting raw values within 002.5 · 2026-12-14
+
+The [measurement discussion](reviews/002-raw-value-to-desirability.md) uses equilibrium occupancy as an illustration of the distinction between order, magnitude and preference. No Kd requirement, normalization, endpoint, geometric rule, model or experiment was selected. T-03 and the current stage remain unchanged.
+
 ## Final scientific decisions
 
 None recorded. Replace this sentence with the first decision when made. The following template can be used for substantive changes.
