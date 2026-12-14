@@ -186,6 +186,10 @@ The [critical synthesis](reviews/002-critical-synthesis.md) derives a conditiona
 
 The [dependency and cost review](reviews/002-decision-dependencies.md) contrasts two ways of averaging the same coverage event and a separate target-level existence question. No averaging rule, use, priority or experiment was selected. The five questions do not revise T-03 or assign an order to the nine claims.
 
+## Independent references in 002.5 · 2026-12-14
+
+The [reference discussion](reviews/002-independent-reference.md) illustrates how pooled agreement with event forecasts can coexist with a reversed order within each setting. The example is mathematical and provides no estimate of V2 performance. No reference, metric, priority or experiment was selected.
+
 ## Final scientific decisions
 
 None recorded. Replace this sentence with the first decision when made. The following template can be used for substantive changes.

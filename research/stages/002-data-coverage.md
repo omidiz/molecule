@@ -1,6 +1,6 @@
 # Stage 002 | Empirical data feasibility and coverage analysis
 
-**Opened 2026-12-12 · Active · Both ChEMBL 37 returns verified 2026-12-13 · [Current discussion](../reviews/002-decision-dependencies.md)**
+**Opened 2026-12-12 · Active · Both ChEMBL 37 returns verified 2026-12-13 · [Current discussion](../reviews/002-independent-reference.md)**
 
 [Research home](../README.md) · [Transition decision](../DECISIONS.md#t-01) · [Stage 001](001-desirability.md) · [Source assessment](../reviews/002-source-assessment.md) · [Kaggle workflow](../KAGGLE.md)
 
@@ -105,3 +105,5 @@ Check that all expected inputs and tables are present, counts reconcile, joins p
 **Critical synthesis · 2026-12-13.** [The interim synthesis](../reviews/002-critical-synthesis.md) links the two returns to the nine claims. At least 80.6% of direct combinations with both local opportunities have one assay document. The majority conclusion survives setting aside the ten largest shared targets. Independent comparison counts remain unknown. The five questions are open for joint discussion.
 
 **Decision dependencies · 2026-12-14.** The [discussion comparison](../reviews/002-decision-dependencies.md) shows how the population changes common-document coverage even using the same evidence. It relates the five questions to the nine claims and separates historical input time from scan time. No further run or stage transition was agreed.
+
+**Independent reference · 2026-12-14.** The [reference review](../reviews/002-independent-reference.md) distinguishes evidence for orders, gaps, event probabilities and preferences. A synthetic example shows why pooled agreement can coexist with an opposite order in each biological setting. The two verified returns do not evaluate V2 performance.
