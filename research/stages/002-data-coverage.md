@@ -1,6 +1,6 @@
 # Stage 002 | Empirical data feasibility and coverage analysis
 
-**Opened 2026-12-12 · Active · Both ChEMBL 37 returns verified 2026-12-13 · [Current discussion](../reviews/002-raw-value-to-desirability.md)**
+**Opened 2026-12-12 · Active · Both ChEMBL 37 returns verified 2026-12-13 · [Current discussion](../reviews/002-dependence-and-order.md)**
 
 [Research home](../README.md) · [Transition decision](../DECISIONS.md#t-01) · [Stage 001](001-desirability.md) · [Source assessment](../reviews/002-source-assessment.md) · [Kaggle workflow](../KAGGLE.md)
 
@@ -111,3 +111,5 @@ Check that all expected inputs and tables are present, counts reconcile, joins p
 **Desirability and scales · 2026-12-14.** The [scale review](../reviews/002-desirability-and-scales.md) shows why even exact aggregate outputs can fail to identify weights when component transformations are flexible. The result is conditional. The ChEMBL audits provide no independent scale of application preference.
 
 **Meaning of a raw value · 2026-12-14.** The [measurement discussion](../reviews/002-raw-value-to-desirability.md) distinguishes a conditional physical fraction from a preference. In the direct Kd/nM slice, 4,134 of 5,431 multi-form binding groups have no qualifying activity-level condition values. This does not establish what the original papers reported or whether equilibrium was reached.
+
+**Dependence and ordering · 2026-12-14.** A [mathematical counterexample](../reviews/002-dependence-and-order.md) gives strict rankings that a fixed product of separate terms cannot reproduce even when every row and column increases. Current aggregate reports cannot determine whether these trade-offs occur in one application.

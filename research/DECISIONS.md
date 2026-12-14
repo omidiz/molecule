@@ -198,6 +198,10 @@ The [desirability discussion](reviews/002-desirability-and-scales.md) separates 
 
 The [measurement discussion](reviews/002-raw-value-to-desirability.md) uses equilibrium occupancy as an illustration of the distinction between order, magnitude and preference. No Kd requirement, normalization, endpoint, geometric rule, model or experiment was selected. T-03 and the current stage remain unchanged.
 
+## Dependence and ordering in 002.5 · 2026-12-14
+
+The [ranking discussion](reviews/002-dependence-and-order.md) gives a conditional limit of separate feature contributions and a reproducible arithmetic check. It establishes no frequency of such cases in the project. No feature pair, aggregation rule, experimental scope or stage transition has been selected.
+
 ## Final scientific decisions
 
 None recorded. Replace this sentence with the first decision when made. The following template can be used for substantive changes.

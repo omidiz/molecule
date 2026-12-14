@@ -13,7 +13,8 @@ Update this table and the linked stage record whenever the stage changes or resu
 | Topic | Status |
 |---|---|
 | Current stage | [002 · Empirical data feasibility and coverage analysis](stages/002-data-coverage.md) · Active, at joint interpretation within 002.5 |
-| Latest work | [From raw measurement to desirability](reviews/002-raw-value-to-desirability.md) · A geometric product can preserve the order of a physical fraction while failing to reproduce its magnitude. The example uses hypothetical concentrations. |
+| Latest work | [Dependence and ordering](reviews/002-dependence-and-order.md) · Separate positive component functions with fixed geometric weights cannot represent six of the 42 strictly increasing orders on a hypothetical 3 × 3 grid. Biological prevalence remains unknown. |
+| Raw values | [From raw measurement to desirability](reviews/002-raw-value-to-desirability.md) · A geometric product can preserve the order of a physical fraction while failing to reproduce its magnitude. The example uses hypothetical concentrations. |
 | Component scales | [Desirability and measurement scales](reviews/002-desirability-and-scales.md) · With flexible component scales, different weights can represent the same geometric score. Independent scale evidence affects what can be inferred about importance. |
 | Independent references | [Independent references and a reversal across contexts](reviews/002-independent-reference.md) · In a worked example, pooled event frequencies match both forecasts while the order reverses in each setting. |
 | Decision dependencies | [Dependencies and costs of five discussion options](reviews/002-decision-dependencies.md) · Common-document coverage is 91.69% across shared direct form–target combinations and 55.04% when each of the 885 targets counts equally. |
@@ -31,7 +32,7 @@ Update this table and the linked stage record whenever the stage changes or resu
 | First return | [Verified ChEMBL 37 findings](reviews/002-chembl37-results.md) · 161,539 forms share a target ID across assay classes in the broad view. 39,300 share a direct single-protein target after screening. [T-02](DECISIONS.md#t-02) covers this audit only. |
 | Previous stage | [001 closed provisionally](stages/001-desirability.md#decision-after-discussion) by [T-01](DECISIONS.md#t-01). All nine claims remain open with equal standing. |
 | Open question | How many independent observations survive identity, context, measurement, timing and reuse checks for each claim? |
-| Next discussion | When does a property have an interpretable contribution by itself, and when does it depend on another quantity or context? [Five questions](reviews/002-decision-dependencies.md) remain open. |
+| Next discussion | What should a result communicate when a trade-off is unresolved? A partial order, conditional choices and predictions with uncertainty answer different questions. [Five questions](reviews/002-decision-dependencies.md) remain open. |
 | Kaggle | [First return](../results/v2/002/chembl37-20261213T063753855770Z/) · [Second return](../results/v2/002/context37-20261213T172347132986Z/) · [code 04e812a](https://github.com/omidiz/molecule/commit/04e812ae635a241c0e7131e0279cebf7edd6fa54) · [results cad108e](https://github.com/omidiz/molecule/commit/cad108e74af1a82c093e0d16f607e280c837bcaa) · Keep the [two fixed cells](MolCompat-V2.ipynb). Neither audit needs a rerun. |
 
 ## Where to continue
