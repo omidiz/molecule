@@ -202,6 +202,10 @@ The [measurement discussion](reviews/002-raw-value-to-desirability.md) uses equi
 
 The [ranking discussion](reviews/002-dependence-and-order.md) gives a conditional limit of separate feature contributions and a reproducible arithmetic check. It establishes no frequency of such cases in the project. No feature pair, aggregation rule, experimental scope or stage transition has been selected.
 
+## Partial orders and output interpretation in 002.5 · 2026-12-14
+
+The [output discussion](reviews/002-scalar-interval-partial-order.md) distinguishes unresolved trade-offs, unknown outcomes and indifference. The V1 front calculation is descriptive. No shortlist, output format, priority, weight, new experiment or transition has been agreed.
+
 ## Final scientific decisions
 
 None recorded. Replace this sentence with the first decision when made. The following template can be used for substantive changes.
