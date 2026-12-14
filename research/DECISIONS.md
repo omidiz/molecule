@@ -190,6 +190,10 @@ The [dependency and cost review](reviews/002-decision-dependencies.md) contrasts
 
 The [reference discussion](reviews/002-independent-reference.md) illustrates how pooled agreement with event forecasts can coexist with a reversed order within each setting. The example is mathematical and provides no estimate of V2 performance. No reference, metric, priority or experiment was selected.
 
+## Interpretation of component scales in 002.5 · 2026-12-14
+
+The [desirability discussion](reviews/002-desirability-and-scales.md) separates measured consequences, defined events and value judgments. The algebraic examples describe limitations of interpreting geometric weights when the component scales can change. They select no scale, weight, method, scientific priority or experiment. All nine claims remain open.
+
 ## Final scientific decisions
 
 None recorded. Replace this sentence with the first decision when made. The following template can be used for substantive changes.
