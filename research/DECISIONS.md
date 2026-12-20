@@ -214,6 +214,10 @@ The [context discussion](reviews/002-context-and-rank.md) distinguishes one fixe
 
 The [common-scale discussion](reviews/002-common-scale.md) asks what evidence would justify comparing scores across uses. The hypothetical anchors and the review of percent units in T-03 select no reference, normalization, eligibility criterion, scientific priority or experiment. Stage 002 remains open.
 
+## Shape of a feature curve in 002.5 · 2026-12-14
+
+The [feature discussion](reviews/002-feature-curve.md) distinguishes the family specified in V1, the parameters fitted within it and the evidence needed to interpret the curve. The donor-count illustration and fictional populations select no V2 feature, transformation, reference group, method or experiment. Both geometric hypotheses and alternatives remain open.
+
 ## Final scientific decisions
 
 None recorded. Replace this sentence with the first decision when made. The following template can be used for substantive changes.

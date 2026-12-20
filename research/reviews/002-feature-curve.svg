@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 678" width="1080" height="678" role="img" aria-labelledby="title desc">
+<title id="title">The same successful cases allow five different patterns</title>
+<desc id="desc">In each fictional population 60 of 240 cases succeed. The low, middle and high bins contain 10, 40 and 10 successes. Varying the number eligible in each bin changes the conditional rates.</desc>
+<rect width="1080" height="678" rx="16" fill="#f6f8fb"/>
+<g font-family="DejaVu Sans, sans-serif" fill="#152e46">
+<text x="36" y="43" text-anchor="start" font-size="16" fill="#006e68" font-weight="bold">MOLCOMPAT V2    /    002.5     •     HYPOTHETICAL COUNTS</text>
+<text x="36" y="92" text-anchor="start" font-size="36" fill="#152e46" font-weight="bold">Same successes, five different patterns</text>
+<text x="36" y="131" text-anchor="start" font-size="19" fill="#486177" font-weight="normal">Every population has 60 successes among 240 eligible cases (25%). Only the denominators vary.</text>
+<text x="36" y="188" text-anchor="start" font-size="19" fill="#193951" font-weight="bold">Pattern</text>
+<text x="342" y="188" text-anchor="middle" font-size="19" fill="#193951" font-weight="bold">Low</text>
+<text x="516" y="188" text-anchor="middle" font-size="19" fill="#193951" font-weight="bold">Middle</text>
+<text x="690" y="188" text-anchor="middle" font-size="19" fill="#193951" font-weight="bold">High</text>
+<text x="900" y="188" text-anchor="middle" font-size="19" fill="#193951" font-weight="bold">Rate by bin</text>
+<rect x="20" y="204" width="1040" height="76" fill="#ffffff" rx="8"/>
+<text x="36" y="249" text-anchor="start" font-size="20" fill="#193951" font-weight="bold">Increasing</text>
+<text x="342" y="237" text-anchor="middle" font-size="23" fill="#00756a" font-weight="bold">10%</text>
+<text x="342" y="264" text-anchor="middle" font-size="16" fill="#496178" font-weight="normal">10 / 100</text>
+<text x="516" y="237" text-anchor="middle" font-size="23" fill="#00756a" font-weight="bold">33.3%</text>
+<text x="516" y="264" text-anchor="middle" font-size="16" fill="#496178" font-weight="normal">40 / 120</text>
+<text x="690" y="237" text-anchor="middle" font-size="23" fill="#00756a" font-weight="bold">50%</text>
+<text x="690" y="264" text-anchor="middle" font-size="16" fill="#496178" font-weight="normal">10 / 20</text>
+<path d="M813 219h174" stroke="#adc0d2" stroke-width="1"/>
+<path d="M813 264h174" stroke="#adc0d2" stroke-width="1"/>
+<polyline fill="none" stroke="#00756a" stroke-width="3" points="813,255 900,234 987,219"/>
+<circle cx="813" cy="255" r="5.5" fill="#00756a"/>
+<circle cx="900" cy="234" r="5.5" fill="#00756a"/>
+<circle cx="987" cy="219" r="5.5" fill="#00756a"/>
+<rect x="20" y="284" width="1040" height="76" fill="#e8eff5" rx="8"/>
+<text x="36" y="329" text-anchor="start" font-size="20" fill="#193951" font-weight="bold">Decreasing</text>
+<text x="342" y="317" text-anchor="middle" font-size="23" fill="#00756a" font-weight="bold">50%</text>
+<text x="342" y="344" text-anchor="middle" font-size="16" fill="#496178" font-weight="normal">10 / 20</text>
+<text x="516" y="317" text-anchor="middle" font-size="23" fill="#00756a" font-weight="bold">33.3%</text>
+<text x="516" y="344" text-anchor="middle" font-size="16" fill="#496178" font-weight="normal">40 / 120</text>
+<text x="690" y="317" text-anchor="middle" font-size="23" fill="#00756a" font-weight="bold">10%</text>
+<text x="690" y="344" text-anchor="middle" font-size="16" fill="#496178" font-weight="normal">10 / 100</text>
+<path d="M813 299h174" stroke="#adc0d2" stroke-width="1"/>
+<path d="M813 344h174" stroke="#adc0d2" stroke-width="1"/>
+<polyline fill="none" stroke="#00756a" stroke-width="3" points="813,299 900,314 987,335"/>
+<circle cx="813" cy="299" r="5.5" fill="#00756a"/>
+<circle cx="900" cy="314" r="5.5" fill="#00756a"/>
+<circle cx="987" cy="335" r="5.5" fill="#00756a"/>
+<rect x="20" y="364" width="1040" height="76" fill="#ffffff" rx="8"/>
+<text x="36" y="409" text-anchor="start" font-size="20" fill="#193951" font-weight="bold">Flat</text>
+<text x="342" y="397" text-anchor="middle" font-size="23" fill="#00756a" font-weight="bold">25%</text>
+<text x="342" y="424" text-anchor="middle" font-size="16" fill="#496178" font-weight="normal">10 / 40</text>
+<text x="516" y="397" text-anchor="middle" font-size="23" fill="#00756a" font-weight="bold">25%</text>
+<text x="516" y="424" text-anchor="middle" font-size="16" fill="#496178" font-weight="normal">40 / 160</text>
+<text x="690" y="397" text-anchor="middle" font-size="23" fill="#00756a" font-weight="bold">25%</text>
+<text x="690" y="424" text-anchor="middle" font-size="16" fill="#496178" font-weight="normal">10 / 40</text>
+<path d="M813 379h174" stroke="#adc0d2" stroke-width="1"/>
+<path d="M813 424h174" stroke="#adc0d2" stroke-width="1"/>
+<polyline fill="none" stroke="#00756a" stroke-width="3" points="813,401.5 900,401.5 987,401.5"/>
+<circle cx="813" cy="401.5" r="5.5" fill="#00756a"/>
+<circle cx="900" cy="401.5" r="5.5" fill="#00756a"/>
+<circle cx="987" cy="401.5" r="5.5" fill="#00756a"/>
+<rect x="20" y="444" width="1040" height="76" fill="#e8eff5" rx="8"/>
+<text x="36" y="489" text-anchor="start" font-size="20" fill="#193951" font-weight="bold">Middle highest</text>
+<text x="342" y="477" text-anchor="middle" font-size="23" fill="#00756a" font-weight="bold">12.5%</text>
+<text x="342" y="504" text-anchor="middle" font-size="16" fill="#496178" font-weight="normal">10 / 80</text>
+<text x="516" y="477" text-anchor="middle" font-size="23" fill="#00756a" font-weight="bold">50%</text>
+<text x="516" y="504" text-anchor="middle" font-size="16" fill="#496178" font-weight="normal">40 / 80</text>
+<text x="690" y="477" text-anchor="middle" font-size="23" fill="#00756a" font-weight="bold">12.5%</text>
+<text x="690" y="504" text-anchor="middle" font-size="16" fill="#496178" font-weight="normal">10 / 80</text>
+<path d="M813 459h174" stroke="#adc0d2" stroke-width="1"/>
+<path d="M813 504h174" stroke="#adc0d2" stroke-width="1"/>
+<polyline fill="none" stroke="#00756a" stroke-width="3" points="813,492.75 900,459 987,492.75"/>
+<circle cx="813" cy="492.75" r="5.5" fill="#00756a"/>
+<circle cx="900" cy="459" r="5.5" fill="#00756a"/>
+<circle cx="987" cy="492.75" r="5.5" fill="#00756a"/>
+<rect x="20" y="524" width="1040" height="76" fill="#ffffff" rx="8"/>
+<text x="36" y="569" text-anchor="start" font-size="20" fill="#193951" font-weight="bold">Middle lowest</text>
+<text x="342" y="557" text-anchor="middle" font-size="23" fill="#00756a" font-weight="bold">50%</text>
+<text x="342" y="584" text-anchor="middle" font-size="16" fill="#496178" font-weight="normal">10 / 20</text>
+<text x="516" y="557" text-anchor="middle" font-size="23" fill="#00756a" font-weight="bold">20%</text>
+<text x="516" y="584" text-anchor="middle" font-size="16" fill="#496178" font-weight="normal">40 / 200</text>
+<text x="690" y="557" text-anchor="middle" font-size="23" fill="#00756a" font-weight="bold">50%</text>
+<text x="690" y="584" text-anchor="middle" font-size="16" fill="#496178" font-weight="normal">10 / 20</text>
+<path d="M813 539h174" stroke="#adc0d2" stroke-width="1"/>
+<path d="M813 584h174" stroke="#adc0d2" stroke-width="1"/>
+<polyline fill="none" stroke="#00756a" stroke-width="3" points="813,539 900,566 987,539"/>
+<circle cx="813" cy="539" r="5.5" fill="#00756a"/>
+<circle cx="900" cy="566" r="5.5" fill="#00756a"/>
+<circle cx="987" cy="539" r="5.5" fill="#00756a"/>
+<text x="36" y="638" text-anchor="start" font-size="17" fill="#496178" font-weight="normal">Each fraction shows successes / eligible cases. The three bins are ordered by the feature value.</text>
+<text x="36" y="662" text-anchor="start" font-size="17" fill="#496178" font-weight="normal">All plots use a 0–50% range. The lines connect discrete bins for readability.</text>
+</g>
+</svg>
