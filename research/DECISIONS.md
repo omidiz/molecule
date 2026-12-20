@@ -218,6 +218,10 @@ The [common-scale discussion](reviews/002-common-scale.md) asks what evidence wo
 
 The [feature discussion](reviews/002-feature-curve.md) distinguishes the family specified in V1, the parameters fitted within it and the evidence needed to interpret the curve. The donor-count illustration and fictional populations select no V2 feature, transformation, reference group, method or experiment. Both geometric hypotheses and alternatives remain open.
 
+## Lipophilicity and conditional preferences in 002.5 · 2026-12-14
+
+The [lipophilicity review](reviews/002-lipophilicity-and-preference.md) uses a fictional goal and existing V1 coefficients. Neither the goal nor the archived descriptor ranges are V2 criteria. No raw or composite feature, architecture, experiment or stage transition was selected.
+
 ## Final scientific decisions
 
 None recorded. Replace this sentence with the first decision when made. The following template can be used for substantive changes.

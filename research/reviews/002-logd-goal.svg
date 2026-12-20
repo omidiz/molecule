@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="580" viewBox="0 0 1080 580" role="img" aria-labelledby="title desc">
+<title id="title">Which log P gives a log D closer to 2?</title>
+<desc id="desc">Hypothetical monoprotic bases at pH 7.4. Log P 2 is closer when pKa is 6.4. Log P 3 is closer when pKa is 8.4. In both settings the increase in log D is one unit.</desc>
+<rect width="1080" height="580" rx="14" fill="#f7f9fc"/>
+<g font-family="DejaVu Sans, sans-serif" fill="#162f45">
+<text x="34" y="43" font-size="16" font-weight="bold" fill="#00756b" text-anchor="start">MOLCOMPAT V2     /     002.5     •     HYPOTHETICAL EXAMPLE</text>
+<text x="34" y="92" font-size="36" font-weight="bold" fill="#162f45" text-anchor="start">Which log P gives a log D closer to 2?</text>
+<text x="34" y="130" font-size="21" font-weight="normal" fill="#435c72" text-anchor="start">At pH 7.4, the same change in log P shifts log D by one unit in both settings.</text>
+<rect x="24" y="155" width="1032" height="330" rx="12" fill="#ffffff"/>
+<path d="M209 205V406" stroke="#ced9e3" stroke-width="1" />
+<text x="209" y="431" font-size="17" font-weight="normal" fill="#435c72" text-anchor="middle">0.5</text>
+<path d="M338 205V406" stroke="#ced9e3" stroke-width="1" />
+<text x="338" y="431" font-size="17" font-weight="normal" fill="#435c72" text-anchor="middle">1.0</text>
+<path d="M467 205V406" stroke="#ced9e3" stroke-width="1" />
+<text x="467" y="431" font-size="17" font-weight="normal" fill="#435c72" text-anchor="middle">1.5</text>
+<path d="M596 196V207 M596 235V271 M596 300V311 M596 339V375 M596 403V407" stroke="#bf610d" stroke-width="2.2" stroke-dasharray="6 5"/>
+<text x="596" y="431" font-size="17" font-weight="normal" fill="#a54808" text-anchor="middle">2.0</text>
+<path d="M725 205V406" stroke="#ced9e3" stroke-width="1" />
+<text x="725" y="431" font-size="17" font-weight="normal" fill="#435c72" text-anchor="middle">2.5</text>
+<path d="M854 205V406" stroke="#ced9e3" stroke-width="1" />
+<text x="854" y="431" font-size="17" font-weight="normal" fill="#435c72" text-anchor="middle">3.0</text>
+<path d="M983 205V406" stroke="#ced9e3" stroke-width="1" />
+<text x="983" y="431" font-size="17" font-weight="normal" fill="#435c72" text-anchor="middle">3.5</text>
+<text x="596" y="190" font-size="17" font-weight="bold" fill="#a54808" text-anchor="middle">Illustrative goal</text>
+<text x="596" y="465" font-size="18" font-weight="bold" fill="#162f45" text-anchor="middle">Calculated log D at pH 7.4</text>
+<text x="46" y="259" font-size="20" font-weight="bold" fill="#162f45" text-anchor="start">pKa = 6.4</text>
+<path d="M585.321 253h258" stroke="#8496a7" stroke-width="3"/>
+<circle cx="585.321" cy="253" r="15" fill="white" stroke="#00756b" stroke-width="2"/>
+<circle cx="585.321" cy="253" r="8" fill="#00756b"/>
+<text x="585.321" y="230" font-size="18" font-weight="bold" fill="#00756b" text-anchor="middle">1.959</text>
+<text x="585.321" y="289" font-size="17" font-weight="normal" fill="#00756b" text-anchor="middle">log P = 2</text>
+<circle cx="843.321" cy="253" r="8" fill="#554aa8"/>
+<text x="843.321" y="230" font-size="18" font-weight="bold" fill="#554aa8" text-anchor="middle">2.959</text>
+<text x="843.321" y="289" font-size="17" font-weight="normal" fill="#554aa8" text-anchor="middle">log P = 3</text>
+<text x="46" y="363" font-size="20" font-weight="bold" fill="#162f45" text-anchor="start">pKa = 8.4</text>
+<path d="M327.321 357h258" stroke="#8496a7" stroke-width="3"/>
+<circle cx="327.321" cy="357" r="8" fill="#00756b"/>
+<text x="327.321" y="334" font-size="18" font-weight="bold" fill="#00756b" text-anchor="middle">0.959</text>
+<text x="327.321" y="393" font-size="17" font-weight="normal" fill="#00756b" text-anchor="middle">log P = 2</text>
+<circle cx="585.321" cy="357" r="15" fill="white" stroke="#554aa8" stroke-width="2"/>
+<circle cx="585.321" cy="357" r="8" fill="#554aa8"/>
+<text x="585.321" y="334" font-size="18" font-weight="bold" fill="#554aa8" text-anchor="middle">1.959</text>
+<text x="585.321" y="393" font-size="17" font-weight="normal" fill="#554aa8" text-anchor="middle">log P = 3</text>
+<text x="34" y="525" font-size="19" font-weight="bold" fill="#162f45" text-anchor="start">The ring marks the closer value. The goal is a hypothetical preference.</text>
+<text x="34" y="557" font-size="18" font-weight="normal" fill="#435c72" text-anchor="start">Simplified distribution model for a monoprotic base. No MolCompat cutoff was selected.</text>
+</g>
+</svg>

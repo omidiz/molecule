@@ -1,6 +1,6 @@
 # Stage 002 | Empirical data feasibility and coverage analysis
 
-**Opened 2026-12-12 · Active · Both ChEMBL 37 returns verified 2026-12-13 · [Current discussion](../reviews/002-feature-curve.md)**
+**Opened 2026-12-12 · Active · Both ChEMBL 37 returns verified 2026-12-13 · [Current discussion](../reviews/002-lipophilicity-and-preference.md)**
 
 [Research home](../README.md) · [Transition decision](../DECISIONS.md#t-01) · [Stage 001](001-desirability.md) · [Source assessment](../reviews/002-source-assessment.md) · [Kaggle workflow](../KAGGLE.md)
 
@@ -121,3 +121,5 @@ Check that all expected inputs and tables are present, counts reconcile, joins p
 **Common scales · 2026-12-14.** The [scale comparison](../reviews/002-common-scale.md) distinguishes equality of rank, measured fractions, event probabilities and value. In the direct functional percent slice, 643 of 4,883 multi-form groups have qualifying activity-level condition values on every row with a single recorded signature. This gives no count of comparable protocols or shared reference levels.
 
 **Feature curves · 2026-12-14.** The [curve discussion](../reviews/002-feature-curve.md) isolates the hydrogen bond donor term in four archived V1 formulas. A fitted maximum does not establish a biological optimum. Even identical counts among successes and the same overall rate can coexist with opposite conditional patterns. The existing ChEMBL reports lack the corresponding outcome denominators by donor count.
+
+**Lipophilicity and preference · 2026-12-14.** The [joint interpretation](../reviews/002-lipophilicity-and-preference.md) distinguishes a goal-dependent reversal from a change in sensitivity through overlapping descriptors. The archived step 6 5-HT2A result concerns two paths in the score. It gives no estimate of biological interaction or of how often a preferred order reverses.
