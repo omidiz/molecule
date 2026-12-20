@@ -13,7 +13,8 @@ Update this table and the linked stage record whenever the stage changes or resu
 | Topic | Status |
 |---|---|
 | Current stage | [002 · Empirical data feasibility and coverage analysis](stages/002-data-coverage.md) · Active, at joint interpretation within 002.5 |
-| Latest work | [Scalar scores, ranges and partial orders](reviews/002-scalar-interval-partial-order.md) · Of 15 nondominated V1 DRD2 front members, the same eight can win under either family of positive arithmetic or geometric weights on the fixed layer scores. |
+| Latest work | [Context and rank](reviews/002-context-and-rank.md) · A fixed ranking can agree with 95.57% of the distinguishable within-receptor comparisons in the V1 overlap while missing one direction for every conflicting pair. The direct ChEMBL margins bound multi-target coverage with both classes at 20 to 7,545 forms. |
+| Output choices | [Scalar scores, ranges and partial orders](reviews/002-scalar-interval-partial-order.md) · Of 15 nondominated V1 DRD2 front members, the same eight can win under either family of positive arithmetic or geometric weights on the fixed layer scores. |
 | Dependence and ordering | [Dependence and ordering](reviews/002-dependence-and-order.md) · Separate positive component functions with fixed geometric weights cannot represent six of the 42 strictly increasing orders on a hypothetical 3 × 3 grid. Biological prevalence remains unknown. |
 | Raw values | [From raw measurement to desirability](reviews/002-raw-value-to-desirability.md) · A geometric product can preserve the order of a physical fraction while failing to reproduce its magnitude. The example uses hypothetical concentrations. |
 | Component scales | [Desirability and measurement scales](reviews/002-desirability-and-scales.md) · With flexible component scales, different weights can represent the same geometric score. Independent scale evidence affects what can be inferred about importance. |

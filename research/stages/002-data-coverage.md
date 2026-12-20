@@ -1,6 +1,6 @@
 # Stage 002 | Empirical data feasibility and coverage analysis
 
-**Opened 2026-12-12 · Active · Both ChEMBL 37 returns verified 2026-12-13 · [Current discussion](../reviews/002-scalar-interval-partial-order.md)**
+**Opened 2026-12-12 · Active · Both ChEMBL 37 returns verified 2026-12-13 · [Current discussion](../reviews/002-context-and-rank.md)**
 
 [Research home](../README.md) · [Transition decision](../DECISIONS.md#t-01) · [Stage 001](001-desirability.md) · [Source assessment](../reviews/002-source-assessment.md) · [Kaggle workflow](../KAGGLE.md)
 
@@ -115,3 +115,5 @@ Check that all expected inputs and tables are present, counts reconcile, joins p
 **Dependence and ordering · 2026-12-14.** A [mathematical counterexample](../reviews/002-dependence-and-order.md) gives strict rankings that a fixed product of separate terms cannot reproduce even when every row and column increases. Current aggregate reports cannot determine whether these trade-offs occur in one application.
 
 **Reporting unresolved choices · 2026-12-14.** The [comparison of output forms](../reviews/002-scalar-interval-partial-order.md) separates priority ranges from statistical uncertainty and demonstrates a limitation of interval separation. On the fixed V1 step 5 DRD2 front, seven of 15 nondominated alternatives cannot be ranked first by either strictly positive weighted arithmetic or geometric means of the exported layers. This gives no external validation.
+
+**Context and rank · 2026-12-14.** The [cross-target discussion](../reviews/002-context-and-rank.md) derives ceilings on agreement with the V1 overlap labels and bounds cross-target coverage using the existing ChEMBL margins. Among 437,341 direct multi-target forms, at most 7,545 have both classes on each of at least two targets. The number of scientifically comparable cases and the frequency of biological reversals remain unknown.
