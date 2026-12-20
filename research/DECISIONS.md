@@ -210,6 +210,10 @@ The [output discussion](reviews/002-scalar-interval-partial-order.md) distinguis
 
 The [context discussion](reviews/002-context-and-rank.md) distinguishes one fixed ordering from one method that can respond to changes of use. The label ceilings and coverage bounds select no evaluation metric, context input, target, method or new experiment. T-03 remains unchanged.
 
+## Cross-application scales in 002.5 · 2026-12-14
+
+The [common-scale discussion](reviews/002-common-scale.md) asks what evidence would justify comparing scores across uses. The hypothetical anchors and the review of percent units in T-03 select no reference, normalization, eligibility criterion, scientific priority or experiment. Stage 002 remains open.
+
 ## Final scientific decisions
 
 None recorded. Replace this sentence with the first decision when made. The following template can be used for substantive changes.
